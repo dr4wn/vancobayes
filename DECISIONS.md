@@ -1,0 +1,18 @@
+# Decisions log
+
+One line each: decision, rationale.
+
+- D-001 Wrote PLAN.md directly instead of interactive plan mode: user asked for autonomous work; plan mode exit would block on approval.
+- D-002 Single working tree with disjoint per-agent file boundaries, no git worktrees: boundaries never overlap, avoids merge overhead.
+- D-003 Model parameters live in one JSON (`vancobayes/model_goti2018.json`) read by engine, API and UI drawer: single source of truth, UNVERIFIED flags propagate automatically.
+- D-004 API times are ISO 8601 date-times, engine works in hours from first dose: clinicians think in clock times; enables stale-SCr check.
+- D-005 One `POST /api/estimate` returns estimates, curve, warnings and regimens together: one round trip, frontend stays simple.
+- D-006 Chart "target range" band = average steady-state concentration equivalent to AUC24 400-600 (AUC/24 = 16.7-25 mg/L): AUC has no direct concentration band; Css,avg is the exact equivalent and is labeled as such.
+- D-007 Dose inputs below 100 mg rejected with a grams hint: catches the mg-vs-g unit hazard at the trust boundary.
+- D-008 Stale SCr = SCr drawn >48 h before the latest dose or level: deterministic (no server clock), matches common practice of daily SCr in unstable patients.
+- D-009 Regimen ranking: probability of target attainment (posterior samples with AUC24 in range) desc, then |median AUC - 500| asc: PTA is what the guideline cares about, tie-break centers the target.
+- D-010 Infusion duration for recommendations = 1 h per 1000 mg, minimum 1 h, rounded up to 0.5 h: common nursing standard (<=1 g/h) to limit infusion reactions.
+- D-011 Practicality limits: single dose <=3000 mg, daily dose <=4500 mg (flagged above 4000), q48h only offered for dialysis or CrCl<30: avoids recommending regimens nobody would give.
+- D-012 Test tagging via pytest marker `req` and `[REQ-xxx]` in Vitest/Playwright titles, all emitting JUnit XML: one parser covers three runners.
+- D-013 Adult-only model (age 18-100 accepted): Goti cohort is adult; pediatric use is out of intended use.
+- D-014 Local git commits only, no remote push: no remote configured, user did not request publishing.

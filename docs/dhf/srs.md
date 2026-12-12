@@ -1,0 +1,81 @@
+# Software Requirements Specification: VancoBayes
+
+Document ID: DHF-SRS-001 · Version 0.1 · Status: mock design history file for a portfolio project.
+Educational demo. Not for clinical use.
+
+Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` parses the table rows below
+(lines starting with `| REQ-`) and links each ID to tests tagged with it. Verification method: T = automated test.
+
+## 1. Safety and labeling
+
+| ID | Requirement | Verification |
+|---|---|---|
+| REQ-001 | Every UI view displays the banner "Educational demo. Not for clinical use."; every API response body that is a JSON object from `/api/health`, `/api/model` and `/api/estimate` includes a `disclaimer` field with that text. | T |
+| REQ-002 | The API rejects (HTTP 422) any input outside the physiological ranges in `api/openapi.yaml` (age 18-100 y, weight 30-250 kg, height 120-230 cm, SCr 0.1-15 mg/dL, dose 100-4000 mg, infusion 0.25-24 h, concentration >0-150 mg/L) with a message naming the field and the allowed range. | T |
+| REQ-003 | A dose below 100 mg is rejected with a message stating that doses are in milligrams and the value looks like grams. | T |
+| REQ-004 | The API rejects requests with unknown fields, missing required fields, a level drawn before the first dose start, duplicate dose start times, or target_auc_low >= target_auc_high. | T |
+| REQ-005 | Hemodialysis status is a required boolean input with no default; results state the dialysis status used; if `on_hemodialysis` is true and SCr < 2.0 mg/dL, or false and SCr > 6.0 mg/dL, a `dialysis_check` warning is raised. | T |
+| REQ-006 | A `stale_scr` warning is raised when the SCr measurement time is more than 48 h before the latest dose or level, or after the latest event by more than 24 h. | T |
+| REQ-007 | A `level_during_infusion` warning is raised for any level drawn between the start and end of any infusion. | T |
+| REQ-008 | An `outside_population` warning is raised when age, weight, SCr or model CrCl lie outside the studied population range in the model file. | T |
+| REQ-009 | A `poor_fit` warning is raised when any observation's individual weighted residual at the MAP estimate has absolute value > 3, prompting a check of sample time, dose record and units. | T |
+| REQ-010 | A `prior_only` info warning is raised when no levels are supplied, and `method` is `prior`. | T |
+
+## 2. Renal function and dosing weight
+
+| ID | Requirement | Verification |
+|---|---|---|
+| REQ-011 | Ideal body weight uses Devine (male 50 kg, female 45.5 kg, plus 2.3 kg per inch over 60 in; floored at 0 inches over); adjusted body weight = IBW + 0.4 x (TBW - IBW), and equals TBW when TBW < IBW. | T |
+| REQ-012 | Creatinine clearance uses Cockcroft-Gault ((140 - age) x weight / (72 x SCr), x 0.85 if female) with selectable weight basis (actual, ideal, adjusted); the model-input CrCl follows the cap/handling rule in `docs/pk_model_spec.md` and a `crcl_capped` info warning is raised when the cap applies. | T |
+
+## 3. Pharmacokinetic engine
+
+| ID | Requirement | Verification |
+|---|---|---|
+| REQ-013 | One-compartment multiple-dose zero-order infusion concentrations are computed analytically by superposition and agree with numerical ODE integration within 0.1% relative error (where concentration > 0.01 mg/L). | T |
+| REQ-014 | Two-compartment multiple-dose zero-order infusion concentrations are computed analytically by superposition and agree with numerical ODE integration (scipy solve_ivp) within 0.1% across randomized regimens. | T |
+| REQ-015 | Steady-state concentrations use the closed-form geometric series and agree with long-run multiple-dose simulation within 0.1%; steady-state AUC24 equals daily dose / CL. | T |
+| REQ-016 | Population typical parameters (CL, V1, Q, V2) are computed from covariates exactly per the model file `vancobayes/model_goti2018.json`, which is the only source of parameter values. | T |
+| REQ-017 | MAP estimation minimizes the negative log posterior with log-normal priors (etas ~ N(0, omega^2)) and combined proportional + additive residual error. | T |
+| REQ-018 | On noiseless synthetic data (>=2 informative levels), MAP recovers the true individual CL and V1 within 1%. | T |
+| REQ-019 | Posterior uncertainty uses the Laplace approximation (inverse Hessian of the negative log posterior at the mode); reported 90% intervals come from multivariate normal samples of eta. | T |
+| REQ-020 | With no levels, predictions use the prior (eta = 0 for the point estimate, omega for uncertainty). | T |
+| REQ-021 | Results report, for the current regimen, steady-state AUC24 (median and 90% interval), peak, trough and probability of target attainment, and individual CL, V1, Q, V2, Vss and terminal half-life with 90% intervals. | T |
+
+## 4. Recommendations
+
+| ID | Requirement | Verification |
+|---|---|---|
+| REQ-022 | The optimizer evaluates doses from 250 to 3000 mg in 250 mg steps at intervals q8h, q12h, q24h and q48h; for each it reports predicted AUC24 (median, 90% interval), steady-state peak and trough, and probability of AUC24/MIC within target from posterior samples. | T |
+| REQ-023 | Recommendations exclude daily doses > 4500 mg, offer q48h only when on hemodialysis or model CrCl < 30 mL/min, flag daily dose > 4000 mg (`high_daily_dose`) and steady-state trough > 20 mg/L (`high_trough`), and are sorted by PTA desc then closeness to the target midpoint. At most 12 are returned. | T |
+| REQ-024 | Infusion duration for recommended doses is 1 h per 1000 mg (minimum 1 h), rounded up to 0.5 h. | T |
+| REQ-025 | A loading dose is suggested at 25 mg/kg actual body weight (20 mg/kg if on hemodialysis), rounded to the nearest 250 mg, capped at 3000 mg, with the rationale citing the 2020 consensus guideline. | T |
+
+## 5. API
+
+| ID | Requirement | Verification |
+|---|---|---|
+| REQ-026 | The service implements `api/openapi.yaml`: endpoints `/api/health`, `/api/model`, `/api/samples`, `/api/estimate`, with responses validating against the contract schemas. | T |
+| REQ-027 | `/api/model` returns the citation, parameter table, IIV, residual error, studied population and the list of UNVERIFIED parameter keys from the model file. | T |
+| REQ-028 | `/api/samples` returns three synthetic cases (stable renal function, AKI, intermittent hemodialysis) that each produce a valid estimate. | T |
+
+## 6. User interface
+
+| ID | Requirement | Verification |
+|---|---|---|
+| REQ-029 | The input panel provides patient covariates, an editable dosing history table (add/remove/edit rows) and an editable measured levels table. | T |
+| REQ-030 | The results panel shows a concentration-time chart with posterior median, 90% band, observed levels as points, prior prediction as a dashed line, and the target band shaded. | T |
+| REQ-031 | Metric cards show AUC24, CL, Vd (V1), half-life and CrCl with units, using tabular numerals. | T |
+| REQ-032 | The regimen table is sortable by predicted AUC24 and by PTA. | T |
+| REQ-033 | A model-info drawer shows the citation, parameter table and highlights any UNVERIFIED parameter. | T |
+| REQ-034 | Warnings returned by the API are displayed with severity styling; validation errors are shown next to the offending input. | T |
+| REQ-035 | Light and dark themes are available and the choice persists across reloads. | T |
+| REQ-036 | "Load sample patient" offers the three synthetic cases and populates all inputs. | T |
+| REQ-037 | All main views have zero serious or critical axe-core violations in light and dark mode, and all controls are keyboard operable. | T |
+
+## 7. Validation
+
+| ID | Requirement | Verification |
+|---|---|---|
+| REQ-038 | The virtual patient simulator samples covariates and individual parameters from the population model (sample mean of log CL within 3 standard errors of the typical value) and adds residual error per the model. | T |
+| REQ-039 | A simulation-estimation study on >= 1000 virtual patients reports MPE and RMSE of estimated vs true AUC24 for prior-only, 1-level and 2-level scenarios in `validation/report.md`. | T |

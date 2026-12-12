@@ -1,0 +1,371 @@
+openapi: 3.1.0
+info:
+  title: VancoBayes API
+  version: 0.1.0
+  description: |
+    Educational demo. Not for clinical use.
+    Bayesian (MAP) estimation of individual vancomycin pharmacokinetics using the
+    Goti et al. 2018 two-compartment population model, AUC24 prediction and regimen
+    recommendations. All quantities carry their unit in the field name.
+servers:
+  - url: /
+paths:
+  /api/health:
+    get:
+      operationId: health
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /api/model:
+    get:
+      operationId: getModel
+      summary: Population model metadata, parameter table and UNVERIFIED flags
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModelInfo" }
+  /api/samples:
+    get:
+      operationId: listSamples
+      summary: Synthetic sample patients (stable renal function, AKI, intermittent hemodialysis)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SamplePatient" }
+  /api/estimate:
+    post:
+      operationId: estimate
+      summary: MAP Bayesian estimate, AUC24, concentration curve, warnings and regimen recommendations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EstimateRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EstimateResponse" }
+        "422":
+          description: Validation error (implausible or inconsistent input). Each item names the field and why.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationErrorResponse" }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, version, disclaimer]
+      properties:
+        status: { type: string, enum: [ok] }
+        version: { type: string }
+        disclaimer: { type: string, example: "Educational demo. Not for clinical use." }
+
+    Sex:
+      type: string
+      enum: [male, female]
+
+    WeightBasis:
+      type: string
+      enum: [actual, ideal, adjusted]
+      description: Body weight used in Cockcroft-Gault.
+
+    Patient:
+      type: object
+      additionalProperties: false
+      required: [age_years, sex, weight_kg, height_cm, scr_mg_dl, scr_measured_at, on_hemodialysis]
+      properties:
+        age_years: { type: number, minimum: 18, maximum: 100, description: "Adults only (model population)" }
+        sex: { $ref: "#/components/schemas/Sex" }
+        weight_kg: { type: number, minimum: 30, maximum: 250, description: "Total (actual) body weight" }
+        height_cm: { type: number, minimum: 120, maximum: 230 }
+        scr_mg_dl: { type: number, minimum: 0.1, maximum: 15, description: "Serum creatinine, mg/dL (not umol/L)" }
+        scr_measured_at: { type: string, format: date-time }
+        on_hemodialysis: { type: boolean, description: "Receiving intermittent hemodialysis (model DIAL covariate)" }
+
+    Dose:
+      type: object
+      additionalProperties: false
+      required: [start_time, dose_mg, infusion_duration_h]
+      properties:
+        start_time: { type: string, format: date-time }
+        dose_mg: { type: number, minimum: 100, maximum: 4000, description: "Milligrams. Values below 100 are rejected (likely grams entered)." }
+        infusion_duration_h: { type: number, minimum: 0.25, maximum: 24 }
+
+    Level:
+      type: object
+      additionalProperties: false
+      required: [time, concentration_mg_l]
+      properties:
+        time: { type: string, format: date-time, description: "Sample draw time" }
+        concentration_mg_l: { type: number, exclusiveMinimum: 0, maximum: 150, description: "Measured vancomycin concentration, mg/L (= mcg/mL)" }
+
+    EstimateOptions:
+      type: object
+      additionalProperties: false
+      properties:
+        crcl_weight_basis: { $ref: "#/components/schemas/WeightBasis" }
+        target_auc_low: { type: number, minimum: 200, maximum: 800, default: 400 }
+        target_auc_high: { type: number, minimum: 200, maximum: 1000, default: 600 }
+        mic_mg_l: { type: number, minimum: 0.25, maximum: 4, default: 1 }
+        n_samples: { type: integer, minimum: 200, maximum: 5000, default: 1000 }
+        seed: { type: integer, default: 20240101 }
+
+    EstimateRequest:
+      type: object
+      additionalProperties: false
+      required: [patient, doses]
+      properties:
+        patient: { $ref: "#/components/schemas/Patient" }
+        doses:
+          type: array
+          minItems: 1
+          maxItems: 60
+          items: { $ref: "#/components/schemas/Dose" }
+        levels:
+          type: array
+          maxItems: 10
+          default: []
+          items: { $ref: "#/components/schemas/Level" }
+        options: { $ref: "#/components/schemas/EstimateOptions" }
+
+    Interval:
+      type: object
+      required: [median, p05, p95]
+      properties:
+        median: { type: number }
+        p05: { type: number }
+        p95: { type: number }
+
+    ParamEstimate:
+      type: object
+      required: [name, unit, map, typical, median, p05, p95]
+      properties:
+        name: { type: string, enum: [CL, V1, Q, V2, Vss, half_life] }
+        unit: { type: string }
+        map: { type: number, description: "Value at the posterior mode (MAP), or typical value if no levels" }
+        typical: { type: number, description: "Population typical value for this patient's covariates (prior)" }
+        median: { type: number }
+        p05: { type: number }
+        p95: { type: number }
+
+    CrClResult:
+      type: object
+      required: [crcl_ml_min, crcl_model_ml_min, weight_basis, weight_used_kg, ibw_kg, adjbw_kg]
+      properties:
+        crcl_ml_min: { type: number, description: "Cockcroft-Gault, uncapped" }
+        crcl_model_ml_min: { type: number, description: "Value fed to the model after any cap/handling rule" }
+        weight_basis: { $ref: "#/components/schemas/WeightBasis" }
+        weight_used_kg: { type: number }
+        ibw_kg: { type: number }
+        adjbw_kg: { type: number }
+
+    CurrentRegimen:
+      type: object
+      required: [dose_mg, interval_h, infusion_duration_h, auc24_ss, pta]
+      properties:
+        dose_mg: { type: number }
+        interval_h: { type: number, description: "Inferred from the last two dose start times (24 if single dose)" }
+        infusion_duration_h: { type: number }
+        auc24_ss: { $ref: "#/components/schemas/Interval" }
+        auc24_last_24h: { type: ["number", "null"], description: "AUC over the 24 h ending at the last event, from posterior median curve" }
+        trough_ss_mg_l: { type: number }
+        peak_ss_mg_l: { type: number }
+        pta: { type: number, minimum: 0, maximum: 1 }
+
+    Curve:
+      type: object
+      description: Time grid in hours from first dose start; t0 gives clock time of hour 0.
+      required: [t0, time_h, prior_median, posterior_median, posterior_p05, posterior_p95, last_observation_h]
+      properties:
+        t0: { type: string, format: date-time }
+        time_h: { type: array, items: { type: number } }
+        prior_median: { type: array, items: { type: number } }
+        posterior_median: { type: array, items: { type: number } }
+        posterior_p05: { type: array, items: { type: number } }
+        posterior_p95: { type: array, items: { type: number } }
+        last_observation_h: { type: ["number", "null"], description: "Grid beyond this is extrapolation" }
+
+    Observation:
+      type: object
+      required: [time_h, concentration_mg_l, predicted_map_mg_l, predicted_prior_mg_l, during_infusion]
+      properties:
+        time_h: { type: number }
+        concentration_mg_l: { type: number }
+        predicted_map_mg_l: { type: number }
+        predicted_prior_mg_l: { type: number }
+        during_infusion: { type: boolean }
+
+    Recommendation:
+      type: object
+      required: [dose_mg, interval_h, infusion_duration_h, daily_dose_mg, auc24, peak_ss_mg_l, trough_ss_mg_l, pta, flags]
+      properties:
+        dose_mg: { type: number }
+        interval_h: { type: number, enum: [8, 12, 24, 48] }
+        infusion_duration_h: { type: number }
+        daily_dose_mg: { type: number }
+        auc24: { $ref: "#/components/schemas/Interval" }
+        peak_ss_mg_l: { type: number, description: "End of infusion, steady state, posterior median" }
+        trough_ss_mg_l: { type: number, description: "End of interval, steady state, posterior median" }
+        pta: { type: number, minimum: 0, maximum: 1, description: "Fraction of posterior samples with AUC24/MIC in target" }
+        flags:
+          type: array
+          items: { type: string, enum: [high_daily_dose, high_trough, extrapolated] }
+
+    LoadingDose:
+      type: object
+      required: [dose_mg, mg_per_kg, rationale]
+      properties:
+        dose_mg: { type: number }
+        mg_per_kg: { type: number }
+        rationale: { type: string }
+
+    Warning:
+      type: object
+      required: [code, severity, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - outside_population
+            - level_during_infusion
+            - stale_scr
+            - poor_fit
+            - dialysis_check
+            - crcl_capped
+            - extrapolation
+            - prior_only
+            - low_concentration
+        severity: { type: string, enum: [info, warning, critical] }
+        message: { type: string }
+        field: { type: ["string", "null"], description: "Dotted path to related input, e.g. levels.1.time" }
+
+    EstimateResponse:
+      type: object
+      required: [disclaimer, method, model_id, crcl, parameters, current_regimen, curve, observations, target, target_band_mg_l, recommendations, loading_dose, warnings]
+      properties:
+        disclaimer: { type: string }
+        method: { type: string, enum: [prior, map], description: "prior when no levels supplied" }
+        model_id: { type: string }
+        crcl: { $ref: "#/components/schemas/CrClResult" }
+        parameters:
+          type: array
+          items: { $ref: "#/components/schemas/ParamEstimate" }
+        current_regimen: { $ref: "#/components/schemas/CurrentRegimen" }
+        curve: { $ref: "#/components/schemas/Curve" }
+        observations:
+          type: array
+          items: { $ref: "#/components/schemas/Observation" }
+        target:
+          type: object
+          required: [auc_low, auc_high, mic_mg_l]
+          properties:
+            auc_low: { type: number }
+            auc_high: { type: number }
+            mic_mg_l: { type: number }
+        target_band_mg_l:
+          type: object
+          description: Average steady-state concentration equivalent of the AUC target (AUC/24)
+          required: [low, high]
+          properties:
+            low: { type: number }
+            high: { type: number }
+        recommendations:
+          type: array
+          description: Sorted by pta desc then closeness to target midpoint. At most 12.
+          items: { $ref: "#/components/schemas/Recommendation" }
+        loading_dose: { $ref: "#/components/schemas/LoadingDose" }
+        warnings:
+          type: array
+          items: { $ref: "#/components/schemas/Warning" }
+
+    ModelParameter:
+      type: object
+      required: [key, value, unit, description, source, verified]
+      properties:
+        key: { type: string }
+        value: { type: ["number", "null"] }
+        unit: { type: string }
+        description: { type: string }
+        source: { type: string }
+        verified: { type: boolean }
+
+    ModelInfo:
+      type: object
+      required: [id, name, citation, structure, parameters, iiv, residual, covariate_model, studied_population, targets, unverified, disclaimer]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        citation: { type: string }
+        doi: { type: ["string", "null"] }
+        pmid: { type: ["string", "null"] }
+        structure: { type: string }
+        parameters:
+          type: array
+          items: { $ref: "#/components/schemas/ModelParameter" }
+        iiv:
+          type: array
+          items:
+            type: object
+            required: [parameter, cv_percent, omega2_log, source, verified]
+            properties:
+              parameter: { type: string }
+              cv_percent: { type: ["number", "null"] }
+              omega2_log: { type: ["number", "null"] }
+              source: { type: string }
+              verified: { type: boolean }
+        residual:
+          type: object
+          required: [proportional_cv, additive_sd_mg_l, source, verified]
+          properties:
+            proportional_cv: { type: ["number", "null"] }
+            additive_sd_mg_l: { type: ["number", "null"] }
+            source: { type: string }
+            verified: { type: boolean }
+        covariate_model:
+          type: object
+          additionalProperties: true
+          description: Human-readable formulas, keyed by parameter (CL, V1, Q, V2) plus reference values
+        studied_population:
+          type: object
+          additionalProperties: true
+        targets:
+          type: object
+          additionalProperties: true
+        unverified:
+          type: array
+          items: { type: string }
+        disclaimer: { type: string }
+
+    SamplePatient:
+      type: object
+      required: [id, label, description, request]
+      properties:
+        id: { type: string, enum: [stable, aki, hemodialysis] }
+        label: { type: string }
+        description: { type: string }
+        request: { $ref: "#/components/schemas/EstimateRequest" }
+
+    ValidationErrorResponse:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            required: [loc, msg, type]
+            properties:
+              loc: { type: array, items: { oneOf: [{ type: string }, { type: integer }] } }
+              msg: { type: string }
+              type: { type: string }
