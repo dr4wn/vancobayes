@@ -38,7 +38,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | REQ-016 | Population typical parameters (CL, V1, Q, V2) are computed from covariates exactly per the model file `vancobayes/model_goti2018.json`, which is the only source of parameter values. | T |
 | REQ-017 | MAP estimation minimizes the negative log posterior with log-normal priors (etas ~ N(0, omega^2)) and combined proportional + additive residual error. | T |
 | REQ-018 | On noiseless synthetic data with residual error variance set near zero (so the likelihood dominates the prior) and >=3 informative levels, MAP recovers the true individual CL, V1 and V2 within 1%. | T |
-| REQ-019 | Posterior uncertainty uses the Laplace approximation (inverse Hessian of the negative log posterior at the mode); reported 90% intervals come from multivariate normal samples of eta. | T |
+| REQ-019 | Posterior uncertainty starts from the Laplace approximation (inverse Hessian of the negative log posterior at the mode), used as an inflated proposal for sampling-importance-resampling against the exact posterior; reported 90% intervals come from the resampled draws and match exact-posterior quantiles within 3% on a skewed test case. If the effective sample size is < 100, Laplace draws are used and a `numerical_issue` warning is raised. | T |
 | REQ-020 | With no levels, predictions use the prior (eta = 0 for the point estimate, omega for uncertainty). | T |
 | REQ-021 | Results report, for the current regimen, steady-state AUC24 (median and 90% interval), peak, trough and probability of target attainment, and individual CL, V1, Q, V2, Vss and terminal half-life with 90% intervals. | T |
 

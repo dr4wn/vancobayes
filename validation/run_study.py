@@ -319,7 +319,7 @@ def build_report(df: pd.DataFrame, cfg: dict[str, Any]) -> str:
     is_rows = []
     for s in IS_SCENARIOS:
         d = sc(s, is_df)
-        is_rows += [(f"{SCENARIOS[s]}: engine (MAP + Laplace)", m(d)),
+        is_rows += [(f"{SCENARIOS[s]}: engine (MAP + Laplace + SIR)", m(d)),
                     (f"{SCENARIOS[s]}: exact posterior median", metrics(d, "auc", "is_med", reps, bseed, "auc_is"))]
 
     return f"""# VancoBayes simulation-estimation study
@@ -365,8 +365,9 @@ above. LLOQ {LLOQ_MG_L:g} mg/L: observations below are dropped (not imputed, no 
 {lloq_b} patients lost their trough in scenario b (estimated from prior only), {lloq_c} lost >= 1 level in
 scenario c.
 
-**Estimation.** `vancobayes.estimation.estimate` (the function the app's `service.run_estimate` calls): MAP with
-Laplace-approximation posterior, {cfg['n_samples']} posterior samples per fit. Dose history passed = loading +
+**Estimation.** `vancobayes.estimation.estimate` (the function the app's `service.run_estimate` calls): MAP, then
+Laplace approximation used as an inflated proposal for sampling-importance-resampling (SIR) against the exact
+posterior, {cfg['n_samples']} posterior samples per fit. Dose history passed = loading +
 {N_MAINT} maintenance doses.
 
 **Scenarios.** (a) prior only; (b) trough; (c) peak + trough; (d) as (c) but actual draw time 60 min later
@@ -404,7 +405,7 @@ log-normal estimator: for prior only, expected AUC24 and CL MPE = exp(omega²_CL
 
 Same patients, levels and likelihood; posterior computed by importance sampling with the prior as proposal
 ({IS_DRAWS} draws per fit; effective sample size min {ess.min():.0f}, median {ess.median():.0f}). Engine rows use
-the Laplace samples (Gaussian centred on the MAP), so the engine posterior median equals the MAP to Monte Carlo error.
+the engine's SIR samples.
 
 {table(is_rows, MAIN_COLS)}
 
@@ -427,7 +428,7 @@ the Laplace samples (Gaussian centred on the MAP), so the engine posterior media
 ## Limitations
 
 - Same model, parameter values, covariate equations and residual model used to simulate and estimate: no
-  structural or parameter misspecification. Results measure estimator behaviour (MAP + Laplace) and the
+  structural or parameter misspecification. Results measure estimator behaviour (MAP + Laplace + SIR) and the
   information content of the sampling designs, not real-world predictive accuracy, which will be worse.
 - Model parameters themselves are secondary-verified only (see `docs/pk_model_spec.md`); CrCl handling in HD
   is unverified and is simulated exactly as the engine computes it.
@@ -435,13 +436,14 @@ the Laplace samples (Gaussian centred on the MAP), so the engine posterior media
   published); dosing nomogram is a simple empiric rule, so the true AUC24 distribution is skewed high.
 - BLQ observations dropped; no M3 likelihood. Steady-state AUC24 assumes current regimen and stable renal function;
   HD sessions, CRRT and time-varying CrCl are not simulated.
-- Engine point estimate is the posterior mode (MAP) and its Laplace samples are Gaussian around it. Against the
-  exact posterior on the same data, AUC24 GM ratio bias is {is_rows[0][1]['gmb']:.1f}% (engine) vs
-  {is_rows[1][1]['gmb']:.1f}% (exact) with 1 level and {is_rows[2][1]['gmb']:.1f}% vs {is_rows[3][1]['gmb']:.1f}%
-  with 2 levels; 90% coverage {is_rows[0][1]['cov90']:.1f}% vs {is_rows[1][1]['cov90']:.1f}% and
-  {is_rows[2][1]['cov90']:.1f}% vs {is_rows[3][1]['cov90']:.1f}%. The posterior in CL is skewed (mode above
-  median), so the engine underestimates AUC24 and under-covers when levels are present; this is an
-  approximation property of MAP + Laplace, not a simulation artefact.
+- Posterior summaries come from SIR samples. Against the exact posterior on the same data, AUC24 GM ratio
+  bias is {is_rows[0][1]['gmb']:.1f}% (engine) vs {is_rows[1][1]['gmb']:.1f}% (exact) with 1 level and
+  {is_rows[2][1]['gmb']:.1f}% vs {is_rows[3][1]['gmb']:.1f}% with 2 levels; 90% coverage
+  {is_rows[0][1]['cov90']:.1f}% vs {is_rows[1][1]['cov90']:.1f}% and {is_rows[2][1]['cov90']:.1f}% vs
+  {is_rows[3][1]['cov90']:.1f}%. An earlier engine version sampled the Gaussian Laplace approximation directly;
+  because the CL posterior is skewed (mode above median) it gave GM bias -7.7% / -6.7% and coverage 84.8% / 85.5%
+  (1 / 2 levels) in this same study, which motivated the SIR step (DECISIONS.md D-033). Remaining coverage below
+  90% is shared by the exact posterior (dropped BLQ levels, finite sample).
 - Adding a peak to the trough changes RMSE from {width_rows[1][1]['rmse']:.1f}% to {width_rows[2][1]['rmse']:.1f}%
   and median 90% interval width from {width_rows[1][1]['rel_width']:.0f}% to {width_rows[2][1]['rel_width']:.0f}%
   of the median: with the model's residual error (22.7% + 3.4 mg/L) the peak carries little extra information on CL.

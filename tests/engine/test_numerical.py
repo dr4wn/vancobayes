@@ -29,3 +29,20 @@ def test_assert_finite_rejects_nan_anywhere() -> None:
     _assert_finite({"a": [1.0, {"b": 2.0}]})
     with pytest.raises(ValueError, match="a.1.b"):
         _assert_finite({"a": [1.0, {"b": float("nan")}]})
+
+
+@pytest.mark.req("REQ-044")
+def test_non_convergence_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+    import vancobayes.estimation as est
+
+    real = est.minimize
+
+    def no_converge(*a, **k):  # type: ignore[no-untyped-def]
+        r = real(*a, **k)
+        r.success = False
+        return r
+
+    monkeypatch.setattr(est, "minimize", no_converge)
+    cov = {"crcl_model": 80.0, "weight_kg": 70.0, "dialysis": False}
+    post = est.estimate(load_model(), cov, [(0.0, 1000.0, 1.0)], [(11.5, 8.0)], n_samples=200)
+    assert any("convergence" in i for i in post.issues)

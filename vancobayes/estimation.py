@@ -1,4 +1,4 @@
-"""MAP Bayesian estimation with Laplace-approximation posterior samples."""
+"""MAP Bayesian estimation; Laplace approximation refined by sampling-importance-resampling (SIR)."""
 
 from __future__ import annotations
 
@@ -17,6 +17,9 @@ ETA_BOUND_SD = 5.0
 HESS_STEP = 1e-3  # in eta / omega units
 MIN_PRECISION = 0.25  # posterior sd never above 2 prior sd along any direction
 STARTS = ((0.0, 0.0, 0.0), (1.0, -1.0, 1.0), (-1.0, 1.0, -1.0))
+SIR_PROPOSAL_SCALE = 1.5  # laplace sd inflation for proposal tails
+SIR_DRAWS_PER_SAMPLE = 4
+SIR_MIN_ESS = 100.0
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,34 @@ def neg2_log_posterior(
     f = conc_2cmt(t, doses, *individual(typical, e))
     var = (prop * f) ** 2 + add**2
     return float(np.sum((y - f) ** 2 / var + np.log(var)) + np.sum(e**2 / om2))
+
+
+def neg2_log_posterior_batch(
+    z: FloatArray, typical: Params, sd: FloatArray, doses: npt.ArrayLike, t: FloatArray, y: FloatArray,
+    prop: float, add: float,
+) -> FloatArray:
+    """Vectorized neg2_log_posterior over rows of z (eta / omega units)."""
+    f = conc_2cmt(t, doses, *individual(typical, (z * sd)[:, None, :]))
+    var = (prop * f) ** 2 + add**2
+    out: FloatArray = np.sum((y - f) ** 2 / var + np.log(var), axis=1) + np.sum(z**2, axis=1)
+    return out
+
+
+def _sir(
+    z_map: FloatArray, cov_z: FloatArray, n: int, rng: np.random.Generator,
+    neg2: Callable[[FloatArray], FloatArray],
+) -> tuple[FloatArray, float]:
+    """Resample inflated-laplace proposal draws by posterior/proposal weights; returns (z, ess)."""
+    prop_cov = cov_z * SIR_PROPOSAL_SCALE**2
+    zp = rng.multivariate_normal(z_map, prop_cov, size=n * SIR_DRAWS_PER_SAMPLE)
+    d = zp - z_map
+    log_q = -0.5 * np.einsum("ij,jk,ik->i", d, np.linalg.inv(prop_cov), d)
+    log_w = -0.5 * neg2(zp) - log_q
+    log_w = np.where(np.isfinite(log_w), log_w, -np.inf)
+    w = np.exp(log_w - log_w.max())
+    w /= w.sum()
+    ess = float(1.0 / np.sum(w**2))
+    return zp[rng.choice(len(zp), size=n, replace=True, p=w)], ess
 
 
 def _hessian(fun: Callable[[FloatArray], float], x: FloatArray, h: float) -> FloatArray:
@@ -131,7 +162,14 @@ def estimate(
         if floored:
             issues.append("posterior curvature was regularized (Hessian floor or fallback)")
 
-    z = rng.multivariate_normal(eta_map / sd, cov_z, size=n_samples)
+    if len(lv) == 0:
+        z = rng.multivariate_normal(np.zeros(3), cov_z, size=n_samples)
+    else:
+        z, ess = _sir(eta_map / sd, cov_z, n_samples, rng,
+                      lambda zz: neg2_log_posterior_batch(zz, typ, sd, doses, t, y, prop, add))
+        if ess < SIR_MIN_ESS:
+            z = rng.multivariate_normal(eta_map / sd, cov_z, size=n_samples)
+            issues.append(f"importance resampling degenerate (ESS {ess:.0f}); using Laplace samples")
     ind = individual(typ, z * sd)
     samples = np.column_stack([ind.CL, ind.V1, np.full(n_samples, typ.Q), ind.V2])
     map_params = individual(typ, eta_map)
