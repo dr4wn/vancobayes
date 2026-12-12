@@ -1,0 +1,149 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e '.[dev]'
+      - run: ruff check .
+      - run: mypy
+      - run: mkdir -p reports && python -m pytest --junitxml=reports/pytest-junit.xml -q
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-pytest
+          path: reports/pytest-junit.xml
+          if-no-files-found: warn
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-vitest
+          path: reports/vitest-junit.xml
+          if-no-files-found: warn
+
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: http://localhost:4173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: pip install -e .
+      - run: npm ci
+        working-directory: web
+      - name: start api
+        run: |
+          nohup uvicorn api.app:app --port 8000 > api.log 2>&1 &
+          timeout 60 bash -c 'until curl -fsS http://localhost:8000/api/health; do sleep 1; done'
+      - name: build and serve web (vite preview proxies /api)
+        working-directory: web
+        run: |
+          npm run build
+          nohup npx vite preview --port 4173 --strictPort > ../web.log 2>&1 &
+          timeout 60 bash -c 'until curl -fsS http://localhost:4173/api/health; do sleep 1; done'
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - name: playwright
+        working-directory: web
+        run: npm run e2e -- --reporter=list,junit
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: ${{ github.workspace }}/reports/playwright-junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-playwright
+          path: reports/playwright-junit.xml
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-debug
+          path: |
+            docs/screenshots
+            web/playwright-report
+            web/test-results
+            api.log
+            web.log
+          if-no-files-found: ignore
+
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: pip install cyclonedx-bom
+      - run: npm ci
+        working-directory: web
+      - run: scripts/sbom.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: docs/dhf/sbom
+          if-no-files-found: error
+
+  traceability:
+    needs: [python, web, e2e]
+    # run on test failures too so matrix shows FAIL rows
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: reports-*
+          path: reports
+          merge-multiple: true
+      - run: python scripts/traceability.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: traceability-matrix
+          path: docs/dhf/traceability_matrix.md
