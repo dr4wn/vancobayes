@@ -1,0 +1,86 @@
+# VancoBayes roadmap ideas
+
+Educational demo. Not for clinical use.
+
+Synthesized from four parallel investigations (clinical PK, product/UX, engineering, regulatory/validation),
+each grounded in the current code. Effort: S = hours, M = a day or two, L = several days. Citations marked
+"verified" were checked on PubMed or fda.gov by the investigating agent; nothing here has been implemented.
+
+## Tier 0: defects found during the investigation (fix first)
+
+| Item | Evidence | Effort | Files |
+|---|---|---|---|
+| Worst-case request costs ~7 s CPU (60 doses, 10 levels, 5000 samples); a few concurrent requests stall the single API process | measured: 0.53 s typical, 7.18 s worst case | S | `web/nginx.conf` (rate limit), `api/schemas.py` (lower `n_samples` cap or cap curve draws), `vancobayes/service.py` |
+| Body-size limit exists only in nginx; the API alone accepts any size | engineering review | S | `api/app.py` middleware |
+| Web test fixtures are stale vs the engine (stable AUC 505 in fixture, 579 live) | engineering review | S | `scripts/gen_fixtures.py` generating `web/src/__fixtures__/` from the API |
+| 5 of 28 mutated safety thresholds survive the test suite (dose ratio, dose gap, unreachable target, max doses/levels) | mutation probe | S | boundary tests in `tests/api/test_safety_http.py` |
+| Phone width (390 px): header overflows, dose fields clipped, regimen table hides AUC and PTA | Playwright probe | S-M | `Header.tsx`, `InputsPanel.tsx`, `RegimenTable.tsx`, mobile Playwright project with axe |
+| CI never builds the Docker images or exercises `nginx.conf` | ci.yml review | M | `.github/workflows/ci.yml` compose smoke job |
+
+## Tier 1: highest value for the effort
+
+1. **Forecast from the actual dose history, plus a what-if projection.** Today the chart keeps the current
+   regimen running and reports only steady state; in the AKI sample that heads toward a trough of ~52 mg/L.
+   Add "dose now or wait", AUC over the next 24-48 h, and a selected regimen drawn on the chart with its band.
+   The engine already superposes arbitrary dose lists over posterior samples, so future doses are appended.
+   Effort M. `service.py`, `pk.py`, `openapi.yaml` (`proposed_regimen`), `ConcChart.tsx`, `RegimenTable.tsx`.
+2. **Assumption sensitivity panel ("why this result").** Rerun the estimate under each UNVERIFIED alternative
+   already recorded in the model file (V1 55.9 vs 58.4, omega convention, CrCl weight basis, HD on/off) and
+   show prior vs posterior. Turns the provenance caveats into numbers a reader can see. Effort S-M.
+   `service.py` loop over model variants, new `Explain.tsx`.
+3. **Misspecification arms in the validation study.** Simulate with V1 = 55.9 L and with another published
+   model, estimate with Goti. The current study uses one model for both, so it cannot show model error.
+   Effort M (V1 arm alone S). `validation/run_study.py`, `validation/report.md`.
+4. **Two-level log-linear AUC as a second opinion.** Sawchuk-Zaske/Pai equations beside the Bayesian AUC
+   when a peak and trough are available; a large disagreement is a useful warning. Effort S. New pure function,
+   `service.py`, one UI line.
+5. **Per-estimate provenance record.** App version, git SHA, model-file hash, request hash and seed in every
+   response. Output is deterministic, so this reproduces any result exactly; reads as a SaMD audit trail.
+   Effort S-M. `service.py`, `app.py`, `openapi.yaml`, model drawer.
+6. **CI supply-chain hardening.** pip-audit and npm audit in CI (both clean today), Dependabot, actions pinned
+   by SHA, locked dev tools (`requirements-dev.lock`; ruff/mypy/pytest float today), base images by digest.
+   Effort S. `ci.yml`, `.github/dependabot.yml`, Dockerfiles.
+7. **Printable dosing note.** One page with inputs, assumptions, citation, every warning and the disclaimer as
+   a watermark. Data is already in `App.tsx` state. Effort S. `DosingNote.tsx`, `@media print`.
+
+## Tier 2: strong portfolio additions
+
+8. **Public demo running entirely in the browser (Pyodide).** The engine needs only numpy and scipy, which
+   Pyodide ships; one estimate takes ~0.14-0.5 s natively. Hosts free on GitHub Pages with no server to abuse.
+   Needs a prominent misuse guard. Effort M-L. Web worker, transport switch in `web/src/api/client.ts`, Pages
+   workflow. Fallback: container host (Fly.io/Render) with cold starts.
+9. **External check on open real-world data.** The MIMIC-IV clinical database demo (open licence, downloaded and
+   inspected) has 62 usable vancomycin levels in 25 patients: forecast each next level from prior levels and
+   compare bias/precision with published Goti external-validation figures (Duong 2024, Pharmacotherapy,
+   doi:10.1002/phar.2941, verified). Feasibility-sized only; label it as such. Effort L. `validation/external/`.
+10. **SCr series and AKI warning.** Accept several dated SCr values and warn on a KDIGO-style rise (S). Full
+    time-varying CrCl in the engine is L: superposition breaks when CL changes, so `pk.py` and `estimation.py`
+    need piecewise integration.
+11. **Teaching mode.** "Spot the error" cases built from the error types the hazard analysis says go undetected
+    (level drawn 3 h off, x2 level, wrong dialysis status with SCr 2-6). Doubles as the protocol for usability
+    testing. Effort M. `api/samples.py`, `SampleMenu.tsx`, reveal card.
+12. **BLQ handling (Beal M3).** Levels below the assay limit enter as censored instead of being warned about.
+    Effort S. `estimation.py` objective (`norm.logcdf`), `Level` schema flag.
+13. **DHF completion.** Cybersecurity file (FDA premarket cybersecurity guidance, final February 3, 2026,
+    verified): threat model, vulnerability management tied to item 6. Software documentation to FDA's June
+    2023 device-software guidance: architecture, development and maintenance plans, anomaly list (closes gaps
+    in `iec62304_classification.md`). IEC 62366-1 usability file (FDA human factors content guidance final
+    May 29, 2026, verified). Problem-resolution log. Effort M each, documents only.
+
+## Tier 3: later or only with a clear reason
+
+- Continuous-infusion regimens and exposure-above-target metrics (S each; guideline wording unverified).
+- Golden-file tests for the samples, property-based PK invariant tests, schema fuzzing (S-M).
+- Release workflow with signed multi-arch images and changelog (M).
+- Predetermined change control plan for model updates; EU MDR Rule 11 memo (S-M, documents).
+- Additional population models with selection or averaging (L; `model.py` hard-codes Goti's covariate form,
+  and other models' parameter tables were not obtained).
+- Explicit hemodialysis sessions (L; blocked by time-varying CL and needs a different model).
+- SMART on FHIR import (L; changes the intended use and adds hazards).
+- Not recommended: pediatrics and CRRT (different models, out of the intended population).
+
+## Suggested sequence
+
+Tier 0 (one sitting), then items 1, 2 and 3 together (they share the forecasting and model-variant plumbing and
+together answer "how wrong could this be"), then 5 and 6, then the Pyodide demo so the result is shareable by
+link. Raw investigation notes are not committed; this file is the record.
