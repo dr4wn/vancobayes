@@ -220,7 +220,7 @@ components:
         pta: { type: number, minimum: 0, maximum: 1, description: "Fraction of posterior samples with AUC24/MIC in target" }
         flags:
           type: array
-          items: { type: string, enum: [high_daily_dose, high_trough, extrapolated] }
+          items: { type: string, enum: [high_daily_dose, high_trough] }
 
     LoadingDose:
       type: object

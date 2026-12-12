@@ -26,7 +26,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | ID | Requirement | Verification |
 |---|---|---|
 | REQ-011 | Ideal body weight uses Devine (male 50 kg, female 45.5 kg, plus 2.3 kg per inch over 60 in; floored at 0 inches over); adjusted body weight = IBW + 0.4 x (TBW - IBW), and equals TBW when TBW < IBW. | T |
-| REQ-012 | Creatinine clearance uses Cockcroft-Gault ((140 - age) x weight / (72 x SCr), x 0.85 if female) with selectable weight basis (actual, ideal, adjusted); the model-input CrCl follows the cap/handling rule in `docs/pk_model_spec.md` and a `crcl_capped` info warning is raised when the cap applies. | T |
+| REQ-012 | Creatinine clearance uses Cockcroft-Gault ((140 - age) x weight / (72 x SCr), x 0.85 if female) with selectable weight basis (actual, ideal, adjusted; default actual); the model-input CrCl applies the spec rules (SCr floored at 1.0 mg/dL when age >= 65, result capped at 150 mL/min) and a `crcl_capped` info warning is raised when the floor or cap changes the value. | T |
 
 ## 3. Pharmacokinetic engine
 
@@ -37,7 +37,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | REQ-015 | Steady-state concentrations use the closed-form geometric series and agree with long-run multiple-dose simulation within 0.1%; steady-state AUC24 equals daily dose / CL. | T |
 | REQ-016 | Population typical parameters (CL, V1, Q, V2) are computed from covariates exactly per the model file `vancobayes/model_goti2018.json`, which is the only source of parameter values. | T |
 | REQ-017 | MAP estimation minimizes the negative log posterior with log-normal priors (etas ~ N(0, omega^2)) and combined proportional + additive residual error. | T |
-| REQ-018 | On noiseless synthetic data (>=2 informative levels), MAP recovers the true individual CL and V1 within 1%. | T |
+| REQ-018 | On noiseless synthetic data with residual error variance set near zero (so the likelihood dominates the prior) and >=3 informative levels, MAP recovers the true individual CL, V1 and V2 within 1%. | T |
 | REQ-019 | Posterior uncertainty uses the Laplace approximation (inverse Hessian of the negative log posterior at the mode); reported 90% intervals come from multivariate normal samples of eta. | T |
 | REQ-020 | With no levels, predictions use the prior (eta = 0 for the point estimate, omega for uncertainty). | T |
 | REQ-021 | Results report, for the current regimen, steady-state AUC24 (median and 90% interval), peak, trough and probability of target attainment, and individual CL, V1, Q, V2, Vss and terminal half-life with 90% intervals. | T |
@@ -49,7 +49,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | REQ-022 | The optimizer evaluates doses from 250 to 3000 mg in 250 mg steps at intervals q8h, q12h, q24h and q48h; for each it reports predicted AUC24 (median, 90% interval), steady-state peak and trough, and probability of AUC24/MIC within target from posterior samples. | T |
 | REQ-023 | Recommendations exclude daily doses > 4500 mg, offer q48h only when on hemodialysis or model CrCl < 30 mL/min, flag daily dose > 4000 mg (`high_daily_dose`) and steady-state trough > 20 mg/L (`high_trough`), and are sorted by PTA desc then closeness to the target midpoint. At most 12 are returned. | T |
 | REQ-024 | Infusion duration for recommended doses is 1 h per 1000 mg (minimum 1 h), rounded up to 0.5 h. | T |
-| REQ-025 | A loading dose is suggested at 25 mg/kg actual body weight (20 mg/kg if on hemodialysis), rounded to the nearest 250 mg, capped at 3000 mg, with the rationale citing the 2020 consensus guideline. | T |
+| REQ-025 | A loading dose is suggested at 25 mg/kg actual body weight (within the guideline's 20-35 mg/kg range), rounded to the nearest 250 mg, capped at 3000 mg, with the rationale citing the 2020 consensus guideline. | T |
 
 ## 5. API
 
@@ -78,4 +78,5 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | ID | Requirement | Verification |
 |---|---|---|
 | REQ-038 | The virtual patient simulator samples covariates and individual parameters from the population model (sample mean of log CL within 3 standard errors of the typical value) and adds residual error per the model. | T |
+| REQ-040 | An `extrapolation` warning is raised when the most recent level was drawn more than 96 h before the latest dose, because the posterior may no longer reflect current renal function; the chart marks the region after the last observation as extrapolation. | T |
 | REQ-039 | A simulation-estimation study on >= 1000 virtual patients reports MPE and RMSE of estimated vs true AUC24 for prior-only, 1-level and 2-level scenarios in `validation/report.md`. | T |

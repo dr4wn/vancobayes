@@ -16,3 +16,12 @@ One line each: decision, rationale.
 - D-012 Test tagging via pytest marker `req` and `[REQ-xxx]` in Vitest/Playwright titles, all emitting JUnit XML: one parser covers three runners.
 - D-013 Adult-only model (age 18-100 accepted): Goti cohort is adult; pediatric use is out of intended use.
 - D-014 Local git commits only, no remote push: no remote configured, user did not request publishing.
+- D-015 Goti 2018 full text paywalled; parameter values verified against 3-4 agreeing secondary papers (see docs/pk_model_spec.md). `verified` in the model JSON means "confirmed by independent secondary sources"; the primary-access caveat is shown in the model drawer: honest about provenance without blocking the demo.
+- D-016 CrCl weight basis default = total body weight, selectable, flagged UNVERIFIED: the study's basis could not be confirmed; TBW is the most commonly reported choice in secondary sources.
+- D-017 IIV converted with omega^2 = ln(CV^2+1): exact for log-normal; alternative (CV = sqrt(omega^2)) noted in spec.
+- D-018 Keep Goti SCr floor (SCr=1.0 if age>=65 and SCr<1.0) and 150 mL/min cap: matches published model; boundary (>= vs >) unverified, >= chosen.
+- D-019 HD patients: CrCl computed from entered SCr like others, plus dialysis_check warnings: how the study imputed CrCl in HD is unverified; this is transparent and simple.
+- D-020 Loading dose 25 mg/kg ABW for all patients (no HD-specific value): guideline-verified range is 20-35 mg/kg; HD-specific numbers could not be verified.
+- D-021 Noiseless MAP recovery test uses near-zero residual variance and >=3 levels: with realistic residual error the prior legitimately pulls MAP off truth, so the 1% check is only meaningful when likelihood dominates.
+- D-022 Dropped `extrapolated` regimen flag; added `extrapolation` warning when last level is >96 h older than latest dose: linear model makes dose extrapolation exact, the real extrapolation risk is a stale posterior.
+- D-023 `vancobayes/service.py` (engine agent) builds the full EstimateResponse dict; FastAPI layer only validates and serializes: keeps numerical logic testable without HTTP.
