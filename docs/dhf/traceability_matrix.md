@@ -2,7 +2,7 @@
 
 Educational demo. Not for clinical use.
 
-Generated: 2026-12-12T03:45:30Z by `scripts/traceability.py`
+Generated: 2026-12-12T03:57:44Z by `scripts/traceability.py`
 
 Sources: `docs/dhf/srs.md`, `reports/playwright-junit.xml`, `reports/pytest-junit.xml`, `reports/vitest-junit.xml`
 
@@ -61,6 +61,6 @@ Sources: `docs/dhf/srs.md`, `reports/playwright-junit.xml`, `reports/pytest-juni
 | REQ-043 | An `input_check` warning is raised when BMI is outside 15-50 kg/m2 (possible lb/kg or hei… | pytest: tests.api.test_safety_http::test_weight_in_pounds_flags_bmi (passed)<br>pytest: tests.api.test_safety_http::test_dose_decimal_typo_flagged (passed)<br>pytest: tests.api.test_safety_http::test_loading_dose_not_flagged_as_typo (passed)<br>pytest: tests.api.test_safety_http::test_typo_warning_uses_request_index_when_unsorted (passed) | PASS |
 | REQ-044 | Numerical problems (optimizer non-convergence, estimate at the search bound, regularized… | pytest: tests.api.test_safety_http::test_non_finite_engine_output_is_500_not_null (passed)<br>pytest: tests.api.test_safety_http::test_degenerate_fit_withholds_recommendations (passed)<br>pytest: tests.engine.test_numerical::test_laplace_fallback_reported (passed)<br>pytest: tests.engine.test_numerical::test_estimate_at_search_bound_reports_issue (passed)<br>pytest: tests.engine.test_numerical::test_assert_finite_rejects_nan_anywhere (passed)<br>pytest: tests.engine.test_numerical::test_non_convergence_reported (passed)<br>pytest: tests.engine.test_numerical::test_low_ess_falls_back_to_laplace_with_issue (passed) | PASS |
 | REQ-045 | When inputs are edited after an estimate, the UI shows an "inputs changed" notice until t… | vitest: src/App.test.tsx::App > [REQ-045] shows the inputs-changed notice after an edit and clears it on re-estimate (passed) | PASS |
-| REQ-046 | An `input_check` warning is raised when consecutive dose starts are less than 4 h apart (… | pytest: tests.api.test_safety_http::test_near_duplicate_dose_flagged (passed) | PASS |
+| REQ-046 | An `input_check` warning is raised when consecutive dose starts are less than 4 h apart,… | pytest: tests.api.test_safety_http::test_near_duplicate_dose_flagged (passed)<br>pytest: tests.api.test_safety_http::test_overlap_flagged_even_with_long_gap (passed) | PASS |
 | REQ-047 | A `target_unreachable` warning is raised when no candidate regimen reaches the AUC target… | pytest: tests.api.test_safety_http::test_unreachable_target_warned (passed) | PASS |
 | REQ-039 | A simulation-estimation study on >= 1000 virtual patients reports MPE and RMSE of estimat… | pytest: tests.validation.test_simulate::test_report_states_n_and_main_metrics (passed)<br>pytest: tests.validation.test_simulate::test_results_csv_has_1000_patients_per_main_scenario (passed) | PASS |
