@@ -10,14 +10,14 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 
 | ID | Requirement | Verification |
 |---|---|---|
-| REQ-001 | Every UI view displays the banner "Educational demo. Not for clinical use."; every API response body that is a JSON object from `/api/health`, `/api/model` and `/api/estimate` includes a `disclaimer` field with that text. | T |
+| REQ-001 | Every UI view displays the banner "Educational demo. Not for clinical use."; every JSON object body from `/api/health`, `/api/model` and `/api/estimate`, including 422 and 500 error bodies, includes a `disclaimer` field with that text. | T |
 | REQ-002 | The API rejects (HTTP 422) any input outside the physiological ranges in `api/openapi.yaml` (age 18-100 y, weight 30-250 kg, height 120-230 cm, SCr 0.1-15 mg/dL, dose 100-4000 mg, infusion 0.25-24 h, concentration >0-150 mg/L) with a message naming the field and the allowed range. | T |
 | REQ-003 | A dose below 100 mg is rejected with a message stating that doses are in milligrams and the value looks like grams. | T |
 | REQ-004 | The API rejects requests with unknown fields, missing required fields, a level drawn before the first dose start, duplicate dose start times, or target_auc_low >= target_auc_high. | T |
 | REQ-005 | Hemodialysis status is a required boolean input with no default; the response field `on_hemodialysis` and the results header state the dialysis status used; if `on_hemodialysis` is true and SCr < 2.0 mg/dL, or false and SCr > 6.0 mg/dL, a `dialysis_check` warning is raised. | T |
 | REQ-006 | A `stale_scr` warning is raised when the SCr measurement time is more than 48 h before the latest dose or level, or after the latest event by more than 24 h. | T |
 | REQ-007 | A `level_during_infusion` warning is raised for any level drawn between the start and end of any infusion. | T |
-| REQ-008 | An `outside_population` warning is raised when age, weight, SCr or model CrCl lie outside the studied population range in the model file. | T |
+| REQ-008 | An `outside_population` warning is raised when weight or model CrCl lie outside the studied population range in the model file (ranges that are null in the model file are skipped; the accepted age range 18-100 lies within the studied 17-101, and no SCr range was published). | T |
 | REQ-009 | A `poor_fit` warning is raised when any observation's individual weighted residual at the MAP estimate has absolute value > 3, prompting a check of sample time, dose record and units. | T |
 | REQ-010 | A `prior_only` info warning is raised when no levels are supplied, and `method` is `prior`. | T |
 
@@ -25,7 +25,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 
 | ID | Requirement | Verification |
 |---|---|---|
-| REQ-011 | Ideal body weight uses Devine (male 50 kg, female 45.5 kg, plus 2.3 kg per inch over 60 in; floored at 0 inches over); adjusted body weight = IBW + 0.4 x (TBW - IBW), and equals TBW when TBW < IBW. | T |
+| REQ-011 | Ideal body weight uses Devine (male 50 kg, female 45.5 kg, plus 2.3 kg per inch over 60 in; floored at 0 inches over); adjusted body weight = IBW + 0.4 x (TBW - IBW), and equals TBW when TBW < IBW; the ideal-weight basis uses min(IBW, TBW). | T |
 | REQ-012 | Creatinine clearance uses Cockcroft-Gault ((140 - age) x weight / (72 x SCr), x 0.85 if female) with selectable weight basis (actual, ideal, adjusted; default actual); the model-input CrCl applies the spec rules (SCr floored at 1.0 mg/dL when age >= 65, result capped at 150 mL/min) and a `crcl_capped` info warning is raised when the floor or cap changes the value. | T |
 
 ## 3. Pharmacokinetic engine
@@ -82,6 +82,8 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | REQ-041 | A `low_concentration` info warning is raised for any level below 2 mg/L (below typical assay lower limit of quantification). | T |
 | REQ-042 | An `atypical_estimate` warning is raised when any individual random effect at the MAP estimate exceeds 2.5 SD of its population distribution, prompting verification of level units, sample and dose times and dialysis status. | T |
 | REQ-043 | An `input_check` warning is raised when BMI is outside 15-50 kg/m2 (possible lb/kg or height error) or when a maintenance dose differs from the median maintenance dose by more than 4x (possible typo); a first dose followed by >=2 others is treated as a possible loading dose and not checked. | T |
-| REQ-044 | Numerical problems (optimizer non-convergence, estimate at the search bound, regularized or fallback posterior curvature) raise a `numerical_issue` warning; any non-finite value in a response causes HTTP 500 instead of being serialized. | T |
+| REQ-044 | Numerical problems (optimizer non-convergence, estimate at the search bound, regularized or fallback posterior curvature, collapsed importance resampling) raise a `numerical_issue` warning; when the estimate is at the search bound or resampling collapsed, a critical `numerical_issue` is raised and regimen recommendations are withheld; non-finite values in a response cause HTTP 500 instead of being serialized, and non-finite JSON inputs are rejected with 422. | T |
 | REQ-045 | When inputs are edited after an estimate, the UI shows an "inputs changed" notice until the estimate is re-run. | T |
+| REQ-046 | An `input_check` warning is raised when consecutive dose starts are less than 4 h apart (critical if the later dose starts while the earlier is still infusing), flagging duplicate or mis-timed entries; warning fields use the request's dose index. | T |
+| REQ-047 | A `target_unreachable` warning is raised when no candidate regimen reaches the AUC target with probability >= 25%. | T |
 | REQ-039 | A simulation-estimation study on >= 1000 virtual patients reports MPE and RMSE of estimated vs true AUC24 for prior-only, 1-level and 2-level scenarios in `validation/report.md`. | T |

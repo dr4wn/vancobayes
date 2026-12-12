@@ -43,7 +43,7 @@ def cockcroft_gault(
     model = model or load_model()
     ibw = ibw_kg(sex, height_cm)
     adj = adjbw_kg(sex, height_cm, weight_kg)
-    weight = {"actual": weight_kg, "ideal": ibw, "adjusted": adj}[weight_basis]
+    weight = {"actual": weight_kg, "ideal": min(ibw, weight_kg), "adjusted": adj}[weight_basis]  # ibw capped at tbw
     raw = _cg(age, sex, weight, scr_mg_dl)
     floor_applied = age >= SCR_FLOOR_AGE_YEARS and scr_mg_dl < SCR_FLOOR_MG_DL
     floored = _cg(age, sex, weight, SCR_FLOOR_MG_DL) if floor_applied else raw

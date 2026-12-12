@@ -91,7 +91,7 @@ class EstimateOptions(_Strict):
     target_auc_high: Annotated[Num, rng("target_auc_high", 200, 1000, "mg*h/L")] = 600.0
     mic_mg_l: Annotated[Num, rng("mic_mg_l", 0.25, 4, "mg/L")] = 1.0
     n_samples: Annotated[Int, rng("n_samples", 200, 5000)] = 1000
-    seed: Int = 20240101
+    seed: Annotated[Int, rng("seed", 0, 2**32 - 1)] = 20240101
 
 
 class EstimateRequest(_Strict):

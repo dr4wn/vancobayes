@@ -33,6 +33,7 @@ class Posterior:
     iwres: FloatArray  # per observation at MAP
     ofv: float  # -2 log posterior at MAP (0 for prior)
     issues: tuple[str, ...] = ()  # numerical problems worth surfacing
+    degenerate: bool = False  # estimate unreliable: search bound hit or sir collapsed
 
 
 def individual(typical: Params, eta: npt.ArrayLike) -> Params:
@@ -139,6 +140,7 @@ def estimate(
     rng = np.random.default_rng(seed)
 
     issues: list[str] = []
+    degenerate = False
     if len(lv) == 0:
         eta_map, cov_z, ofv = np.zeros(3), np.eye(3), 0.0
     else:
@@ -158,6 +160,7 @@ def estimate(
         if not (best.success or polished.success):
             issues.append("optimizer did not report convergence")
         if np.any(np.abs(z_map) >= ETA_BOUND_SD - 1e-3):
+            degenerate = True
             issues.append(f"estimate reached the +/-{ETA_BOUND_SD:g} SD search bound")
         if floored:
             issues.append("posterior curvature was regularized (Hessian floor or fallback)")
@@ -168,6 +171,7 @@ def estimate(
         z, ess = _sir(eta_map / sd, cov_z, n_samples, rng,
                       lambda zz: neg2_log_posterior_batch(zz, typ, sd, doses, t, y, prop, add))
         if ess < SIR_MIN_ESS:
+            degenerate = True
             z = rng.multivariate_normal(eta_map / sd, cov_z, size=n_samples)
             issues.append(f"importance resampling degenerate (ESS {ess:.0f}); using Laplace samples")
     ind = individual(typ, z * sd)
@@ -188,4 +192,5 @@ def estimate(
         iwres=iwres,
         ofv=ofv,
         issues=tuple(issues),
+        degenerate=degenerate,
     )

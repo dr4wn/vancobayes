@@ -220,7 +220,8 @@ def test_extreme_valid_inputs_do_not_crash(base_request: dict, case: str, patien
     resp = run_estimate(base_request)
     assert_valid(resp)
     assert len(resp["curve"]["time_h"]) <= 600
-    assert 1 <= len(resp["recommendations"]) <= 12
+    withheld = any(w["code"] == "numerical_issue" and w["severity"] == "critical" for w in resp["warnings"])
+    assert len(resp["recommendations"]) == 0 if withheld else 1 <= len(resp["recommendations"]) <= 12
 
 
 @pytest.mark.req("REQ-021")

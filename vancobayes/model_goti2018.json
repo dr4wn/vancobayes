@@ -21,7 +21,8 @@
       "unit": "L",
       "description": "Typical central volume, non-dialysis patient with weight 70 kg",
       "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; PMC13338758 (2026) Methods. CONFLICT: Song 2026 review lists 55.9 (single outlier source). Primary p./Table UNVERIFIED.",
-      "verified": true
+      "verified": false,
+      "conflict_note": "Song 2026 attributes Vc = 55.9 L to five software implementations of the Goti model; 58.4 L is reported by Oda 2023, Mena 2023 and Relouw 2026 (Table 2). Erratum (Ther Drug Monit 2019;41(4):549) content unknown. 58.4 used; UNVERIFIED pending primary source."
     },
     "Q": {
       "value": 6.5,
@@ -191,6 +192,7 @@
     "source": "Rybak MJ et al. Am J Health-Syst Pharm 2020;77(11):835-864 (doi:10.1093/ajhp/zxaa036, PMID 32191793), content verified via the authors' Executive Summary, J Pediatric Infect Dis Soc 2020;9(3):281-284 (doi:10.1093/jpids/piaa057, PMID 32659787, PMC7358040) Table 2 Recs 1, 3, 8, 9, 12, 13, 14. Page numbers in the full guideline UNVERIFIED."
   },
   "unverified": [
+    "theta.V1",
     "covariate_model.crcl_weight_basis",
     "covariate_model.crcl_handling_dialysis",
     "covariate_model.scr_floor_age_boundary",

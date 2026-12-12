@@ -35,3 +35,7 @@ One line each: decision, rationale.
 - D-031 Added `input_check` warnings (BMI outside 15-50, maintenance dose >4x off median) and `numerical_issue` warnings; non-finite engine output raises so the API returns 500: closes hazard-analysis gaps for lb/kg, decimal typos, silent optimizer failure, NaN-as-null.
 - D-032 Python runtime deps pinned in requirements.lock, applied as pip constraints in Docker, CI, Makefile and SBOM: reproducible builds; SBOM matches what ships.
 - D-033 Posterior samples via SIR on an inflated Laplace proposal (scale 1.5, 4 draws per sample, ESS floor 100): validation showed Gaussian Laplace under-covered (85.5%) and biased AUC -6.7% GM due to skewed CL posterior; SIR brings it to 87.5% / -1.5%, matching the exact posterior (88.4%).
+- D-034 Verifier fixes: IIV rows and V1 marked UNVERIFIED (omega2 conversion unverified; Song 2026 reports Vc 55.9 vs 58.4): drawer now shows real flags instead of all "verified".
+- D-035 Degenerate posterior (search bound or SIR collapse) -> critical warning and no recommendations: a confident ranking from a failed fit is worse than none.
+- D-036 Doses < 4 h apart warned (critical if overlapping an infusion): exact-duplicate check missed double charting 5 min apart.
+- D-037 target_unreachable warning when best PTA < 25%; ideal-weight CrCl basis uses min(IBW, TBW); seed >= 0; 422/500 bodies carry disclaimer and never echo non-finite input.

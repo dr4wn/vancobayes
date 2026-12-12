@@ -14,6 +14,7 @@ test('[REQ-033][REQ-027] model drawer shows citation, parameters and flags every
     model.parameters.filter((p: { verified: boolean }) => !p.verified).length +
     model.iiv.filter((p: { verified: boolean }) => !p.verified).length +
     (model.residual.verified ? 0 : 1);
+  expect(unverifiedCount).toBeGreaterThan(0); // model file has unverified items; guard against vacuous pass
   await expect(dialog.getByText('UNVERIFIED', { exact: true })).toHaveCount(unverifiedCount);
   if (model.unverified.length) {
     const callout = dialog.getByTestId('unverified-callout');

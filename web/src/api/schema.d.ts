@@ -219,7 +219,7 @@ export interface components {
         };
         Warning: {
             /** @enum {string} */
-            code: "outside_population" | "level_during_infusion" | "stale_scr" | "poor_fit" | "dialysis_check" | "crcl_capped" | "extrapolation" | "prior_only" | "low_concentration" | "atypical_estimate" | "input_check" | "numerical_issue";
+            code: "outside_population" | "level_during_infusion" | "stale_scr" | "poor_fit" | "dialysis_check" | "crcl_capped" | "extrapolation" | "prior_only" | "low_concentration" | "atypical_estimate" | "input_check" | "numerical_issue" | "target_unreachable";
             /** @enum {string} */
             severity: "info" | "warning" | "critical";
             message: string;
@@ -251,7 +251,7 @@ export interface components {
                 low: number;
                 high: number;
             };
-            /** @description Sorted by pta desc then closeness to target midpoint. At most 12. */
+            /** @description Sorted by pta, flags, closeness to target midpoint, interval. At most 12. Empty when the estimate is unreliable (critical numerical_issue warning). */
             recommendations: components["schemas"]["Recommendation"][];
             loading_dose: components["schemas"]["LoadingDose"];
             warnings: components["schemas"]["Warning"][];
@@ -308,6 +308,7 @@ export interface components {
             request: components["schemas"]["EstimateRequest"];
         };
         ValidationErrorResponse: {
+            disclaimer?: string;
             detail: {
                 loc: (string | number)[];
                 msg: string;

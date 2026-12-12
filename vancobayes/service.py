@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 from scipy.integrate import trapezoid
 
 from .crcl import cockcroft_gault
@@ -30,6 +31,8 @@ LLOQ_MG_L = 2.0
 ATYPICAL_ETA_SD = 2.5
 BMI_RANGE = (15.0, 50.0)
 DOSE_RATIO_CHECK = 4.0
+MIN_DOSE_GAP_H = 4.0
+TARGET_UNREACHABLE_PTA = 0.25
 
 
 def _parse(t: datetime | str) -> datetime:
@@ -92,8 +95,12 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
     def hours(t: datetime | str) -> float:
         return (_utc_naive(t) - t0).total_seconds() / 3600.0
 
+    # column 3 = request index, for warning messages and fields
     doses = np.array(sorted(
-        (hours(d["start_time"]), float(d["dose_mg"]), float(d["infusion_duration_h"])) for d in req["doses"]))
+        (hours(d["start_time"]), float(d["dose_mg"]), float(d["infusion_duration_h"]), i)
+        for i, d in enumerate(req["doses"])))
+    dose_idx = doses[:, 3].astype(int)
+    doses = doses[:, :3]
     req_levels = req.get("levels") or []
     levels = np.array([(hours(lv["time"]), float(lv["concentration_mg_l"])) for lv in req_levels]).reshape(-1, 2)
     t_obs, y_obs = levels[:, 0], levels[:, 1]
@@ -153,8 +160,14 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
     ]
 
     warnings = _build_warnings(model, pat, crcl, doses, levels, during, post.iwres, hours(pat["scr_measured_at"]))
-    warnings += _safety_warnings(model, pat, doses, post)
-
+    warnings += _safety_warnings(model, pat, doses, dose_idx, post)
+    recs = [] if post.degenerate else optimize(post, crcl_model, dialysis, low, high, mic)
+    if recs and max(r["pta"] for r in recs) < TARGET_UNREACHABLE_PTA:
+        warnings.append(_warning(
+            "target_unreachable", "warning",
+            f"No candidate regimen reaches AUC24/MIC {low:g}-{high:g} with probability >= "
+            f"{TARGET_UNREACHABLE_PTA:.0%} (best {max(r['pta'] for r in recs):.0%}); review MIC, target and "
+            "inputs, and consider specialist input.", "options"))
     out = {
         "disclaimer": DISCLAIMER,
         "method": post.method,
@@ -185,7 +198,7 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
         "observations": observations,
         "target": {"auc_low": low, "auc_high": high, "mic_mg_l": mic},
         "target_band_mg_l": {"low": low * mic / 24.0, "high": high * mic / 24.0},
-        "recommendations": optimize(post, crcl_model, dialysis, low, high, mic),
+        "recommendations": recs,
         "loading_dose": loading_dose(float(pat["weight_kg"]), model),
         "warnings": warnings,
     }
@@ -281,7 +294,9 @@ def _assert_finite(obj: Any, path: str = "") -> None:
             _assert_finite(v, f"{path}.{i}")
 
 
-def _safety_warnings(model: dict[str, Any], pat: dict[str, Any], doses: FloatArray, post: Any) -> list[dict[str, Any]]:
+def _safety_warnings(
+    model: dict[str, Any], pat: dict[str, Any], doses: FloatArray, idx: npt.NDArray[np.int_], post: Any,
+) -> list[dict[str, Any]]:
     """Input plausibility (units, typos), atypical estimates and numerical issues."""
     w = []
     bmi = float(pat["weight_kg"]) / (float(pat["height_cm"]) / 100.0) ** 2
@@ -294,9 +309,18 @@ def _safety_warnings(model: dict[str, Any], pat: dict[str, Any], doses: FloatArr
     for i, d in enumerate(doses[:, 1]):
         if i >= skip and (d * DOSE_RATIO_CHECK < ref or d > ref * DOSE_RATIO_CHECK):
             w.append(_warning("input_check", "warning",
-                              f"Dose {i + 1} ({d:g} mg) differs from the typical dose in this history ({ref:g} mg) "
-                              f"by more than {DOSE_RATIO_CHECK:g}x; check for a typo or decimal error.",
-                              f"doses.{i}.dose_mg"))
+                              f"Dose {idx[i] + 1} ({d:g} mg) differs from the typical dose in this history "
+                              f"({ref:g} mg) by more than {DOSE_RATIO_CHECK:g}x; check for a typo or decimal error.",
+                              f"doses.{idx[i]}.dose_mg"))
+    for i in range(1, len(doses)):
+        gap = doses[i, 0] - doses[i - 1, 0]
+        overlap = doses[i, 0] < doses[i - 1, 0] + doses[i - 1, 2]
+        if gap < MIN_DOSE_GAP_H:
+            w.append(_warning(
+                "input_check", "critical" if overlap else "warning",
+                f"Dose {idx[i] + 1} starts {gap:.2f} h after dose {idx[i - 1] + 1}"
+                f"{' while it is still infusing' if overlap else ''} (< {MIN_DOSE_GAP_H:g} h); "
+                "check for a duplicate or mis-timed entry.", f"doses.{idx[i]}.start_time"))
     if post.method == "map":
         z = post.eta_map / np.sqrt(omega2(model))
         for name, zi in zip(("CL", "V1", "V2"), z, strict=True):
@@ -308,4 +332,8 @@ def _safety_warnings(model: dict[str, Any], pat: dict[str, Any], doses: FloatArr
     for msg in post.issues:
         w.append(_warning("numerical_issue", "warning", f"Estimation: {msg}; interpret uncertainty with caution.",
                           None))
+    if post.degenerate:
+        w.append(_warning("numerical_issue", "critical",
+                          "Estimate is unreliable (fit at the search limit or posterior sampling collapsed); "
+                          "regimen recommendations withheld. Check level units, sample and dose times.", "levels"))
     return w

@@ -7,10 +7,10 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from api.samples import SAMPLES
 from api.schemas import EstimateRequest, cross_field_errors
@@ -42,7 +42,9 @@ def model_info() -> dict[str, Any]:
         ],
         # omega holds notes beside per-parameter dicts; Q has no IIV (null)
         "iiv": [
-            {"parameter": k, **{f: o[f] for f in ("cv_percent", "omega2_log", "source", "verified")}}
+            # omega2_log conversion convention itself is unverified
+            {"parameter": k, **{f: o[f] for f in ("cv_percent", "omega2_log", "source")},
+             "verified": bool(o["verified"] and m["omega"].get("omega2_log_verified", True))}
             for k, o in m["omega"].items()
             if isinstance(o, dict)
         ],
@@ -54,6 +56,18 @@ def model_info() -> dict[str, Any]:
         "disclaimer": DISCLAIMER,
         "verification_caveat": m.get("verification_caveat"),
     }
+
+
+@app.exception_handler(RequestValidationError)
+def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    # drop echoed input/ctx: may hold nan/inf (not json-serializable) and is noise for clients
+    detail = [{k: e[k] for k in ("loc", "msg", "type") if k in e} for e in exc.errors()]
+    return JSONResponse({"detail": detail, "disclaimer": DISCLAIMER}, status_code=422)
+
+
+@app.exception_handler(HTTPException)
+def http_error(_: Request, exc: HTTPException) -> JSONResponse:
+    return JSONResponse({"detail": exc.detail, "disclaimer": DISCLAIMER}, status_code=exc.status_code)
 
 
 @app.get("/api/health")

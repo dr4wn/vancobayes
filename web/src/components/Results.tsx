@@ -190,7 +190,10 @@ export function Results({
           <RegimenTable rows={res.recommendations} target={res.target} />
         ) : (
           <p className="flex items-center gap-2 px-5 py-4 text-[13px] text-muted-foreground">
-            <CircleAlert className="size-4" aria-hidden /> No practical regimen reaches the target.
+            <CircleAlert className="size-4" aria-hidden />
+            {res.warnings.some((w) => w.code === 'numerical_issue' && w.severity === 'critical')
+              ? 'Recommendations withheld: the estimate is unreliable. See warnings above.'
+              : 'No practical regimen reaches the target.'}
           </p>
         )}
       </Card>

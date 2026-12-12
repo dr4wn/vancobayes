@@ -86,3 +86,10 @@ def test_omega_and_residual_from_model_file() -> None:
     np.testing.assert_allclose(omega2(m), [0.14704, 0.51034, 0.2822])
     np.testing.assert_allclose(omega2(m), np.log(np.array([0.398, 0.816, 0.571]) ** 2 + 1), atol=1e-5)
     assert residual(m) == (0.227, 3.4)
+
+
+@pytest.mark.req("REQ-011", "REQ-012")
+def test_ideal_basis_capped_at_actual_weight() -> None:
+    # female 140 cm: ibw 45.5 kg > tbw 45 kg, so ideal basis uses 45 kg
+    r = cockcroft_gault(50, "female", 45, 140, 1.0, "ideal")
+    assert r["ibw_kg"] == pytest.approx(45.5) and r["weight_used_kg"] == pytest.approx(45.0)
