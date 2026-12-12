@@ -33,3 +33,4 @@ One line each: decision, rationale.
 - D-029 mypy targets python 3.12: installed numpy stubs require it; CI and Docker use 3.12.
 - D-030 Added `atypical_estimate` warning (any |eta| > 2.5 omega): IWRES alone missed a 5x level error because MAP absorbs it into CL; eta distance catches it (hazard analysis NI finding).
 - D-031 Added `input_check` warnings (BMI outside 15-50, maintenance dose >4x off median) and `numerical_issue` warnings; non-finite engine output raises so the API returns 500: closes hazard-analysis gaps for lb/kg, decimal typos, silent optimizer failure, NaN-as-null.
+- D-032 Python runtime deps pinned in requirements.lock, applied as pip constraints in Docker, CI, Makefile and SBOM: reproducible builds; SBOM matches what ships.

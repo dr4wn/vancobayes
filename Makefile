@@ -3,7 +3,7 @@
 BASE_URL ?= http://localhost:5173
 
 install:
-	pip install -e '.[dev]'
+	pip install -c requirements.lock -e '.[dev]'
 	cd web && npm ci
 
 lint:
