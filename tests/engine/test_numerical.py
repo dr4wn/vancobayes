@@ -46,3 +46,14 @@ def test_non_convergence_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     cov = {"crcl_model": 80.0, "weight_kg": 70.0, "dialysis": False}
     post = est.estimate(load_model(), cov, [(0.0, 1000.0, 1.0)], [(11.5, 8.0)], n_samples=200)
     assert any("convergence" in i for i in post.issues)
+
+
+@pytest.mark.req("REQ-019", "REQ-044")
+def test_low_ess_falls_back_to_laplace_with_issue(monkeypatch: pytest.MonkeyPatch) -> None:
+    import vancobayes.estimation as est
+
+    monkeypatch.setattr(est, "SIR_MIN_ESS", 1e9)
+    cov = {"crcl_model": 80.0, "weight_kg": 70.0, "dialysis": False}
+    post = est.estimate(load_model(), cov, [(0.0, 1000.0, 1.0)], [(11.5, 8.0)], n_samples=300)
+    assert any("ESS" in i for i in post.issues)
+    assert post.samples.shape == (300, 4) and np.all(np.isfinite(post.samples))
