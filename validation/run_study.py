@@ -444,6 +444,11 @@ the engine's SIR samples.
   because the CL posterior is skewed (mode above median) it gave GM bias -7.7% / -6.7% and coverage 84.8% / 85.5%
   (1 / 2 levels) in this same study, which motivated the SIR step (DECISIONS.md D-033). Remaining coverage below
   90% is shared by the exact posterior (dropped BLQ levels, finite sample).
+- Target classification accuracy depends on how many true AUCs fall near the 400-600 band; with the simple
+  empiric nomogram most true AUCs lie above 600 and few HD patients fall inside the band, so accuracy is inflated
+  and uninformative in the HD stress rows. Prefer MPE, RMSE and coverage.
+- The study ran on the Python/numpy versions in the header; the engine is pure numpy/scipy and its unit tests also
+  run on Python 3.12 in CI and Docker.
 - Adding a peak to the trough changes RMSE from {width_rows[1][1]['rmse']:.1f}% to {width_rows[2][1]['rmse']:.1f}%
   and median 90% interval width from {width_rows[1][1]['rel_width']:.0f}% to {width_rows[2][1]['rel_width']:.0f}%
   of the median: with the model's residual error (22.7% + 3.4 mg/L) the peak carries little extra information on CL.
