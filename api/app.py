@@ -37,7 +37,8 @@ def model_info() -> dict[str, Any]:
     return {
         **{k: m.get(k) for k in ("id", "name", "citation", "doi", "pmid", "structure")},
         "parameters": [
-            {"key": k, **{f: t[f] for f in ("value", "unit", "description", "source", "verified")}}
+            {"key": k, **{f: t[f] for f in ("value", "unit", "description", "verified")},
+             "source": t["source"] + (f" Conflict: {t['conflict_note']}" if t.get("conflict_note") else "")}
             for k, t in m["theta"].items()
         ],
         # omega holds notes beside per-parameter dicts; Q has no IIV (null)

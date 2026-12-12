@@ -315,11 +315,11 @@ def _safety_warnings(
     for i in range(1, len(doses)):
         gap = doses[i, 0] - doses[i - 1, 0]
         overlap = doses[i, 0] < doses[i - 1, 0] + doses[i - 1, 2]
-        if gap < MIN_DOSE_GAP_H:
+        if gap < MIN_DOSE_GAP_H or overlap:
             w.append(_warning(
                 "input_check", "critical" if overlap else "warning",
                 f"Dose {idx[i] + 1} starts {gap:.2f} h after dose {idx[i - 1] + 1}"
-                f"{' while it is still infusing' if overlap else ''} (< {MIN_DOSE_GAP_H:g} h); "
+                f"{' while it is still infusing' if overlap else ''}; "
                 "check for a duplicate or mis-timed entry.", f"doses.{idx[i]}.start_time"))
     if post.method == "map":
         z = post.eta_map / np.sqrt(omega2(model))

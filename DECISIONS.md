@@ -39,3 +39,4 @@ One line each: decision, rationale.
 - D-035 Degenerate posterior (search bound or SIR collapse) -> critical warning and no recommendations: a confident ranking from a failed fit is worse than none.
 - D-036 Doses < 4 h apart warned (critical if overlapping an infusion): exact-duplicate check missed double charting 5 min apart.
 - D-037 target_unreachable warning when best PTA < 25%; ideal-weight CrCl basis uses min(IBW, TBW); seed >= 0; 422/500 bodies carry disclaimer and never echo non-finite input.
+- D-038 When recommendations are withheld, UI also hides PTA on AUC card and current regimen: avoids showing a probability from a failed fit (V-03 round 2).

@@ -75,6 +75,7 @@ export function Results({
   const ci = (p?: { p05: number; p95: number }, d = 1) => (p ? `90% CI ${fmt(p.p05, d)}–${fmt(p.p95, d)}` : undefined);
   const nLevels = res.observations.length;
 
+  const unreliable = res.warnings.some((w) => w.code === 'numerical_issue' && w.severity === 'critical');
   return (
     <div className={cn('space-y-5 transition-opacity', loading && 'opacity-60')} aria-busy={loading}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -114,7 +115,7 @@ export function Results({
               <div>
                 90% CI {fmt(cr.auc24_ss.p05, 0)}–{fmt(cr.auc24_ss.p95, 0)}
               </div>
-              <div>PTA {pct(cr.pta)}</div>
+              <div>{unreliable ? 'Unreliable estimate' : `PTA ${pct(cr.pta)}`}</div>
             </>
           }
         />
@@ -159,7 +160,7 @@ export function Results({
                 ['AUC24,ss', fmt(cr.auc24_ss.median, 0)],
                 ['Peak', `${fmt(cr.peak_ss_mg_l)} mg/L`],
                 ['Trough', `${fmt(cr.trough_ss_mg_l)} mg/L`],
-                ['PTA', pct(cr.pta)],
+                ['PTA', unreliable ? 'n/a' : pct(cr.pta)],
               ] as const
             ).map(([k, v]) => (
               <div key={k}>
@@ -191,7 +192,7 @@ export function Results({
         ) : (
           <p className="flex items-center gap-2 px-5 py-4 text-[13px] text-muted-foreground">
             <CircleAlert className="size-4" aria-hidden />
-            {res.warnings.some((w) => w.code === 'numerical_issue' && w.severity === 'critical')
+            {unreliable
               ? 'Recommendations withheld: the estimate is unreliable. See warnings above.'
               : 'No practical regimen reaches the target.'}
           </p>

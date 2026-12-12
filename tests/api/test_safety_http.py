@@ -150,3 +150,18 @@ def test_model_info_flags_unverified_honestly() -> None:
     assert "theta.V1" in d["unverified"]
     assert next(p for p in d["parameters"] if p["key"] == "V1")["verified"] is False
     assert d["iiv"] and all(r["verified"] is False for r in d["iiv"])  # omega2 conversion unverified
+
+
+@pytest.mark.req("REQ-046")
+def test_overlap_flagged_even_with_long_gap() -> None:
+    from datetime import datetime, timedelta
+
+    b = body()
+    b["doses"] = b["doses"][:2]
+    b["doses"][0]["infusion_duration_h"] = 24  # next dose 12 h later starts mid-infusion
+    t = datetime.fromisoformat(b["doses"][0]["start_time"]) + timedelta(hours=12)
+    b["doses"][1]["start_time"] = t.isoformat()
+    b["levels"] = []
+    r = client.post("/api/estimate", json=b)
+    w = [w for w in r.json()["warnings"] if w["code"] == "input_check" and w["severity"] == "critical"]
+    assert len(w) == 1 and "still infusing" in w[0]["message"]
