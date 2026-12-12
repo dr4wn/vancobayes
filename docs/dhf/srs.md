@@ -47,7 +47,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | ID | Requirement | Verification |
 |---|---|---|
 | REQ-022 | The optimizer evaluates doses from 250 to 3000 mg in 250 mg steps at intervals q8h, q12h, q24h and q48h; for each it reports predicted AUC24 (median, 90% interval), steady-state peak and trough, and probability of AUC24/MIC within target from posterior samples. | T |
-| REQ-023 | Recommendations exclude daily doses > 4500 mg, offer q48h only when on hemodialysis or model CrCl < 30 mL/min, flag daily dose > 4000 mg (`high_daily_dose`) and steady-state trough > 20 mg/L (`high_trough`), and are sorted by PTA desc then closeness to the target midpoint. At most 12 are returned. | T |
+| REQ-023 | Recommendations exclude daily doses > 4500 mg, offer q48h only when on hemodialysis or model CrCl < 30 mL/min, flag daily dose > 4000 mg (`high_daily_dose`) and steady-state trough > 20 mg/L (`high_trough`), and are sorted by PTA (rounded to 0.01) desc, then unflagged before flagged, then closeness of median AUC24 to the target midpoint, then longer interval (fewer administrations). At most 12 are returned. | T |
 | REQ-024 | Infusion duration for recommended doses is 1 h per 1000 mg (minimum 1 h), rounded up to 0.5 h. | T |
 | REQ-025 | A loading dose is suggested at 25 mg/kg actual body weight (within the guideline's 20-35 mg/kg range), rounded to the nearest 250 mg, capped at 3000 mg, with the rationale citing the 2020 consensus guideline. | T |
 

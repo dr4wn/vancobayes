@@ -25,3 +25,9 @@ One line each: decision, rationale.
 - D-021 Noiseless MAP recovery test uses near-zero residual variance and >=3 levels: with realistic residual error the prior legitimately pulls MAP off truth, so the 1% check is only meaningful when likelihood dominates.
 - D-022 Dropped `extrapolated` regimen flag; added `extrapolation` warning when last level is >96 h older than latest dose: linear model makes dose extrapolation exact, the real extrapolation risk is a stale posterior.
 - D-023 `vancobayes/service.py` (engine agent) builds the full EstimateResponse dict; FastAPI layer only validates and serializes: keeps numerical logic testable without HTTP.
+- D-024 UI sends datetime-local values as ISO 8601 with the browser's UTC offset; backend treats naive datetimes as UTC: unambiguous instants end to end.
+- D-025 UI checks only required-field presence client-side; range limits enforced server-side only: one source of truth for limits (openapi + pydantic).
+- D-026 "Inputs changed since this estimate" notice when inputs diverge from the last estimate: results never silently stale.
+- D-027 Accent teal (#0f766e light, #2dd4bf dark): AA contrast 5.47:1 / 10.69:1 measured.
+- D-028 Ranking refined (supersedes D-009 tie-break): PTA rounded to 0.01 desc, unflagged first, |median AUC - midpoint| asc, longer interval first: equal daily doses tie on AUC, so fewer administrations and no high_trough flag should win (backend found 250 mg q8h outranking 750 mg q24h).
+- D-029 mypy targets python 3.12: installed numpy stubs require it; CI and Docker use 3.12.
