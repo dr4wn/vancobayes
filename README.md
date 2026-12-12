@@ -1,0 +1,84 @@
+# VancoBayes
+
+**Educational demo. Not for clinical use.**
+
+Bayesian (MAP) estimation of individual vancomycin pharmacokinetics from patient covariates and measured levels,
+using the Goti et al. 2018 two-compartment population model. Predicts steady-state AUC24, plots the
+concentration-time curve with uncertainty, and ranks candidate regimens by probability of reaching AUC24/MIC
+400-600. Built as a portfolio project, with a mock design history file written as if it were Software as a
+Medical Device.
+
+![Results, light theme](docs/screenshots/results-stable-light.png)
+
+## Quickstart
+
+Requires Docker with Compose.
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8080 and choose **Load sample patient**.
+
+### Local development
+
+Requires Python 3.12+ and Node 22.
+
+```bash
+make install
+```
+
+```bash
+uvicorn api.app:app --port 8000
+```
+
+In a second terminal:
+
+```bash
+cd web && npm run dev
+```
+
+Open http://localhost:5173 (the Vite dev server proxies `/api` to port 8000).
+
+### Checks
+
+```bash
+make lint typecheck test
+```
+
+With the dev stack running, `make e2e` runs Playwright (screenshots to `docs/screenshots/`, axe scans), then
+`make trace` writes `docs/dhf/traceability_matrix.md` and fails if any requirement lacks a passing test.
+`make check` runs everything, as CI does (`.github/workflows/ci.yml`).
+
+## What is inside
+
+| Path | Contents |
+|---|---|
+| `vancobayes/` | Engine: analytic 1- and 2-compartment infusion solutions, MAP estimation with Laplace + SIR posterior, regimen optimizer, Cockcroft-Gault, response assembly |
+| `vancobayes/model_goti2018.json` | Single source of truth for model parameters, with verification flags |
+| `api/` | FastAPI service; `api/openapi.yaml` is the contract |
+| `web/` | React + Vite + TypeScript + Tailwind UI, Vitest and Playwright tests |
+| `validation/` | Simulation-estimation study (`python -m validation.run_study`), report and figures |
+| `docs/pk_model_spec.md` | Cited model specification |
+| `docs/dhf/` | Intended use, device determination, IEC 62304 class, ISO 14971 hazard analysis, SRS, SOUP, SBOM, traceability |
+| `PLAN.md`, `DECISIONS.md` | Build plan and decision log |
+
+## Validation headline
+
+Simulation-estimation, 2000 virtual patients per scenario, AUC24 from the posterior median
+(full tables in [validation/report.md](validation/report.md)):
+
+| Scenario | MPE % [95% CI] | RMSE % [95% CI] | 90% interval coverage |
+|---|---|---|---|
+| Prior only | 8.9 [7.0, 10.7] | 45.8 [42.8, 49.3] | 90.0% |
+| 1 level (trough) | 3.9 [2.4, 5.2] | 32.7 [30.8, 34.9] | 88.2% |
+| 2 levels (peak + trough) | 2.9 [1.6, 4.2] | 30.7 [29.1, 32.6] | 87.5% |
+
+The same model simulates and estimates, so these numbers describe estimator behavior, not real-world accuracy.
+
+## Model provenance
+
+The Goti 2018 full text was not accessible; parameter values were verified against several independent secondary
+publications that reproduce the final model. Items that could not be confirmed (CrCl weight basis, CrCl handling in
+hemodialysis, SCr floor boundary, IIV conversion) are flagged UNVERIFIED in the model file, the spec and the UI's
+model-info drawer. See [docs/pk_model_spec.md](docs/pk_model_spec.md).
