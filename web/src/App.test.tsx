@@ -89,6 +89,21 @@ describe('App', () => {
     expect(screen.queryByTestId('outdated')).not.toBeInTheDocument();
   });
 
+  it('[REQ-045] shows the inputs-changed notice after an edit and clears it on re-estimate', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    render(<App />);
+    await loadSample(user, 'stable');
+    expect(await screen.findByTestId('metric-auc')).toBeInTheDocument();
+    expect(screen.queryByTestId('outdated')).not.toBeInTheDocument();
+    const age = screen.getByLabelText(/^age/i);
+    await user.clear(age);
+    await user.type(age, '70');
+    expect(await screen.findByTestId('outdated')).toHaveTextContent(/inputs changed/i);
+    await user.click(screen.getByRole('button', { name: /^estimate$/i }));
+    await waitFor(() => expect(screen.queryByTestId('outdated')).not.toBeInTheDocument());
+  });
+
   it('[REQ-034][REQ-003] maps 422 detail.loc to the offending input inline and lists it in a summary', async () => {
     mockApi(() => ({
       status: 422,

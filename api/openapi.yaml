@@ -246,6 +246,9 @@ components:
             - extrapolation
             - prior_only
             - low_concentration
+            - atypical_estimate
+            - input_check
+            - numerical_issue
         severity: { type: string, enum: [info, warning, critical] }
         message: { type: string }
         field: { type: ["string", "null"], description: "Dotted path to related input, e.g. levels.1.time" }

@@ -29,6 +29,7 @@ class Posterior:
     map_params: Params
     iwres: FloatArray  # per observation at MAP
     ofv: float  # -2 log posterior at MAP (0 for prior)
+    issues: tuple[str, ...] = ()  # numerical problems worth surfacing
 
 
 def individual(typical: Params, eta: npt.ArrayLike) -> Params:
@@ -69,15 +70,19 @@ def _hessian(fun: Callable[[FloatArray], float], x: FloatArray, h: float) -> Flo
     return hess
 
 
-def _laplace_cov(hess_neg2: FloatArray) -> FloatArray:
-    """Covariance = inverse Hessian of -log posterior (= 0.5 * Hessian of -2LL); PD-floored."""
+def _laplace_cov(hess_neg2: FloatArray) -> tuple[FloatArray, bool]:
+    """Covariance = inverse Hessian of -log posterior (= 0.5 * Hessian of -2LL); PD-floored.
+
+    second value true when fallback or eigenvalue floor was needed
+    """
     prec = 0.5 * (0.5 * (hess_neg2 + hess_neg2.T))
     if not np.all(np.isfinite(prec)):
-        return np.eye(len(prec))
+        return np.eye(len(prec)), True
     w, vec = np.linalg.eigh(prec)
+    floored = bool(np.any(w < MIN_PRECISION))
     w = np.maximum(w, MIN_PRECISION)
     cov: FloatArray = (vec / w) @ vec.T
-    return cov
+    return cov, floored
 
 
 def estimate(
@@ -102,6 +107,7 @@ def estimate(
     t, y = lv[:, 0], lv[:, 1]
     rng = np.random.default_rng(seed)
 
+    issues: list[str] = []
     if len(lv) == 0:
         eta_map, cov_z, ofv = np.zeros(3), np.eye(3), 0.0
     else:
@@ -117,7 +123,13 @@ def estimate(
                             options={"xatol": 1e-10, "fatol": 1e-12, "maxiter": 4000})
         z_map = polished.x if polished.fun <= best.fun else best.x
         eta_map, ofv = z_map * sd, float(min(polished.fun, best.fun))
-        cov_z = _laplace_cov(_hessian(obj, z_map, HESS_STEP))
+        cov_z, floored = _laplace_cov(_hessian(obj, z_map, HESS_STEP))
+        if not (best.success or polished.success):
+            issues.append("optimizer did not report convergence")
+        if np.any(np.abs(z_map) >= ETA_BOUND_SD - 1e-3):
+            issues.append(f"estimate reached the +/-{ETA_BOUND_SD:g} SD search bound")
+        if floored:
+            issues.append("posterior curvature was regularized (Hessian floor or fallback)")
 
     z = rng.multivariate_normal(eta_map / sd, cov_z, size=n_samples)
     ind = individual(typ, z * sd)
@@ -137,4 +149,5 @@ def estimate(
         map_params=Params(*(float(v) for v in map_params)),
         iwres=iwres,
         ofv=ofv,
+        issues=tuple(issues),
     )

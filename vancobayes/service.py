@@ -11,7 +11,7 @@ from scipy.integrate import trapezoid
 
 from .crcl import cockcroft_gault
 from .estimation import estimate
-from .model import load_model
+from .model import load_model, omega2
 from .pk import FloatArray, Params, conc_2cmt, macro_constants, ss_conc_2cmt
 from .regimen import _interval, loading_dose, optimize
 
@@ -27,6 +27,9 @@ POOR_FIT_IWRES = 3.0
 HD_LOW_SCR = 2.0
 NON_HD_HIGH_SCR = 6.0
 LLOQ_MG_L = 2.0
+ATYPICAL_ETA_SD = 2.5
+BMI_RANGE = (15.0, 50.0)
+DOSE_RATIO_CHECK = 4.0
 
 
 def _parse(t: datetime | str) -> datetime:
@@ -150,8 +153,9 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
     ]
 
     warnings = _build_warnings(model, pat, crcl, doses, levels, during, post.iwres, hours(pat["scr_measured_at"]))
+    warnings += _safety_warnings(model, pat, doses, post)
 
-    return {
+    out = {
         "disclaimer": DISCLAIMER,
         "method": post.method,
         "model_id": model["id"],
@@ -185,6 +189,8 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
         "loading_dose": loading_dose(float(pat["weight_kg"]), model),
         "warnings": warnings,
     }
+    _assert_finite(out)
+    return out
 
 
 def _build_warnings(
@@ -260,4 +266,46 @@ def _build_warnings(
             w.append(_warning("low_concentration", "info",
                               f"Level {i + 1} is {y:g} mg/L, below a typical assay LLOQ ({LLOQ_MG_L:g} mg/L).",
                               f"levels.{i}.concentration_mg_l"))
+    return w
+
+
+def _assert_finite(obj: Any, path: str = "") -> None:
+    """Raise on nan/inf anywhere in response; api turns it into a 500, never a silent null."""
+    if isinstance(obj, float) and not math.isfinite(obj):
+        raise ValueError(f"non-finite value in response at {path or 'root'}")
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            _assert_finite(v, f"{path}.{k}" if path else k)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            _assert_finite(v, f"{path}.{i}")
+
+
+def _safety_warnings(model: dict[str, Any], pat: dict[str, Any], doses: FloatArray, post: Any) -> list[dict[str, Any]]:
+    """Input plausibility (units, typos), atypical estimates and numerical issues."""
+    w = []
+    bmi = float(pat["weight_kg"]) / (float(pat["height_cm"]) / 100.0) ** 2
+    if not BMI_RANGE[0] <= bmi <= BMI_RANGE[1]:
+        w.append(_warning("input_check", "warning",
+                          f"BMI {bmi:.1f} kg/m2 is outside {BMI_RANGE[0]:g}-{BMI_RANGE[1]:g}; confirm weight is in kg "
+                          "(not lb) and height in cm.", "patient.weight_kg"))
+    skip = 1 if len(doses) > 2 else 0  # first dose may be a loading dose
+    ref = float(np.median(doses[skip:, 1]))
+    for i, d in enumerate(doses[:, 1]):
+        if i >= skip and (d * DOSE_RATIO_CHECK < ref or d > ref * DOSE_RATIO_CHECK):
+            w.append(_warning("input_check", "warning",
+                              f"Dose {i + 1} ({d:g} mg) differs from the typical dose in this history ({ref:g} mg) "
+                              f"by more than {DOSE_RATIO_CHECK:g}x; check for a typo or decimal error.",
+                              f"doses.{i}.dose_mg"))
+    if post.method == "map":
+        z = post.eta_map / np.sqrt(omega2(model))
+        for name, zi in zip(("CL", "V1", "V2"), z, strict=True):
+            if abs(zi) > ATYPICAL_ETA_SD:
+                w.append(_warning("atypical_estimate", "warning",
+                                  f"Individual {name} is {zi:+.1f} SD from the population value for these "
+                                  f"covariates (limit {ATYPICAL_ETA_SD:g} SD); verify level units, sample "
+                                  "and dose times, and dialysis status before relying on it.", "levels"))
+    for msg in post.issues:
+        w.append(_warning("numerical_issue", "warning", f"Estimation: {msg}; interpret uncertainty with caution.",
+                          None))
     return w

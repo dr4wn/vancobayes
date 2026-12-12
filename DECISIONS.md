@@ -31,3 +31,5 @@ One line each: decision, rationale.
 - D-027 Accent teal (#0f766e light, #2dd4bf dark): AA contrast 5.47:1 / 10.69:1 measured.
 - D-028 Ranking refined (supersedes D-009 tie-break): PTA rounded to 0.01 desc, unflagged first, |median AUC - midpoint| asc, longer interval first: equal daily doses tie on AUC, so fewer administrations and no high_trough flag should win (backend found 250 mg q8h outranking 750 mg q24h).
 - D-029 mypy targets python 3.12: installed numpy stubs require it; CI and Docker use 3.12.
+- D-030 Added `atypical_estimate` warning (any |eta| > 2.5 omega): IWRES alone missed a 5x level error because MAP absorbs it into CL; eta distance catches it (hazard analysis NI finding).
+- D-031 Added `input_check` warnings (BMI outside 15-50, maintenance dose >4x off median) and `numerical_issue` warnings; non-finite engine output raises so the API returns 500: closes hazard-analysis gaps for lb/kg, decimal typos, silent optimizer failure, NaN-as-null.

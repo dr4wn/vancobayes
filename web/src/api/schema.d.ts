@@ -219,7 +219,7 @@ export interface components {
         };
         Warning: {
             /** @enum {string} */
-            code: "outside_population" | "level_during_infusion" | "stale_scr" | "poor_fit" | "dialysis_check" | "crcl_capped" | "extrapolation" | "prior_only" | "low_concentration";
+            code: "outside_population" | "level_during_infusion" | "stale_scr" | "poor_fit" | "dialysis_check" | "crcl_capped" | "extrapolation" | "prior_only" | "low_concentration" | "atypical_estimate" | "input_check" | "numerical_issue";
             /** @enum {string} */
             severity: "info" | "warning" | "critical";
             message: string;
