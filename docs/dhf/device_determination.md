@@ -1,6 +1,6 @@
 # Device Determination Memo: VancoBayes
 
-Document ID: DHF-DD-001 · Version 0.1 · Date 2026-12-12 · Status: draft
+Document ID: DHF-DD-001 · Version 0.2 · Date 2026-12-12 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -46,7 +46,7 @@ function device products (p. 5).
 | ID | Function | SRS |
 |---|---|---|
 | F1 | Cockcroft-Gault CrCl, IBW, AdjBW from entered covariates | REQ-011, REQ-012 |
-| F2 | MAP Bayesian estimation of individual PK parameters from a population model, dosing history and 0-10 measured vancomycin levels, with Laplace-approximation uncertainty | REQ-016 to REQ-021 |
+| F2 | MAP Bayesian estimation of individual PK parameters from a population model, dosing history and 0-10 measured vancomycin levels, with uncertainty from sampling-importance-resampling of the exact posterior, using an inflated Laplace approximation as the proposal | REQ-016 to REQ-021 |
 | F3 | Steady-state AUC24, peak, trough and PTA for the current regimen; concentration-time curve | REQ-015, REQ-021, REQ-030 |
 | F4 | Ranked list of up to 12 candidate maintenance regimens with PTA | REQ-022 to REQ-024 |
 | F5 | Single weight-based loading-dose suggestion with rationale | REQ-025 |
@@ -141,7 +141,7 @@ time to independently review the basis of the recommendations." (p. 14)
 |---|---|---|
 | (a) Intended use, user, population | DHF-IU-001; banner; not time-critical for maintenance dosing | Met for F1-F4, F6. F5 (loading dose) is often given at treatment start in septic patients, which can be time-sensitive. |
 | (b) Inputs and data quality | Inputs and units named in UI and contract; range checks and warnings (REQ-002 to REQ-009) | Largely met; plain-language instructions on obtaining inputs are planned labeling. |
-| (c)(i) Approach | Model-info drawer shows citation, parameter table, IIV and residual error (REQ-027, REQ-033) | Partially met. No plain-language explanation of MAP estimation, the Laplace approximation or how PTA is computed is planned in the SRS. |
+| (c)(i) Approach | Model-info drawer shows citation, parameter table, IIV and residual error (REQ-027, REQ-033) | Partially met. No plain-language explanation of MAP estimation, the Laplace and importance-resampling steps or how PTA is computed is planned in the SRS. |
 | (c)(ii) Data relied upon | Studied population ranges shown via model file | Partially met; cohort demographics (sex, ethnicity, sites) not presented. |
 | (c)(iii) Clinical validation results | Simulation-estimation study only (REQ-039); some parameters may be UNVERIFIED | **Not met.** No clinical validation of the algorithm or this implementation exists. |
 | (d) Patient-specific knowns/unknowns | Observed vs predicted levels, prior vs posterior curve, 90% intervals, warnings | Largely met; this is a strength of the Bayesian presentation. |

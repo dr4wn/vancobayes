@@ -1,6 +1,6 @@
 # SOUP List: VancoBayes
 
-Document ID: DHF-SOUP-001 · Version 0.2 · Date 2026-12-12 · Status: draft
+Document ID: DHF-SOUP-001 · Version 0.3 · Date 2026-12-12 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -59,7 +59,7 @@ direct hazard contribution is limited to service availability (HZ-20) and reques
 |---|---|---|---|---|
 | CPython | Runtime for engine and API | Correct IEEE-754 float arithmetic, `math`, `datetime` with UTC offsets, `json`, `importlib.resources` | All Python code | HZ-12, HZ-14, HZ-16 |
 | NumPy | Array math for PK superposition, posterior samples, percentiles | Correct vectorized `exp`, broadcasting, `linalg.eigh` for symmetric matrices, `percentile`, `random.default_rng(seed).multivariate_normal` producing draws with the given mean and covariance, and `Generator.choice` with probability weights for importance resampling (`vancobayes/estimation.py::_sir`, REQ-019), reproducible for a fixed seed and version | `vancobayes/pk.py`, `estimation.py`, `regimen.py`, `service.py` | HZ-12 (wrong concentrations, AUC), HZ-14 (covariance, sampling) |
-| SciPy | MAP optimization and AUC integration | `optimize.minimize` with `L-BFGS-B` and bounded `Nelder-Mead` reaching a local minimum within tolerance (the engine does not check `success`, DHF-HA-001 NI-03); `integrate.trapezoid` correct; performance: estimate within the time limit in `tests/engine/test_service.py::test_performance_three_levels_1000_samples` | `vancobayes/estimation.py::estimate`, `service.py::run_estimate` | HZ-14 (non-convergence gives a wrong MAP) |
+| SciPy | MAP optimization and AUC integration | `optimize.minimize` with `L-BFGS-B` and bounded `Nelder-Mead` reaching a local minimum within tolerance. The engine checks `OptimizeResult.success` and records a `numerical_issue` when neither L-BFGS-B nor the polish reports it (`estimation.py::estimate`; `tests/engine/test_numerical.py::test_non_convergence_reported`). A reported `success` does not guarantee the global minimum; `integrate.trapezoid` correct; performance: estimate within the time limit in `tests/engine/test_service.py::test_performance_three_levels_1000_samples` | `vancobayes/estimation.py::estimate`, `service.py::run_estimate` | HZ-14 (non-convergence gives a wrong MAP) |
 | Pydantic / pydantic-core | Request validation at the trust boundary | Strict types (no str-to-number or int-to-bool coercion), `extra="forbid"`, `AfterValidator` invocation, ISO 8601 datetime parsing with offsets, error `loc` paths | `api/schemas.py` | HZ-01, HZ-02, HZ-05, HZ-08, HZ-16, HZ-19 (an input that should be rejected is accepted) |
 | FastAPI | HTTP routing, request parsing, 422 error responses, response serialization | Request body validated against `EstimateRequest` before the handler runs; `RequestValidationError` returns 422 with detail; JSON serialization of the response. **Observed behavior:** a NaN float in the response dict is serialized as `null` with HTTP 200 (DHF-HA-001 NI-04) | `api/app.py` | HZ-01 to HZ-09 (validation bypass), HZ-14 (non-finite output passed on), HZ-20 |
 | Starlette | ASGI toolkit beneath FastAPI | CORS middleware restricts origins as configured; `FileResponse` for the contract | `api/app.py` | HZ-20 |

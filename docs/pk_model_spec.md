@@ -1,6 +1,6 @@
 # VancoBayes population PK model specification: Goti 2018
 
-Status: secondary-verified. Machine-readable copy: `vancobayes/model_goti2018.json`. That JSON is the single source of truth; this document explains it.
+Status: secondary-verified, except V1 (UNVERIFIED, conflicting sources; section 4.1) and the items marked UNVERIFIED below. Machine-readable copy: `vancobayes/model_goti2018.json`. That JSON is the single source of truth; this document explains it.
 
 **Read this first.** The primary paper's full text and its 2019 erratum are paywalled (HTTP 402) and were **not read**. PubMed confirmed the citation metadata and the abstract. Every number below comes from independent secondary sources that reproduce the final model. Each value names its source and table. Page and table numbers in the primary paper are **UNVERIFIED** for all values. I do not know what the 2019 erratum corrected, and it could affect any value. Before any non-educational use, someone with journal access must check the primary Table (final model), the Methods (CrCl computation), and the erratum.
 
@@ -31,7 +31,7 @@ The primary abstract (PubMed) states the following, which is verified primary co
 | **Oda 2023** | Oda K, Yamada T, et al. *Clin Transl Sci* 2023;16(11):2265-2275. doi:10.1111/cts.13626, PMID 37718491, PMC10651648 | Table 2 (thetas, IIV, residual, N, demographics); no DIAL terms |
 | **Relouw 2026** | Relouw FJA, et al. *CPT Pharmacometrics Syst Pharmacol* 2026;15(8):e70313. doi:10.1002/psp4.70313, PMID 42549629, PMC13733365 | Table 2 (thetas, IIV, residual); no DIAL terms |
 | **Ji 2025** | Ji C, Garcia J, et al. *Br J Clin Pharmacol* 2025;91(3):856-865. doi:10.1111/bcp.16334, PMID 39520248, PMC11862783 | Table 1 (N, HD n, age, weight, sex); Discussion (HD lowers CL 30%); Methods 2.2.2 (CrCl imputation for HD) |
-| **Song 2026** | Song X, et al. *Pharmacol Res Perspect* 2026;14(1):e70218. doi:10.1002/prp2.70218, PMID 41618547, PMC12859171 | Software table: "CL = 4.5 x (CLcr/120)^0.8 x 0.7; Vc = **55.9** x (BW/70) x 0.5". This V1 value conflicts with the other sources. |
+| **Song 2026** | Song X, et al. *Pharmacol Res Perspect* 2026;14(1):e70218. doi:10.1002/prp2.70218, PMID 41618547, PMC12859171 | Software review, table of dosing tools: the Goti model is written as "CL = 4.5 x (CLcr/120)^0.8 x 0.7; Vc = **55.9** x (BW/70) x 0.5" in six tool entries (DoseMe, TDMx, Tucuxi, vancovanco calculator, RxStudio, ID-ODS; tool names taken from the adjacent table rows), each citing Goti 2018. This V1 value conflicts with the journal sources (section 4). |
 | **van Os 2025** | van Os W, ..., Hughes JH, Tong DMH, Keizer RJ. *CPT Pharmacometrics Syst Pharmacol* 2025;14(10):1650-1660. doi:10.1002/psp4.70084, PMID 40734640, PMC12521055 | Table 1 ("1812/2765"; footnote a: SCr rounding rule) |
 | **Tong 2026a** | Tong DMH, Keizer RJ, Hughes JH. *Ther Drug Monit* 2026;48(6):780-788. doi:10.1097/FTD.0000000000001432, PMID 41510782, PMC13747282 | Results (CrCl cap 150 "as described by Goti"); Introduction (HD effect averaged over the course) |
 | **Tong 2026b** | Tong DMH, Brooks JT, Keizer RJ, Hughes JH. *JAC Antimicrob Resist* 2026;8(1):dlag016. PMID 41710913, PMC12910383 | Introduction (SCr rounding for elderly; "modified Goti") |
@@ -79,7 +79,7 @@ V2 = 38.4                                  [L]
 | Symbol (JSON key) | Value | Unit | Source (secondary table) | Status |
 |---|---|---|---|---|
 | CL | 4.5 | L/h | Mena 2023 T2; Oda 2023 T2; Relouw 2026 T2; Song 2026; PMC13338758 | VERIFIED (secondary, 4+ sources) |
-| V1 | 58.4 | L | Mena 2023 T2; Oda 2023 T2; Relouw 2026 T2; PMC13338758. **Song 2026 says 55.9.** | VERIFIED (secondary, 4 vs 1) |
+| V1 | 58.4 | L | Mena 2023 T2; Oda 2023 T2; Relouw 2026 T2; PMC13338758. **Song 2026 gives 55.9 for six software tools.** | **UNVERIFIED** (conflict; see 4.1) |
 | Q | 6.5 | L/h | Mena 2023 T2; Oda 2023 T2; Relouw 2026 T2; PMC13338758 | VERIFIED (secondary) |
 | V2 | 38.4 | L | same as Q | VERIFIED (secondary) |
 | CL_CRCL_EXP | 0.8 | - | Mena, Oda, Relouw T2; Colin 2021 text | VERIFIED (secondary) |
@@ -92,6 +92,20 @@ V2 = 38.4                                  [L]
 | SCr floor | SCr < 1.0 set to 1.0 mg/dL in elderly patients | mg/dL | Mena 2023 T2 (age **>65**); van Os 2025 T1 fn a (age **>=65**); Tong 2026b | Rule VERIFIED; age boundary UNVERIFIED |
 | CG weight basis | ? | - | not found | **UNVERIFIED** |
 | Primary page/table numbers | ? | - | primary not accessed | **UNVERIFIED** |
+
+### 4.1 V1 conflict: 58.4 vs 55.9 L
+
+| Value | Where it appears | Kind of source |
+|---|---|---|
+| 58.4 L x (WT/70) | Oda 2023 Table 2, Mena 2023 Table 2, Relouw 2026 Table 2 (independent model-evaluation papers that list the Goti final estimates); PMC13338758 Methods | Peer-reviewed reproductions of the published parameter table |
+| 55.9 L x (BW/70) | Song 2026 software table, in the Goti entry of six dosing tools: DoseMe, TDMx, Tucuxi, vancovanco calculator, RxStudio, ID-ODS. Checked in the PMC full text (PMC12859171) on 2026-12-12 | A review describing what commercial and academic tools implement, as transcribed by the review authors |
+
+What is not known:
+
+- Whether each tool independently uses 55.9, or the review authors transcribed one formula into all six entries. The six entries are textually identical, including the unconditional "x 0.7" and "x 0.5" dialysis multipliers.
+- What the 2019 erratum (Ther Drug Monit 2019;41(4):549) changed. A corrected Vc in the erratum would explain why the software entries differ from papers that cite the original table. This is a hypothesis, not a finding.
+
+An earlier version of this spec called 55.9 a "single outlier source" and marked V1 VERIFIED. That understated the conflict: a review that attributes the value to six dosing tools is not a single implementation. V1 is therefore **UNVERIFIED** (`theta.V1.verified = false`, with a `conflict_note`, in the model JSON; D-034). The engine keeps 58.4 because three journal tables agree on it. The difference is 4.3%. It shifts the V1 prior and the predicted peaks. Steady-state AUC24 equals daily dose / CL, so V1 changes the AUC estimate only indirectly, through the CL that the fit infers from measured levels. That effect has not been quantified. Before any non-educational use, the primary Table and the erratum must decide the value.
 
 ## 5. Inter-individual variability
 
@@ -176,7 +190,7 @@ I verified these through the authors' executive summary (JPIDS 2020;9:281-284, T
 | Citations (both), DOIs, PMIDs, erratum existence | PubMed get_article_metadata | Yes (primary metadata) |
 | 2-cmt structure; IIV on CL/Vc/Vp; final covariates CrCl to CL and HD to CL and Vc | Primary abstract on PubMed | Yes (primary) |
 | CL 4.5, exp 0.8, ref 120, Q 6.5, V2 38.4, IIV 39.8/81.6/57.1 | Mena T2, Oda T2, Relouw T2 (agree); PMC13338758 for the thetas | Yes (secondary) |
-| V1 58.4 | Four sources agree; Song 2026 lists 55.9 | Yes (secondary), conflict noted |
+| V1 58.4 | Oda, Mena, Relouw T2 and PMC13338758 give 58.4; Song 2026 gives 55.9 for six software tools; erratum unknown | **No** (conflict, section 4.1) |
 | HD factors 0.7 (CL), 0.5 (V1) | Mena T2; Song 2026; Ji 2025 (30% CL reduction) | Yes (secondary) |
 | Residual 22.7% + 3.4 mg/L | Oda T2; Relouw T2 | Yes (secondary) |
 | CrCl cap 150 | Mena T2 and Section 4.1; Tong 2026a | Yes (secondary) |

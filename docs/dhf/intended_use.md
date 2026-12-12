@@ -1,6 +1,6 @@
 # Intended Use and Indications for Use: VancoBayes
 
-Document ID: DHF-IU-001 · Version 0.1 · Date 2026-12-12 · Status: draft
+Document ID: DHF-IU-001 · Version 0.2 · Date 2026-12-12 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -49,8 +49,11 @@ AUC24 of 400-600 mg·h/L assuming MIC 1 mg/L, per the 2020 ASHP/IDSA/PIDS/SIDP c
 The intended population is bounded by the population in which the underlying model (Goti et al.,
 Ther Drug Monit 2018; full citation in `docs/pk_model_spec.md`) was developed. Input ranges accepted
 by the software are given in `api/openapi.yaml` (REQ-002); an `outside_population` warning is raised
-when age, weight, SCr or model CrCl fall outside the studied range recorded in the model file
-(REQ-008).
+when weight or model CrCl lies outside the studied range recorded in the model file (REQ-008).
+No age or SCr population warning exists: the accepted age range (18-100 years) lies within the
+studied range (17-101), and no SCr range was published. The weight and CrCl checks cover only the
+extremes (weight below 33 kg, model CrCl below 4 mL/min), so users must apply the exclusions below
+themselves (DHF-HA-001 HZ-09, NI-06).
 
 **Included:** hospitalized adults aged 18 years or older, with or without intermittent hemodialysis,
 receiving intermittent intravenous vancomycin infusions.
