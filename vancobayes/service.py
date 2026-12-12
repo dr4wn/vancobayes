@@ -1,0 +1,262 @@
+"""Builds the openapi EstimateResponse from an EstimateRequest-shaped dict."""
+
+from __future__ import annotations
+
+import math
+from datetime import UTC, datetime
+from typing import Any
+
+import numpy as np
+from scipy.integrate import trapezoid
+
+from .crcl import cockcroft_gault
+from .estimation import estimate
+from .model import load_model
+from .pk import FloatArray, Params, conc_2cmt, macro_constants, ss_conc_2cmt
+from .regimen import _interval, loading_dose, optimize
+
+DISCLAIMER = "Educational demo. Not for clinical use."
+DEFAULT_SEED = 20240101
+DEFAULT_SAMPLES = 1000
+MAX_GRID_BASE = 450  # plus dose/level/window points, stays under ~600
+MIN_GRID_STEP_H = 0.1
+STALE_SCR_BEFORE_H = 48.0
+STALE_SCR_AFTER_H = 24.0
+EXTRAPOLATION_H = 96.0
+POOR_FIT_IWRES = 3.0
+HD_LOW_SCR = 2.0
+NON_HD_HIGH_SCR = 6.0
+LLOQ_MG_L = 2.0
+
+
+def _parse(t: datetime | str) -> datetime:
+    return datetime.fromisoformat(t) if isinstance(t, str) else t
+
+
+def _utc_naive(t: datetime | str) -> datetime:
+    """UTC-naive; naive inputs are taken as UTC."""
+    t = _parse(t)
+    return t.astimezone(UTC).replace(tzinfo=None) if t.tzinfo else t
+
+
+def _warning(code: str, severity: str, message: str, field: str | None = None) -> dict[str, Any]:
+    return {"code": code, "severity": severity, "message": message, "field": field}
+
+
+def _population_warnings(model: dict[str, Any], pat: dict[str, Any], crcl_model: float) -> list[dict[str, Any]]:
+    pop = model["studied_population"]
+    checks = [
+        ("age_years", "Age", float(pat["age_years"]), "years", "patient.age_years"),
+        ("weight_kg", "Weight", float(pat["weight_kg"]), "kg", "patient.weight_kg"),
+        ("scr_mg_dl", "SCr", float(pat["scr_mg_dl"]), "mg/dL", "patient.scr_mg_dl"),
+        ("crcl_ml_min", "Model CrCl", crcl_model, "mL/min", "patient.scr_mg_dl"),
+    ]
+    out = []
+    for key, label, value, unit, field in checks:
+        rng = pop.get(key)
+        if not rng or rng.get("min") is None or rng.get("max") is None:
+            continue
+        if not rng["min"] <= value <= rng["max"]:
+            out.append(_warning(
+                "outside_population", "warning",
+                f"{label} {value:.4g} {unit} is outside the studied population range "
+                f"({rng['min']}-{rng['max']} {unit}); predictions are extrapolated.", field))
+    return out
+
+
+def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
+    """Full estimate: CrCl, MAP/Laplace posterior, current regimen, curve, warnings, recommendations.
+
+    auc24_last_24h integrates the posterior-median curve from max(0, t_end - 24) to t_end, where
+    t_end is the last event (last dose end or last level); shorter than 24 h if t_end < 24.
+    """
+    model = load_model()
+    pat = req["patient"]
+    opts = req.get("options") or {}
+    tg = model["targets"]
+    basis = opts.get("crcl_weight_basis", "actual")
+    low = float(opts.get("target_auc_low", tg["auc24_low"]))
+    high = float(opts.get("target_auc_high", tg["auc24_high"]))
+    mic = float(opts.get("mic_mg_l", tg["mic_mg_l"]))
+    n_samples = int(opts.get("n_samples", DEFAULT_SAMPLES))
+    seed = int(opts.get("seed", DEFAULT_SEED))
+    dialysis = bool(pat["on_hemodialysis"])
+    scr = float(pat["scr_mg_dl"])
+
+    first = _parse(min(req["doses"], key=lambda d: _utc_naive(d["start_time"]))["start_time"])
+    t0 = _utc_naive(first)
+
+    def hours(t: datetime | str) -> float:
+        return (_utc_naive(t) - t0).total_seconds() / 3600.0
+
+    doses = np.array(sorted(
+        (hours(d["start_time"]), float(d["dose_mg"]), float(d["infusion_duration_h"])) for d in req["doses"]))
+    req_levels = req.get("levels") or []
+    levels = np.array([(hours(lv["time"]), float(lv["concentration_mg_l"])) for lv in req_levels]).reshape(-1, 2)
+    t_obs, y_obs = levels[:, 0], levels[:, 1]
+    has_levels = len(levels) > 0
+
+    crcl = cockcroft_gault(float(pat["age_years"]), pat["sex"], float(pat["weight_kg"]),
+                           float(pat["height_cm"]), scr, basis, model)
+    crcl_model = crcl["crcl_model_ml_min"]
+    post = estimate(model, {"crcl_model": crcl_model, "weight_kg": float(pat["weight_kg"]), "dialysis": dialysis},
+                    doses, levels, n_samples, seed)
+    s = post.samples
+    cl_s = s[:, 0]
+    ps = Params(*(s[:, i : i + 1] for i in range(4)))
+
+    # current regimen: last dose, interval from last two starts
+    last_start, dose_mg, tinf = (float(v) for v in doses[-1])
+    tau = 24.0 if len(doses) == 1 else max(0.5, round((last_start - doses[-2, 0]) * 2) / 2)
+    ratio = dose_mg * 24.0 / tau / cl_s / mic
+    peak, trough = np.median(ss_conc_2cmt(np.array([min(tinf, tau), tau]), dose_mg, tau, tinf, ps), axis=0)
+
+    # curve grid with exact dose boundaries, level times and AUC window ends
+    t_end = float(max((doses[:, 0] + doses[:, 2]).max(), t_obs.max() if has_levels else 0.0))
+    t_max = max(t_end, last_start + tau) + tau
+    step = max(MIN_GRID_STEP_H, t_max / MAX_GRID_BASE)
+    w0 = max(0.0, t_end - 24.0)
+    grid = np.unique(np.concatenate([
+        np.arange(0.0, t_max, step), [t_max, w0, t_end], doses[:, 0], doses[:, 0] + doses[:, 2], t_obs]))
+    grid = grid[(grid >= 0) & (grid <= t_max)]
+    c_s = conc_2cmt(grid, doses, *ps)
+    med, p05, p95 = np.percentile(c_s, [50, 5, 95], axis=0)
+    prior_curve = conc_2cmt(grid, doses, *post.typical)
+    win = (grid >= w0) & (grid <= t_end)
+    auc_last = float(trapezoid(med[win], grid[win]))
+
+    # parameters
+    def derived(p: Params) -> list[Any]:
+        _, beta, _, _ = macro_constants(*p)
+        return [p.CL, p.V1, p.Q, p.V2, p.V1 + p.V2, math.log(2) / beta]
+
+    names = [("CL", "L/h"), ("V1", "L"), ("Q", "L/h"), ("V2", "L"), ("Vss", "L"), ("half_life", "h")]
+    map_v, typ_v = derived(post.map_params), derived(post.typical)
+    samp_v = derived(Params(*(s[:, i] for i in range(4))))
+    parameters = [
+        {"name": n, "unit": u, "map": float(m), "typical": float(ty),
+         **_interval(np.broadcast_to(np.asarray(sv, dtype=float), cl_s.shape))}
+        for (n, u), m, ty, sv in zip(names, map_v, typ_v, samp_v, strict=True)
+    ]
+
+    # observations
+    f_map = conc_2cmt(t_obs, doses, *post.map_params)
+    f_prior = conc_2cmt(t_obs, doses, *post.typical)
+    during = [bool(np.any((doses[:, 0] < t) & (t < doses[:, 0] + doses[:, 2]))) for t in t_obs]
+    observations = [
+        {"time_h": float(t), "concentration_mg_l": float(y), "predicted_map_mg_l": float(fm),
+         "predicted_prior_mg_l": float(fp), "during_infusion": d}
+        for t, y, fm, fp, d in zip(t_obs, y_obs, f_map, f_prior, during, strict=True)
+    ]
+
+    warnings = _build_warnings(model, pat, crcl, doses, levels, during, post.iwres, hours(pat["scr_measured_at"]))
+
+    return {
+        "disclaimer": DISCLAIMER,
+        "method": post.method,
+        "model_id": model["id"],
+        "crcl": {k: crcl[k] for k in
+                 ("crcl_ml_min", "crcl_model_ml_min", "weight_basis", "weight_used_kg", "ibw_kg", "adjbw_kg")},
+        "parameters": parameters,
+        "current_regimen": {
+            "dose_mg": dose_mg,
+            "interval_h": tau,
+            "infusion_duration_h": tinf,
+            "auc24_ss": _interval(dose_mg * 24.0 / tau / cl_s),
+            "auc24_last_24h": auc_last,
+            "trough_ss_mg_l": float(trough),
+            "peak_ss_mg_l": float(peak),
+            "pta": float(np.mean((ratio >= low) & (ratio <= high))),
+        },
+        "curve": {
+            "t0": (t0.replace(tzinfo=UTC) if first.tzinfo else t0).isoformat(),
+            "time_h": grid.tolist(),
+            "prior_median": prior_curve.tolist(),
+            "posterior_median": med.tolist(),
+            "posterior_p05": p05.tolist(),
+            "posterior_p95": p95.tolist(),
+            "last_observation_h": float(t_obs.max()) if has_levels else None,
+        },
+        "observations": observations,
+        "target": {"auc_low": low, "auc_high": high, "mic_mg_l": mic},
+        "target_band_mg_l": {"low": low * mic / 24.0, "high": high * mic / 24.0},
+        "recommendations": optimize(post, crcl_model, dialysis, low, high, mic),
+        "loading_dose": loading_dose(float(pat["weight_kg"]), model),
+        "warnings": warnings,
+    }
+
+
+def _build_warnings(
+    model: dict[str, Any],
+    pat: dict[str, Any],
+    crcl: dict[str, Any],
+    doses: FloatArray,
+    levels: FloatArray,
+    during: list[bool],
+    iwres: FloatArray,
+    t_scr: float,
+) -> list[dict[str, Any]]:
+    w = _population_warnings(model, pat, crcl["crcl_model_ml_min"])
+    scr = float(pat["scr_mg_dl"])
+    dialysis = bool(pat["on_hemodialysis"])
+    t_last_dose = float(doses[:, 0].max())
+    t_last_level = float(levels[:, 0].max()) if len(levels) else None
+    t_latest = max(t_last_dose, t_last_level or -math.inf)
+
+    for i, d in enumerate(during):
+        if d:
+            w.append(_warning("level_during_infusion", "warning",
+                              f"Level {i + 1} (at {levels[i, 0]:.2f} h) was drawn during an infusion; "
+                              "check the sample and infusion times.", f"levels.{i}.time"))
+    if t_latest - t_scr > STALE_SCR_BEFORE_H:
+        w.append(_warning("stale_scr", "warning",
+                          f"SCr was measured {t_latest - t_scr:.1f} h before the latest dose or level "
+                          f"(limit {STALE_SCR_BEFORE_H:g} h); renal function may have changed.",
+                          "patient.scr_measured_at"))
+    elif t_scr - t_latest > STALE_SCR_AFTER_H:
+        w.append(_warning("stale_scr", "warning",
+                          f"SCr was measured {t_scr - t_latest:.1f} h after the latest dose or level "
+                          f"(limit {STALE_SCR_AFTER_H:g} h); it may not reflect renal function during dosing.",
+                          "patient.scr_measured_at"))
+    for i, r in enumerate(iwres):
+        if abs(r) > POOR_FIT_IWRES:
+            w.append(_warning("poor_fit", "warning",
+                              f"Level {i + 1} fits poorly (IWRES {r:.2f}, |IWRES| > {POOR_FIT_IWRES:g}); "
+                              "check sample time, dose record and units.", f"levels.{i}.concentration_mg_l"))
+    if dialysis and scr < HD_LOW_SCR:
+        w.append(_warning("dialysis_check", "warning",
+                          f"On hemodialysis but SCr is {scr:g} mg/dL (< {HD_LOW_SCR:g}); confirm dialysis status.",
+                          "patient.on_hemodialysis"))
+    elif not dialysis and scr > NON_HD_HIGH_SCR:
+        w.append(_warning("dialysis_check", "warning",
+                          f"Not on hemodialysis but SCr is {scr:g} mg/dL (> {NON_HD_HIGH_SCR:g}); "
+                          "confirm dialysis status.", "patient.on_hemodialysis"))
+    if dialysis:
+        w.append(_warning("dialysis_check", "info",
+                          "Hemodialysis: DIAL=1 applied (CL x0.7, V1 x0.5). CrCl is computed from the entered SCr; "
+                          "how the model's study handled CrCl in HD patients is unverified.",
+                          "patient.on_hemodialysis"))
+    if crcl["floor_applied"] or crcl["cap_applied"]:
+        rules = []
+        if crcl["floor_applied"]:
+            rules.append(f"SCr {scr:g} raised to {crcl['scr_used_mg_dl']:g} mg/dL (age >= 65 floor)")
+        if crcl["cap_applied"]:
+            rules.append(f"capped at {model['covariate_model']['crcl_cap_ml_min']} mL/min")
+        w.append(_warning("crcl_capped", "info",
+                          f"Model CrCl {crcl['crcl_model_ml_min']:.1f} mL/min differs from Cockcroft-Gault "
+                          f"{crcl['crcl_ml_min']:.1f} mL/min: {'; '.join(rules)}.", "patient.scr_mg_dl"))
+    if t_last_level is not None and t_last_dose - t_last_level > EXTRAPOLATION_H:
+        w.append(_warning("extrapolation", "warning",
+                          f"Latest level is {t_last_dose - t_last_level:.1f} h older than the latest dose "
+                          f"(> {EXTRAPOLATION_H:g} h); the posterior may not reflect current renal function.",
+                          f"levels.{int(np.argmax(levels[:, 0]))}.time"))
+    if t_last_level is None:
+        w.append(_warning("prior_only", "info",
+                          "No levels supplied: predictions use population priors only (method 'prior').",
+                          "levels"))
+    for i, y in enumerate(levels[:, 1]):
+        if y < LLOQ_MG_L:
+            w.append(_warning("low_concentration", "info",
+                              f"Level {i + 1} is {y:g} mg/L, below a typical assay LLOQ ({LLOQ_MG_L:g} mg/L).",
+                              f"levels.{i}.concentration_mg_l"))
+    return w
