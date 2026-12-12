@@ -1,0 +1,140 @@
+[
+  {
+    "id": "stable",
+    "label": "Stable renal function",
+    "description": "FAKE FIXTURE. 62 y male, SCr 1.0 mg/dL, 1250 mg q12h, trough and peak around dose 4.",
+    "request": {
+      "patient": {
+        "age_years": 62,
+        "sex": "male",
+        "weight_kg": 82,
+        "height_cm": 178,
+        "scr_mg_dl": 1,
+        "scr_measured_at": "2026-12-10T06:00:00Z",
+        "on_hemodialysis": false
+      },
+      "doses": [
+        {
+          "start_time": "2026-12-10T08:00:00Z",
+          "dose_mg": 1250,
+          "infusion_duration_h": 1.5
+        },
+        {
+          "start_time": "2026-12-10T20:00:00Z",
+          "dose_mg": 1250,
+          "infusion_duration_h": 1.5
+        },
+        {
+          "start_time": "2026-12-11T08:00:00Z",
+          "dose_mg": 1250,
+          "infusion_duration_h": 1.5
+        },
+        {
+          "start_time": "2026-12-11T20:00:00Z",
+          "dose_mg": 1250,
+          "infusion_duration_h": 1.5
+        }
+      ],
+      "levels": [
+        {
+          "time": "2026-12-11T19:30:00Z",
+          "concentration_mg_l": 11.8
+        },
+        {
+          "time": "2026-12-11T22:00:00Z",
+          "concentration_mg_l": 31.2
+        }
+      ],
+      "options": {
+        "crcl_weight_basis": "actual",
+        "target_auc_low": 400,
+        "target_auc_high": 600,
+        "mic_mg_l": 1
+      }
+    }
+  },
+  {
+    "id": "aki",
+    "label": "Acute kidney injury",
+    "description": "FAKE FIXTURE. 71 y female, SCr rising to 2.4 mg/dL, 1000 mg q24h with two levels.",
+    "request": {
+      "patient": {
+        "age_years": 71,
+        "sex": "female",
+        "weight_kg": 68,
+        "height_cm": 163,
+        "scr_mg_dl": 2.4,
+        "scr_measured_at": "2026-12-11T04:00:00Z",
+        "on_hemodialysis": false
+      },
+      "doses": [
+        {
+          "start_time": "2026-12-10T08:00:00Z",
+          "dose_mg": 1000,
+          "infusion_duration_h": 1
+        },
+        {
+          "start_time": "2026-12-11T08:00:00Z",
+          "dose_mg": 1000,
+          "infusion_duration_h": 1
+        }
+      ],
+      "levels": [
+        {
+          "time": "2026-12-11T07:00:00Z",
+          "concentration_mg_l": 14.6
+        },
+        {
+          "time": "2026-12-11T14:00:00Z",
+          "concentration_mg_l": 28.3
+        }
+      ],
+      "options": {
+        "crcl_weight_basis": "actual",
+        "target_auc_low": 400,
+        "target_auc_high": 600,
+        "mic_mg_l": 1
+      }
+    }
+  },
+  {
+    "id": "hemodialysis",
+    "label": "Intermittent hemodialysis",
+    "description": "FAKE FIXTURE. 58 y male on intermittent hemodialysis, 2000 mg load then 1000 mg after sessions.",
+    "request": {
+      "patient": {
+        "age_years": 58,
+        "sex": "male",
+        "weight_kg": 95,
+        "height_cm": 180,
+        "scr_mg_dl": 7.8,
+        "scr_measured_at": "2026-12-10T04:00:00Z",
+        "on_hemodialysis": true
+      },
+      "doses": [
+        {
+          "start_time": "2026-12-10T08:00:00Z",
+          "dose_mg": 2000,
+          "infusion_duration_h": 2
+        },
+        {
+          "start_time": "2026-12-12T08:00:00Z",
+          "dose_mg": 1000,
+          "infusion_duration_h": 1
+        }
+      ],
+      "levels": [
+        {
+          "time": "2026-12-12T07:00:00Z",
+          "concentration_mg_l": 18.2
+        }
+      ],
+      "options": {
+        "crcl_weight_basis": "actual",
+        "target_auc_low": 400,
+        "target_auc_high": 600,
+        "mic_mg_l": 1
+      }
+    }
+  }
+]

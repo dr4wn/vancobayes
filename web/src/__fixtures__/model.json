@@ -1,0 +1,119 @@
+{
+  "id": "goti2018",
+  "name": "FAKE FIXTURE: Goti 2018 two-compartment vancomycin model",
+  "citation": "Goti V, Chaturvedula A, Fossler MJ, Mok S, Jacob JT. Hospitalized patients with and without hemodialysis have markedly different vancomycin pharmacokinetics: a population pharmacokinetic model-based analysis. Ther Drug Monit. 2018;40(2):212-221.",
+  "doi": "10.1097/FTD.0000000000000490",
+  "pmid": "29470227",
+  "structure": "Two-compartment, zero-order infusion, first-order elimination from central compartment",
+  "verification_caveat": "FAKE FIXTURE. Primary full text was not read; numeric values come from secondary sources.",
+  "parameters": [
+    {
+      "key": "theta_CL",
+      "value": 4.5,
+      "unit": "L/h",
+      "description": "Typical clearance at CrCl 120 mL/min, no dialysis",
+      "source": "Goti 2018 Table 2",
+      "verified": true
+    },
+    {
+      "key": "theta_V1",
+      "value": 58.4,
+      "unit": "L",
+      "description": "Typical central volume at 70 kg",
+      "source": "Goti 2018 Table 2",
+      "verified": true
+    },
+    {
+      "key": "theta_Q",
+      "value": 6.5,
+      "unit": "L/h",
+      "description": "Intercompartmental clearance",
+      "source": "Goti 2018 Table 2",
+      "verified": true
+    },
+    {
+      "key": "theta_V2",
+      "value": 38.4,
+      "unit": "L",
+      "description": "Peripheral volume",
+      "source": "Goti 2018 Table 2",
+      "verified": true
+    },
+    {
+      "key": "crcl_exponent",
+      "value": 0.8,
+      "unit": "",
+      "description": "Power exponent of CrCl on CL",
+      "source": "Goti 2018 Table 2",
+      "verified": true
+    },
+    {
+      "key": "dial_cl",
+      "value": 0.7,
+      "unit": "",
+      "description": "Fractional CL change with hemodialysis",
+      "source": "Goti 2018 Table 2 (value not re-checked)",
+      "verified": false
+    },
+    {
+      "key": "dial_v1",
+      "value": 0.5,
+      "unit": "",
+      "description": "Fractional V1 change with hemodialysis",
+      "source": "Goti 2018 Table 2",
+      "verified": true
+    }
+  ],
+  "iiv": [
+    {
+      "parameter": "CL",
+      "cv_percent": 39.8,
+      "omega2_log": 0.147,
+      "source": "Goti 2018 Table 2",
+      "verified": true
+    },
+    {
+      "parameter": "V1",
+      "cv_percent": 81.6,
+      "omega2_log": 0.513,
+      "source": "Goti 2018 Table 2",
+      "verified": true
+    },
+    {
+      "parameter": "V2",
+      "cv_percent": 57.1,
+      "omega2_log": 0.282,
+      "source": "Goti 2018 Table 2 (value not re-checked)",
+      "verified": false
+    }
+  ],
+  "residual": {
+    "proportional_cv": 0.227,
+    "additive_sd_mg_l": 3.4,
+    "source": "Goti 2018 Table 2",
+    "verified": true
+  },
+  "covariate_model": {
+    "CL": "CL = 4.5 x (CrCl / 120)^0.8 x 0.7^DIAL",
+    "V1": "V1 = 58.4 x (WT / 70) x 0.5^DIAL",
+    "Q": "Q = 6.5",
+    "V2": "V2 = 38.4",
+    "reference_crcl_ml_min": 120,
+    "reference_weight_kg": 70
+  },
+  "studied_population": {
+    "n_patients": 1812,
+    "age_years": "18-99",
+    "weight_kg": "34-210",
+    "crcl_ml_min": "4-150",
+    "dialysis_fraction": 0.18
+  },
+  "targets": {
+    "auc24_low": 400,
+    "auc24_high": 600,
+    "mic_mg_l": 1,
+    "source": "2020 ASHP/IDSA/PIDS/SIDP consensus guideline"
+  },
+  "unverified": ["dial_cl", "iiv.V2"],
+  "disclaimer": "Educational demo. Not for clinical use."
+}
