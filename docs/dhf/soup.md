@@ -1,6 +1,6 @@
 # SOUP List: VancoBayes
 
-Document ID: DHF-SOUP-001 · Version 0.1 · Date 2026-12-12 · Status: draft
+Document ID: DHF-SOUP-001 · Version 0.2 · Date 2026-12-12 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -17,34 +17,39 @@ SOUP item is treated as able to contribute to a hazardous situation unless state
 
 | Ecosystem | Source | Note |
 |---|---|---|
-| Python | `pip show` in the development environment (CPython 3.13.18) on 2026-12-12; the SBOM `docs/dhf/sbom/sbom-python.cdx.json`, generated the same day | `pyproject.toml` declares minimum versions only (`>=`). The SBOM script resolves the latest matching versions into a fresh venv, so the SBOM can differ from the tested environment (table 3.1). |
+| Python | `requirements.lock` (exact `==` pins for all 16 runtime packages, D-032), applied as pip constraints (`-c requirements.lock`) in `api/Dockerfile`, `.github/workflows/ci.yml`, `Makefile` (`install`) and `scripts/sbom.sh`; cross-checked against `docs/dhf/sbom/sbom-python.cdx.json` and `importlib.metadata` in the development environment on 2026-12-12 | `pyproject.toml` still declares minimum versions (`>=`); the lock is what Docker, CI and the SBOM install. |
 | npm | `web/package-lock.json` (lockfileVersion 3) | Exact versions locked; `npm ci` in `web/Dockerfile` and CI installs exactly these. |
 | Container base images | `api/Dockerfile` (`python:3.12-slim`), `web/Dockerfile` (`node:22-alpine` build stage, `nginx:alpine` runtime) | Tags float, not pinned by digest. |
 
-**Configuration finding (open):** Python runtime SOUP is not locked. Tests on 2026-12-12 ran against
-the "tested" column below, while the SBOM, and any new Docker build, resolve newer versions. A class C
-release would need a lock file (for example `pip-compile` or `uv lock` output) installed in Docker and
-CI, and an SBOM generated from it. The engine's seeded posterior samples (REQ-019,
-`test_samples_reproducible_with_seed`) depend on the NumPy random stream, which NumPy does not
-guarantee to be identical across versions, which is a further reason to lock it.
+**Configuration status (closed for Python packages; DHF-HA-001 NI-13):** all 16 versions in
+`requirements.lock` match `sbom-python.cdx.json` exactly. In the development environment, 15 of 16
+match. The exception is `idna`: 3.19 is installed, 3.22 is locked. It is a transitive dependency
+(via anyio) used for hostname encoding and has no role in the safety-relevant paths. A fresh
+`make install` would align it. The pytest and Vitest results quoted in DHF-HA-001 v0.3 were obtained
+with the locked versions of NumPy, SciPy, Pydantic, FastAPI, Starlette and Uvicorn. The seeded
+posterior samples (REQ-019, `test_samples_reproducible_with_seed`) depend on the NumPy random stream,
+which NumPy does not guarantee to be identical across versions; the lock fixes it. Still open:
+CPython itself differs (3.13.18 in development, 3.12 in Docker and CI, D-029), and base-image tags
+are not digest-pinned.
 
 ## 3. Runtime SOUP: Python (API service and engine)
 
 ### 3.1 Identification
 
-| Item | Declared | Tested (installed) | SBOM-resolved | Manufacturer / maintainer | License |
-|---|---|---|---|---|---|
-| CPython | 3.11+ (`requires-python`); 3.12 in Docker and CI (D-029) | 3.13.18 | n/a (`python:3.12-slim` in Docker) | Python Software Foundation | PSF-2.0 |
-| NumPy | >=1.26 | 2.5.3 | 2.5.5 | NumPy project (NumFOCUS-sponsored) | BSD-3-Clause |
-| SciPy | >=1.11 | 1.18.1 | 1.18.1 | SciPy project (NumFOCUS-sponsored) | BSD-3-Clause |
-| FastAPI | >=0.110 | 0.168.0 | 0.168.0 | FastAPI project (open source) | MIT |
-| Starlette (via FastAPI) | transitive | 1.7.0 | 1.10.0 | Encode / Starlette project | BSD-3-Clause |
-| Pydantic | >=2.6 | 2.13.5 | 2.14.4 | Pydantic project | MIT |
-| pydantic-core | transitive | 2.46.5 | 2.50.5 | Pydantic project | MIT |
-| Uvicorn | >=0.27 | 0.54.0 | 0.56.0 | Encode / Uvicorn project | BSD-3-Clause |
+| Item | Declared (`pyproject.toml`) | Locked (`requirements.lock` = SBOM = tested) | Manufacturer / maintainer | License |
+|---|---|---|---|---|
+| CPython | 3.11+ (`requires-python`); 3.12 in Docker and CI (D-029) | not locked; 3.13.18 in development, `python:3.12-slim` in Docker | Python Software Foundation | PSF-2.0 |
+| NumPy | >=1.26 | 2.5.5 | NumPy project (NumFOCUS-sponsored) | BSD-3-Clause |
+| SciPy | >=1.11 | 1.18.1 | SciPy project (NumFOCUS-sponsored) | BSD-3-Clause |
+| FastAPI | >=0.110 | 0.168.0 | FastAPI project (open source) | MIT |
+| Starlette (via FastAPI) | transitive | 1.10.0 | Encode / Starlette project | BSD-3-Clause |
+| Pydantic | >=2.6 | 2.14.4 | Pydantic project | MIT |
+| pydantic-core | transitive | 2.50.5 | Pydantic project | MIT |
+| Uvicorn | >=0.27 | 0.56.0 | Encode / Uvicorn project | BSD-3-Clause |
 
-Transitive runtime packages (in the SBOM, not directly used by project code): anyio, h11, click,
-idna, annotated-types, annotated-doc, typing-extensions, typing-inspection, opentelemetry-api. They
+Transitive runtime packages (locked and in the SBOM, not directly used by project code): anyio 4.16.0,
+h11 0.16.0, click 8.5.1, idna 3.22, annotated-types 0.8.0, annotated-doc 0.0.7, typing-extensions
+4.16.0, typing-inspection 0.4.5, opentelemetry-api 1.46.1. They
 carry the same review obligation and are covered by the SBOM-based anomaly review (section 6). Their
 direct hazard contribution is limited to service availability (HZ-20) and request handling.
 
@@ -53,7 +58,7 @@ direct hazard contribution is limited to service availability (HZ-20) and reques
 | Item | Purpose in VancoBayes | Functional / performance requirements relied upon | Where used | Failure could contribute to |
 |---|---|---|---|---|
 | CPython | Runtime for engine and API | Correct IEEE-754 float arithmetic, `math`, `datetime` with UTC offsets, `json`, `importlib.resources` | All Python code | HZ-12, HZ-14, HZ-16 |
-| NumPy | Array math for PK superposition, posterior samples, percentiles | Correct vectorized `exp`, broadcasting, `linalg.eigh` for symmetric matrices, `percentile`, `random.default_rng(seed).multivariate_normal` producing draws with the given mean and covariance, reproducible for a fixed seed and version | `vancobayes/pk.py`, `estimation.py`, `regimen.py`, `service.py` | HZ-12 (wrong concentrations, AUC), HZ-14 (covariance, sampling) |
+| NumPy | Array math for PK superposition, posterior samples, percentiles | Correct vectorized `exp`, broadcasting, `linalg.eigh` for symmetric matrices, `percentile`, `random.default_rng(seed).multivariate_normal` producing draws with the given mean and covariance, and `Generator.choice` with probability weights for importance resampling (`vancobayes/estimation.py::_sir`, REQ-019), reproducible for a fixed seed and version | `vancobayes/pk.py`, `estimation.py`, `regimen.py`, `service.py` | HZ-12 (wrong concentrations, AUC), HZ-14 (covariance, sampling) |
 | SciPy | MAP optimization and AUC integration | `optimize.minimize` with `L-BFGS-B` and bounded `Nelder-Mead` reaching a local minimum within tolerance (the engine does not check `success`, DHF-HA-001 NI-03); `integrate.trapezoid` correct; performance: estimate within the time limit in `tests/engine/test_service.py::test_performance_three_levels_1000_samples` | `vancobayes/estimation.py::estimate`, `service.py::run_estimate` | HZ-14 (non-convergence gives a wrong MAP) |
 | Pydantic / pydantic-core | Request validation at the trust boundary | Strict types (no str-to-number or int-to-bool coercion), `extra="forbid"`, `AfterValidator` invocation, ISO 8601 datetime parsing with offsets, error `loc` paths | `api/schemas.py` | HZ-01, HZ-02, HZ-05, HZ-08, HZ-16, HZ-19 (an input that should be rejected is accepted) |
 | FastAPI | HTTP routing, request parsing, 422 error responses, response serialization | Request body validated against `EstimateRequest` before the handler runs; `RequestValidationError` returns 422 with detail; JSON serialization of the response. **Observed behavior:** a NaN float in the response dict is serialized as `null` with HTTP 200 (DHF-HA-001 NI-04) | `api/app.py` | HZ-01 to HZ-09 (validation bypass), HZ-14 (non-finite output passed on), HZ-20 |
@@ -149,6 +154,6 @@ Planned, not yet performed for a release:
 |---|---|
 | Runtime SOUP, Python, directly used (incl. CPython and Starlette) | 8 |
 | Runtime SOUP, web, direct dependencies | 9 |
-| Runtime SOUP, total listed individually | 17 |
+| Runtime SOUP, total listed individually | 17 (Python versions locked in `requirements.lock`) |
 | SBOM components (all transitive, shipped) | Python 16, npm 85 (see `docs/dhf/sbom/README.md`) |
 | Build, test and deployment tools | 17 rows (section 5) |

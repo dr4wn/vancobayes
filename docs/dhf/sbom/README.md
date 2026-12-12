@@ -12,14 +12,15 @@ them is DHF-SOUP-001 (`../soup.md`).
 | `sbom-python.cdx.json` | Python runtime dependencies from `pyproject.toml` `[project].dependencies` and their transitive dependencies | 1.6 | `vancobayes` 0.1.0 (type application) | 16 | 17 |
 | `sbom-npm.cdx.json` | npm packages shipped in the web bundle (`--omit dev`) from `web/package-lock.json` | 1.7 | `vancobayes-web` 0.1.0 | 85 | 86 |
 
-Last generated 2026-12-12 with `bash scripts/sbom.sh`.
+Last generated 2026-12-12 with `bash scripts/sbom.sh` (after the dependency lock, D-032).
 
 ## How they are generated
 
 `scripts/sbom.sh` (also available as `make sbom`):
 
 1. **Python:** creates a throwaway venv and installs only the runtime dependencies listed in
-   `pyproject.toml` (dev tools are excluded). It then runs
+   `pyproject.toml` (dev tools are excluded), constrained to the exact versions in
+   `requirements.lock` (`pip install -c requirements.lock`). It then runs
    `cyclonedx-py environment <venv python> --pyproject pyproject.toml --mc-type application --output-reproducible`.
 2. **npm:** runs `npx @cyclonedx/cyclonedx-npm --omit dev --output-reproducible` in `web/`, reading
    `web/package-lock.json`.
@@ -34,12 +35,16 @@ inputs gives identical files.
 | Python | cyclonedx-py 9.0.2, cyclonedx-python-lib 11.14.0 |
 | npm | cyclonedx-npm 7.0.1, cyclonedx-library 10.5.1, npm 10.9.9 (Node.js 22.23.5) |
 
-## Known limitation
+## Version consistency
 
-The Python dependencies in `pyproject.toml` are minimum-version ranges and are not locked, so the
-Python SBOM records whatever versions pip resolved at generation time. On 2026-12-12 these were
-newer than the tested environment for several packages (for example numpy 2.5.5 vs 2.5.3 tested,
-pydantic 2.14.4 vs 2.13.5, starlette 1.10.0 vs 1.7.0, uvicorn 0.56.0 vs 0.54.0). See DHF-SOUP-001
-section 2. The npm SBOM matches what `npm ci` installs, because `web/package-lock.json` pins exact
-versions. Neither SBOM covers the container base images (`python:3.12-slim`, `node:22-alpine`,
-`nginx:alpine`) or the browser.
+The Python dependencies are locked in `requirements.lock` (D-032), and the same constraints are
+applied in `api/Dockerfile`, CI and `make install`. The Python SBOM therefore lists the versions
+that ship. On 2026-12-12 all 16 components in `sbom-python.cdx.json` matched `requirements.lock`
+exactly (e.g., numpy 2.5.5, scipy 1.18.1, pydantic 2.14.4, fastapi 0.168.0, starlette 1.10.0,
+uvicorn 0.56.0). The npm SBOM matches what `npm ci` installs, because `web/package-lock.json` pins
+exact versions.
+
+## Known limitations
+
+Neither SBOM covers the CPython interpreter or the container base images (`python:3.12-slim`,
+`node:22-alpine`, `nginx:alpine`, with floating tags), or the browser.
