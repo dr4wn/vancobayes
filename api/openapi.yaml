@@ -346,6 +346,7 @@ components:
           type: array
           items: { type: string }
         disclaimer: { type: string }
+        verification_caveat: { type: ["string", "null"], description: "Provenance note on parameter verification" }
 
     SamplePatient:
       type: object
