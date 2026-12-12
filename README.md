@@ -12,7 +12,7 @@ Medical Device.
 
 ## Quickstart
 
-Requires Docker with Compose.
+Requires Docker with Compose (on a Mac, Docker Desktop; images are multi-arch, so Apple Silicon works).
 
 ```bash
 docker compose up --build
@@ -22,11 +22,27 @@ Open http://localhost:8080 and choose **Load sample patient**.
 
 ### Local development
 
-Requires Python 3.12+ and Node 22.
+Requires Python 3.12+ and Node 22. On macOS (Apple Silicon or Intel) with Homebrew:
+
+```bash
+brew install python@3.12 node@22
+```
+
+Create a virtual environment (Homebrew Python blocks global `pip install`), then install:
+
+```bash
+python3.12 -m venv .venv
+```
+
+```bash
+source .venv/bin/activate
+```
 
 ```bash
 make install
 ```
+
+Start the API:
 
 ```bash
 uvicorn api.app:app --port 8000

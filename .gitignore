@@ -9,3 +9,4 @@ reports/
 .ruff_cache/
 test-results/
 playwright-report/
+vancobayes*.zip
