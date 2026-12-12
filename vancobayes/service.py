@@ -157,6 +157,7 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
         "model_id": model["id"],
         "crcl": {k: crcl[k] for k in
                  ("crcl_ml_min", "crcl_model_ml_min", "weight_basis", "weight_used_kg", "ibw_kg", "adjbw_kg")},
+        "on_hemodialysis": dialysis,
         "parameters": parameters,
         "current_regimen": {
             "dose_mg": dose_mg,

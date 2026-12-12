@@ -8,9 +8,10 @@ from .model import load_model
 
 WeightBasis = Literal["actual", "ideal", "adjusted"]
 
-# goti SCr floor; json states the rule only as text (scr_floor_rule), boundary >= per D-018
-SCR_FLOOR_AGE_YEARS = 65.0
-SCR_FLOOR_MG_DL = 1.0
+# goti SCr floor from model json, boundary >= per D-018
+_CM = load_model()["covariate_model"]
+SCR_FLOOR_AGE_YEARS = float(_CM["scr_floor_age_years"])
+SCR_FLOOR_MG_DL = float(_CM["scr_floor_mg_dl"])
 
 
 def ibw_kg(sex: str, height_cm: float) -> float:

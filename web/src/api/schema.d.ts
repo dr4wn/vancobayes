@@ -4,421 +4,416 @@
  */
 
 export interface paths {
-  '/api/health': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['health'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/model': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Population model metadata, parameter table and UNVERIFIED flags */
+        get: operations["getModel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Population model metadata, parameter table and UNVERIFIED flags */
-    get: operations['getModel'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/samples': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Synthetic sample patients (stable renal function, AKI, intermittent hemodialysis) */
+        get: operations["listSamples"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Synthetic sample patients (stable renal function, AKI, intermittent hemodialysis) */
-    get: operations['listSamples'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/estimate': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/api/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** MAP Bayesian estimate, AUC24, concentration curve, warnings and regimen recommendations */
+        post: operations["estimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /** MAP Bayesian estimate, AUC24, concentration curve, warnings and regimen recommendations */
-    post: operations['estimate'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    Health: {
-      /** @enum {string} */
-      status: 'ok';
-      version: string;
-      /** @example Educational demo. Not for clinical use. */
-      disclaimer: string;
+    schemas: {
+        Health: {
+            /** @enum {string} */
+            status: "ok";
+            version: string;
+            /** @example Educational demo. Not for clinical use. */
+            disclaimer: string;
+        };
+        /** @enum {string} */
+        Sex: "male" | "female";
+        /**
+         * @description Body weight used in Cockcroft-Gault.
+         * @enum {string}
+         */
+        WeightBasis: "actual" | "ideal" | "adjusted";
+        Patient: {
+            /** @description Adults only (model population) */
+            age_years: number;
+            sex: components["schemas"]["Sex"];
+            /** @description Total (actual) body weight */
+            weight_kg: number;
+            height_cm: number;
+            /** @description Serum creatinine, mg/dL (not umol/L) */
+            scr_mg_dl: number;
+            /** Format: date-time */
+            scr_measured_at: string;
+            /** @description Receiving intermittent hemodialysis (model DIAL covariate) */
+            on_hemodialysis: boolean;
+        };
+        Dose: {
+            /** Format: date-time */
+            start_time: string;
+            /** @description Milligrams. Values below 100 are rejected (likely grams entered). */
+            dose_mg: number;
+            infusion_duration_h: number;
+        };
+        Level: {
+            /**
+             * Format: date-time
+             * @description Sample draw time
+             */
+            time: string;
+            /** @description Measured vancomycin concentration, mg/L (= mcg/mL) */
+            concentration_mg_l: number;
+        };
+        EstimateOptions: {
+            crcl_weight_basis?: components["schemas"]["WeightBasis"];
+            /** @default 400 */
+            target_auc_low?: number;
+            /** @default 600 */
+            target_auc_high?: number;
+            /** @default 1 */
+            mic_mg_l?: number;
+            /** @default 1000 */
+            n_samples?: number;
+            /** @default 20240101 */
+            seed?: number;
+        };
+        EstimateRequest: {
+            patient: components["schemas"]["Patient"];
+            doses: components["schemas"]["Dose"][];
+            /** @default [] */
+            levels?: components["schemas"]["Level"][];
+            options?: components["schemas"]["EstimateOptions"];
+        };
+        Interval: {
+            median: number;
+            p05: number;
+            p95: number;
+        };
+        ParamEstimate: {
+            /** @enum {string} */
+            name: "CL" | "V1" | "Q" | "V2" | "Vss" | "half_life";
+            unit: string;
+            /** @description Value at the posterior mode (MAP), or typical value if no levels */
+            map: number;
+            /** @description Population typical value for this patient's covariates (prior) */
+            typical: number;
+            median: number;
+            p05: number;
+            p95: number;
+        };
+        CrClResult: {
+            /** @description Cockcroft-Gault, uncapped */
+            crcl_ml_min: number;
+            /** @description Value fed to the model after any cap/handling rule */
+            crcl_model_ml_min: number;
+            weight_basis: components["schemas"]["WeightBasis"];
+            weight_used_kg: number;
+            ibw_kg: number;
+            adjbw_kg: number;
+        };
+        CurrentRegimen: {
+            dose_mg: number;
+            /** @description Inferred from the last two dose start times (24 if single dose) */
+            interval_h: number;
+            infusion_duration_h: number;
+            auc24_ss: components["schemas"]["Interval"];
+            /** @description AUC over the 24 h ending at the last event, from posterior median curve */
+            auc24_last_24h?: number | null;
+            trough_ss_mg_l?: number;
+            peak_ss_mg_l?: number;
+            pta: number;
+        };
+        /** @description Time grid in hours from first dose start; t0 gives clock time of hour 0. */
+        Curve: {
+            /** Format: date-time */
+            t0: string;
+            time_h: number[];
+            prior_median: number[];
+            posterior_median: number[];
+            posterior_p05: number[];
+            posterior_p95: number[];
+            /** @description Grid beyond this is extrapolation */
+            last_observation_h: number | null;
+        };
+        Observation: {
+            time_h: number;
+            concentration_mg_l: number;
+            predicted_map_mg_l: number;
+            predicted_prior_mg_l: number;
+            during_infusion: boolean;
+        };
+        Recommendation: {
+            dose_mg: number;
+            /** @enum {number} */
+            interval_h: 8 | 12 | 24 | 48;
+            infusion_duration_h: number;
+            daily_dose_mg: number;
+            auc24: components["schemas"]["Interval"];
+            /** @description End of infusion, steady state, posterior median */
+            peak_ss_mg_l: number;
+            /** @description End of interval, steady state, posterior median */
+            trough_ss_mg_l: number;
+            /** @description Fraction of posterior samples with AUC24/MIC in target */
+            pta: number;
+            flags: ("high_daily_dose" | "high_trough")[];
+        };
+        LoadingDose: {
+            dose_mg: number;
+            mg_per_kg: number;
+            rationale: string;
+        };
+        Warning: {
+            /** @enum {string} */
+            code: "outside_population" | "level_during_infusion" | "stale_scr" | "poor_fit" | "dialysis_check" | "crcl_capped" | "extrapolation" | "prior_only" | "low_concentration";
+            /** @enum {string} */
+            severity: "info" | "warning" | "critical";
+            message: string;
+            /** @description Dotted path to related input, e.g. levels.1.time */
+            field?: string | null;
+        };
+        EstimateResponse: {
+            disclaimer: string;
+            /**
+             * @description prior when no levels supplied
+             * @enum {string}
+             */
+            method: "prior" | "map";
+            model_id: string;
+            /** @description Dialysis status used by the model (DIAL covariate) */
+            on_hemodialysis: boolean;
+            crcl: components["schemas"]["CrClResult"];
+            parameters: components["schemas"]["ParamEstimate"][];
+            current_regimen: components["schemas"]["CurrentRegimen"];
+            curve: components["schemas"]["Curve"];
+            observations: components["schemas"]["Observation"][];
+            target: {
+                auc_low: number;
+                auc_high: number;
+                mic_mg_l: number;
+            };
+            /** @description Average steady-state concentration equivalent of the AUC target (AUC/24) */
+            target_band_mg_l: {
+                low: number;
+                high: number;
+            };
+            /** @description Sorted by pta desc then closeness to target midpoint. At most 12. */
+            recommendations: components["schemas"]["Recommendation"][];
+            loading_dose: components["schemas"]["LoadingDose"];
+            warnings: components["schemas"]["Warning"][];
+        };
+        ModelParameter: {
+            key: string;
+            value: number | null;
+            unit: string;
+            description: string;
+            source: string;
+            verified: boolean;
+        };
+        ModelInfo: {
+            id: string;
+            name: string;
+            citation: string;
+            doi?: string | null;
+            pmid?: string | null;
+            structure: string;
+            parameters: components["schemas"]["ModelParameter"][];
+            iiv: {
+                parameter: string;
+                cv_percent: number | null;
+                omega2_log: number | null;
+                source: string;
+                verified: boolean;
+            }[];
+            residual: {
+                proportional_cv: number | null;
+                additive_sd_mg_l: number | null;
+                source: string;
+                verified: boolean;
+            };
+            /** @description Human-readable formulas, keyed by parameter (CL, V1, Q, V2) plus reference values */
+            covariate_model: {
+                [key: string]: unknown;
+            };
+            studied_population: {
+                [key: string]: unknown;
+            };
+            targets: {
+                [key: string]: unknown;
+            };
+            unverified: string[];
+            disclaimer: string;
+            /** @description Provenance note on parameter verification */
+            verification_caveat?: string | null;
+        };
+        SamplePatient: {
+            /** @enum {string} */
+            id: "stable" | "aki" | "hemodialysis";
+            label: string;
+            description: string;
+            request: components["schemas"]["EstimateRequest"];
+        };
+        ValidationErrorResponse: {
+            detail: {
+                loc: (string | number)[];
+                msg: string;
+                type: string;
+            }[];
+        };
     };
-    /** @enum {string} */
-    Sex: 'male' | 'female';
-    /**
-     * @description Body weight used in Cockcroft-Gault.
-     * @enum {string}
-     */
-    WeightBasis: 'actual' | 'ideal' | 'adjusted';
-    Patient: {
-      /** @description Adults only (model population) */
-      age_years: number;
-      sex: components['schemas']['Sex'];
-      /** @description Total (actual) body weight */
-      weight_kg: number;
-      height_cm: number;
-      /** @description Serum creatinine, mg/dL (not umol/L) */
-      scr_mg_dl: number;
-      /** Format: date-time */
-      scr_measured_at: string;
-      /** @description Receiving intermittent hemodialysis (model DIAL covariate) */
-      on_hemodialysis: boolean;
-    };
-    Dose: {
-      /** Format: date-time */
-      start_time: string;
-      /** @description Milligrams. Values below 100 are rejected (likely grams entered). */
-      dose_mg: number;
-      infusion_duration_h: number;
-    };
-    Level: {
-      /**
-       * Format: date-time
-       * @description Sample draw time
-       */
-      time: string;
-      /** @description Measured vancomycin concentration, mg/L (= mcg/mL) */
-      concentration_mg_l: number;
-    };
-    EstimateOptions: {
-      crcl_weight_basis?: components['schemas']['WeightBasis'];
-      /** @default 400 */
-      target_auc_low?: number;
-      /** @default 600 */
-      target_auc_high?: number;
-      /** @default 1 */
-      mic_mg_l?: number;
-      /** @default 1000 */
-      n_samples?: number;
-      /** @default 20240101 */
-      seed?: number;
-    };
-    EstimateRequest: {
-      patient: components['schemas']['Patient'];
-      doses: components['schemas']['Dose'][];
-      /** @default [] */
-      levels?: components['schemas']['Level'][];
-      options?: components['schemas']['EstimateOptions'];
-    };
-    Interval: {
-      median: number;
-      p05: number;
-      p95: number;
-    };
-    ParamEstimate: {
-      /** @enum {string} */
-      name: 'CL' | 'V1' | 'Q' | 'V2' | 'Vss' | 'half_life';
-      unit: string;
-      /** @description Value at the posterior mode (MAP), or typical value if no levels */
-      map: number;
-      /** @description Population typical value for this patient's covariates (prior) */
-      typical: number;
-      median: number;
-      p05: number;
-      p95: number;
-    };
-    CrClResult: {
-      /** @description Cockcroft-Gault, uncapped */
-      crcl_ml_min: number;
-      /** @description Value fed to the model after any cap/handling rule */
-      crcl_model_ml_min: number;
-      weight_basis: components['schemas']['WeightBasis'];
-      weight_used_kg: number;
-      ibw_kg: number;
-      adjbw_kg: number;
-    };
-    CurrentRegimen: {
-      dose_mg: number;
-      /** @description Inferred from the last two dose start times (24 if single dose) */
-      interval_h: number;
-      infusion_duration_h: number;
-      auc24_ss: components['schemas']['Interval'];
-      /** @description AUC over the 24 h ending at the last event, from posterior median curve */
-      auc24_last_24h?: number | null;
-      trough_ss_mg_l?: number;
-      peak_ss_mg_l?: number;
-      pta: number;
-    };
-    /** @description Time grid in hours from first dose start; t0 gives clock time of hour 0. */
-    Curve: {
-      /** Format: date-time */
-      t0: string;
-      time_h: number[];
-      prior_median: number[];
-      posterior_median: number[];
-      posterior_p05: number[];
-      posterior_p95: number[];
-      /** @description Grid beyond this is extrapolation */
-      last_observation_h: number | null;
-    };
-    Observation: {
-      time_h: number;
-      concentration_mg_l: number;
-      predicted_map_mg_l: number;
-      predicted_prior_mg_l: number;
-      during_infusion: boolean;
-    };
-    Recommendation: {
-      dose_mg: number;
-      /** @enum {number} */
-      interval_h: 8 | 12 | 24 | 48;
-      infusion_duration_h: number;
-      daily_dose_mg: number;
-      auc24: components['schemas']['Interval'];
-      /** @description End of infusion, steady state, posterior median */
-      peak_ss_mg_l: number;
-      /** @description End of interval, steady state, posterior median */
-      trough_ss_mg_l: number;
-      /** @description Fraction of posterior samples with AUC24/MIC in target */
-      pta: number;
-      flags: ('high_daily_dose' | 'high_trough')[];
-    };
-    LoadingDose: {
-      dose_mg: number;
-      mg_per_kg: number;
-      rationale: string;
-    };
-    Warning: {
-      /** @enum {string} */
-      code:
-        | 'outside_population'
-        | 'level_during_infusion'
-        | 'stale_scr'
-        | 'poor_fit'
-        | 'dialysis_check'
-        | 'crcl_capped'
-        | 'extrapolation'
-        | 'prior_only'
-        | 'low_concentration';
-      /** @enum {string} */
-      severity: 'info' | 'warning' | 'critical';
-      message: string;
-      /** @description Dotted path to related input, e.g. levels.1.time */
-      field?: string | null;
-    };
-    EstimateResponse: {
-      disclaimer: string;
-      /**
-       * @description prior when no levels supplied
-       * @enum {string}
-       */
-      method: 'prior' | 'map';
-      model_id: string;
-      crcl: components['schemas']['CrClResult'];
-      parameters: components['schemas']['ParamEstimate'][];
-      current_regimen: components['schemas']['CurrentRegimen'];
-      curve: components['schemas']['Curve'];
-      observations: components['schemas']['Observation'][];
-      target: {
-        auc_low: number;
-        auc_high: number;
-        mic_mg_l: number;
-      };
-      /** @description Average steady-state concentration equivalent of the AUC target (AUC/24) */
-      target_band_mg_l: {
-        low: number;
-        high: number;
-      };
-      /** @description Sorted by pta desc then closeness to target midpoint. At most 12. */
-      recommendations: components['schemas']['Recommendation'][];
-      loading_dose: components['schemas']['LoadingDose'];
-      warnings: components['schemas']['Warning'][];
-    };
-    ModelParameter: {
-      key: string;
-      value: number | null;
-      unit: string;
-      description: string;
-      source: string;
-      verified: boolean;
-    };
-    ModelInfo: {
-      id: string;
-      name: string;
-      citation: string;
-      doi?: string | null;
-      pmid?: string | null;
-      structure: string;
-      parameters: components['schemas']['ModelParameter'][];
-      iiv: {
-        parameter: string;
-        cv_percent: number | null;
-        omega2_log: number | null;
-        source: string;
-        verified: boolean;
-      }[];
-      residual: {
-        proportional_cv: number | null;
-        additive_sd_mg_l: number | null;
-        source: string;
-        verified: boolean;
-      };
-      /** @description Human-readable formulas, keyed by parameter (CL, V1, Q, V2) plus reference values */
-      covariate_model: {
-        [key: string]: unknown;
-      };
-      studied_population: {
-        [key: string]: unknown;
-      };
-      targets: {
-        [key: string]: unknown;
-      };
-      unverified: string[];
-      disclaimer: string;
-    };
-    SamplePatient: {
-      /** @enum {string} */
-      id: 'stable' | 'aki' | 'hemodialysis';
-      label: string;
-      description: string;
-      request: components['schemas']['EstimateRequest'];
-    };
-    ValidationErrorResponse: {
-      detail: {
-        loc: (string | number)[];
-        msg: string;
-        type: string;
-      }[];
-    };
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  health: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    getModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['Health'];
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelInfo"];
+                };
+            };
         };
-      };
     };
-  };
-  getModel: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    listSamples: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SamplePatient"][];
+                };
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    estimate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ModelInfo'];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateRequest"];
+            };
         };
-      };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateResponse"];
+                };
+            };
+            /** @description Validation error (implausible or inconsistent input). Each item names the field and why. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+        };
     };
-  };
-  listSamples: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['SamplePatient'][];
-        };
-      };
-    };
-  };
-  estimate: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['EstimateRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['EstimateResponse'];
-        };
-      };
-      /** @description Validation error (implausible or inconsistent input). Each item names the field and why. */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ValidationErrorResponse'];
-        };
-      };
-    };
-  };
 }

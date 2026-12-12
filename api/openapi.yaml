@@ -252,11 +252,12 @@ components:
 
     EstimateResponse:
       type: object
-      required: [disclaimer, method, model_id, crcl, parameters, current_regimen, curve, observations, target, target_band_mg_l, recommendations, loading_dose, warnings]
+      required: [disclaimer, method, model_id, on_hemodialysis, crcl, parameters, current_regimen, curve, observations, target, target_band_mg_l, recommendations, loading_dose, warnings]
       properties:
         disclaimer: { type: string }
         method: { type: string, enum: [prior, map], description: "prior when no levels supplied" }
         model_id: { type: string }
+        on_hemodialysis: { type: boolean, description: "Dialysis status used by the model (DIAL covariate)" }
         crcl: { $ref: "#/components/schemas/CrClResult" }
         parameters:
           type: array

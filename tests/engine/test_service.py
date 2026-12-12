@@ -183,7 +183,7 @@ def test_extrapolation(base_request: dict) -> None:
     assert not find(run_estimate(base_request), "extrapolation")
 
 
-@pytest.mark.req("REQ-021")
+@pytest.mark.req("REQ-041")
 def test_low_concentration(base_request: dict) -> None:
     base_request["levels"][1]["concentration_mg_l"] = 1.5
     w = find(run_estimate(base_request), "low_concentration")

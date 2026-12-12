@@ -1,6 +1,6 @@
 import { CircleAlert, Info, OctagonAlert, RefreshCw, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { EstimateRequest, EstimateResponse, Warning } from '@/api/client';
+import type { EstimateResponse, Warning } from '@/api/client';
 import { ChartLegend, ConcChart } from './ConcChart';
 import { RegimenTable } from './RegimenTable';
 import { Badge } from './ui/badge';
@@ -60,12 +60,10 @@ const BASIS = { actual: 'actual', ideal: 'ideal', adjusted: 'adjusted' } as cons
 
 export function Results({
   res,
-  req,
   loading,
   outdated,
 }: {
   res: EstimateResponse;
-  req: EstimateRequest;
   loading: boolean;
   outdated: boolean;
 }) {
@@ -87,7 +85,7 @@ export function Results({
           <Badge tone="accent">
             {res.method === 'map' ? `MAP Bayesian · ${nLevels} level${nLevels === 1 ? '' : 's'}` : 'Prior only · no levels'}
           </Badge>
-          <Badge data-testid="dialysis-status">Hemodialysis: {req.patient.on_hemodialysis ? 'yes' : 'no'}</Badge>
+          <Badge data-testid="dialysis-status">Hemodialysis: {res.on_hemodialysis ? 'yes' : 'no'}</Badge>
           <Badge>Model {res.model_id}</Badge>
         </div>
       </div>

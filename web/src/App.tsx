@@ -110,7 +110,7 @@ export default function App() {
             </div>
           )}
           {result ? (
-            <Results res={result.res} req={result.req} loading={loading} outdated={outdated} />
+            <Results res={result.res} loading={loading} outdated={outdated} />
           ) : (
             <EmptyState samples={samples} onSample={loadSample} />
           )}

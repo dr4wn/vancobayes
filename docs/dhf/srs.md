@@ -14,7 +14,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | REQ-002 | The API rejects (HTTP 422) any input outside the physiological ranges in `api/openapi.yaml` (age 18-100 y, weight 30-250 kg, height 120-230 cm, SCr 0.1-15 mg/dL, dose 100-4000 mg, infusion 0.25-24 h, concentration >0-150 mg/L) with a message naming the field and the allowed range. | T |
 | REQ-003 | A dose below 100 mg is rejected with a message stating that doses are in milligrams and the value looks like grams. | T |
 | REQ-004 | The API rejects requests with unknown fields, missing required fields, a level drawn before the first dose start, duplicate dose start times, or target_auc_low >= target_auc_high. | T |
-| REQ-005 | Hemodialysis status is a required boolean input with no default; results state the dialysis status used; if `on_hemodialysis` is true and SCr < 2.0 mg/dL, or false and SCr > 6.0 mg/dL, a `dialysis_check` warning is raised. | T |
+| REQ-005 | Hemodialysis status is a required boolean input with no default; the response field `on_hemodialysis` and the results header state the dialysis status used; if `on_hemodialysis` is true and SCr < 2.0 mg/dL, or false and SCr > 6.0 mg/dL, a `dialysis_check` warning is raised. | T |
 | REQ-006 | A `stale_scr` warning is raised when the SCr measurement time is more than 48 h before the latest dose or level, or after the latest event by more than 24 h. | T |
 | REQ-007 | A `level_during_infusion` warning is raised for any level drawn between the start and end of any infusion. | T |
 | REQ-008 | An `outside_population` warning is raised when age, weight, SCr or model CrCl lie outside the studied population range in the model file. | T |
@@ -79,4 +79,5 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 |---|---|---|
 | REQ-038 | The virtual patient simulator samples covariates and individual parameters from the population model (sample mean of log CL within 3 standard errors of the typical value) and adds residual error per the model. | T |
 | REQ-040 | An `extrapolation` warning is raised when the most recent level was drawn more than 96 h before the latest dose, because the posterior may no longer reflect current renal function; the chart marks the region after the last observation as extrapolation. | T |
+| REQ-041 | A `low_concentration` info warning is raised for any level below 2 mg/L (below typical assay lower limit of quantification). | T |
 | REQ-039 | A simulation-estimation study on >= 1000 virtual patients reports MPE and RMSE of estimated vs true AUC24 for prior-only, 1-level and 2-level scenarios in `validation/report.md`. | T |

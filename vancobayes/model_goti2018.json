@@ -9,14 +9,62 @@
   "primary_full_text_accessed": false,
   "erratum_content_checked": false,
   "theta": {
-    "CL": {"value": 4.5, "unit": "L/h", "description": "Typical clearance, non-dialysis patient with CrCl = 120 mL/min", "source": "Secondary: Mena 2023 Antibiotics 12:301 Table 2; Oda 2023 Clin Transl Sci 16:2265 Table 2; Relouw 2026 CPT Pharmacometrics Syst Pharmacol 15:e70313 Table 2; Song 2026 Pharmacol Res Perspect 14:e70218 (software table). Primary p./Table UNVERIFIED.", "verified": true},
-    "V1": {"value": 58.4, "unit": "L", "description": "Typical central volume, non-dialysis patient with weight 70 kg", "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; PMC13338758 (2026) Methods. CONFLICT: Song 2026 review lists 55.9 (single outlier source). Primary p./Table UNVERIFIED.", "verified": true},
-    "Q": {"value": 6.5, "unit": "L/h", "description": "Intercompartmental clearance, no covariates", "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; PMC13338758 Methods. Primary p./Table UNVERIFIED.", "verified": true},
-    "V2": {"value": 38.4, "unit": "L", "description": "Peripheral volume, no covariates in final model", "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; PMC13338758 Methods. Absence of covariates on V2 in final model consistent with primary abstract (PubMed). Primary p./Table UNVERIFIED.", "verified": true},
-    "CL_CRCL_EXP": {"value": 0.8, "unit": "dimensionless", "description": "Power exponent of (CrCl/120) on CL", "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; Colin 2021 Ther Drug Monit 43:126 Methods text ('scaled to a power of 0.8'). Primary p./Table UNVERIFIED.", "verified": true},
-    "CL_DIAL": {"value": 0.7, "unit": "dimensionless", "description": "Multiplicative factor on CL when DIAL=1 (theta^DIAL)", "source": "Secondary: Mena 2023 Table 2 (theta3=0.7, DIAL exponent); Song 2026 software table ('x 0.7'); Ji 2025 Br J Clin Pharmacol 91:856 Discussion ('lowered the CL by 30%'). Primary abstract confirms HD is a covariate on CL. Primary p./Table UNVERIFIED.", "verified": true},
-    "V1_DIAL": {"value": 0.5, "unit": "dimensionless", "description": "Multiplicative factor on V1 when DIAL=1 (theta^DIAL)", "source": "Secondary: Mena 2023 Table 2 (theta5=0.5, DIAL exponent); Song 2026 software table ('x 0.5'). Primary abstract confirms HD is a covariate on Vc. Primary p./Table UNVERIFIED.", "verified": true},
-    "V1_WT_EXP": {"value": 1.0, "unit": "dimensionless", "description": "Weight effect on V1 is linear: (WT/70)^1", "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; Colin 2021 ('Total body weight was a linear predictor of the volume of distribution'). Not stated in the primary abstract.", "verified": true}
+    "CL": {
+      "value": 4.5,
+      "unit": "L/h",
+      "description": "Typical clearance, non-dialysis patient with CrCl = 120 mL/min",
+      "source": "Secondary: Mena 2023 Antibiotics 12:301 Table 2; Oda 2023 Clin Transl Sci 16:2265 Table 2; Relouw 2026 CPT Pharmacometrics Syst Pharmacol 15:e70313 Table 2; Song 2026 Pharmacol Res Perspect 14:e70218 (software table). Primary p./Table UNVERIFIED.",
+      "verified": true
+    },
+    "V1": {
+      "value": 58.4,
+      "unit": "L",
+      "description": "Typical central volume, non-dialysis patient with weight 70 kg",
+      "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; PMC13338758 (2026) Methods. CONFLICT: Song 2026 review lists 55.9 (single outlier source). Primary p./Table UNVERIFIED.",
+      "verified": true
+    },
+    "Q": {
+      "value": 6.5,
+      "unit": "L/h",
+      "description": "Intercompartmental clearance, no covariates",
+      "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; PMC13338758 Methods. Primary p./Table UNVERIFIED.",
+      "verified": true
+    },
+    "V2": {
+      "value": 38.4,
+      "unit": "L",
+      "description": "Peripheral volume, no covariates in final model",
+      "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; PMC13338758 Methods. Absence of covariates on V2 in final model consistent with primary abstract (PubMed). Primary p./Table UNVERIFIED.",
+      "verified": true
+    },
+    "CL_CRCL_EXP": {
+      "value": 0.8,
+      "unit": "dimensionless",
+      "description": "Power exponent of (CrCl/120) on CL",
+      "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; Colin 2021 Ther Drug Monit 43:126 Methods text ('scaled to a power of 0.8'). Primary p./Table UNVERIFIED.",
+      "verified": true
+    },
+    "CL_DIAL": {
+      "value": 0.7,
+      "unit": "dimensionless",
+      "description": "Multiplicative factor on CL when DIAL=1 (theta^DIAL)",
+      "source": "Secondary: Mena 2023 Table 2 (theta3=0.7, DIAL exponent); Song 2026 software table ('x 0.7'); Ji 2025 Br J Clin Pharmacol 91:856 Discussion ('lowered the CL by 30%'). Primary abstract confirms HD is a covariate on CL. Primary p./Table UNVERIFIED.",
+      "verified": true
+    },
+    "V1_DIAL": {
+      "value": 0.5,
+      "unit": "dimensionless",
+      "description": "Multiplicative factor on V1 when DIAL=1 (theta^DIAL)",
+      "source": "Secondary: Mena 2023 Table 2 (theta5=0.5, DIAL exponent); Song 2026 software table ('x 0.5'). Primary abstract confirms HD is a covariate on Vc. Primary p./Table UNVERIFIED.",
+      "verified": true
+    },
+    "V1_WT_EXP": {
+      "value": 1.0,
+      "unit": "dimensionless",
+      "description": "Weight effect on V1 is linear: (WT/70)^1",
+      "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; Colin 2021 ('Total body weight was a linear predictor of the volume of distribution'). Not stated in the primary abstract.",
+      "verified": true
+    }
   },
   "covariate_model": {
     "CL": "CL = 4.5 * (CrCl/120)^0.8 * 0.7^DIAL   [L/h], CrCl in mL/min after SCr floor and 150 mL/min cap",
@@ -39,14 +87,37 @@
     "crcl_handling_dialysis": "UNVERIFIED. The published CL equation applies both the CrCl term and 0.7^DIAL to dialysis patients, so a CrCl value is needed for them, but how the study computed or imputed CrCl in HD patients was not found. Ji 2025 (Methods 2.2.2) imputed CrCl 1-10 mL/min (anuric) or 5-20 mL/min (non-anuric) 'based on data shared by the model's authors'. Demo recommendation: compute Cockcroft-Gault from the entered SCr exactly as for non-HD patients (with floor and cap) and show an 'HD: CrCl handling unverified' warning. DIAL is a time-invariant patient flag, not an intradialytic clearance (Ji 2025 Discussion; Tong 2026 Ther Drug Monit Introduction).",
     "crcl_handling_dialysis_verified": false,
     "dial_definition": "DIAL = 1 if the patient receives (intermittent) hemodialysis, else 0 (Mena 2023 Table 2: 'DIAL = 1 on dialysis, DIAL = 0 without dialysis'). CRRT/SLED were not modeled.",
-    "source": "Final-model covariates (CrCl on CL; HD on CL and Vc; IIV on CL, Vc, Vp) verified from the primary abstract (PubMed PMID 29470227). Functional forms and numbers verified from the secondary sources named per field."
+    "source": "Final-model covariates (CrCl on CL; HD on CL and Vc; IIV on CL, Vc, Vp) verified from the primary abstract (PubMed PMID 29470227). Functional forms and numbers verified from the secondary sources named per field.",
+    "scr_floor_age_years": 65,
+    "scr_floor_mg_dl": 1.0
   },
   "omega": {
-    "CL": {"cv_percent": 39.8, "omega2_log": 0.14704, "omega2_if_cv_is_sqrt_omega2": 0.1584, "conversion": "omega2_log = ln(CV^2 + 1)", "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2 (in brackets); Relouw 2026 Table 2. Reported as %CV. Conversion convention used by Goti UNVERIFIED.", "verified": true},
-    "V1": {"cv_percent": 81.6, "omega2_log": 0.51034, "omega2_if_cv_is_sqrt_omega2": 0.66586, "conversion": "omega2_log = ln(CV^2 + 1)", "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2. Conversion convention UNVERIFIED.", "verified": true},
+    "CL": {
+      "cv_percent": 39.8,
+      "omega2_log": 0.14704,
+      "omega2_if_cv_is_sqrt_omega2": 0.1584,
+      "conversion": "omega2_log = ln(CV^2 + 1)",
+      "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2 (in brackets); Relouw 2026 Table 2. Reported as %CV. Conversion convention used by Goti UNVERIFIED.",
+      "verified": true
+    },
+    "V1": {
+      "cv_percent": 81.6,
+      "omega2_log": 0.51034,
+      "omega2_if_cv_is_sqrt_omega2": 0.66586,
+      "conversion": "omega2_log = ln(CV^2 + 1)",
+      "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2. Conversion convention UNVERIFIED.",
+      "verified": true
+    },
     "Q": null,
     "Q_note": "No IIV on Q: primary abstract lists between-subject variability only on CL, Vc and Vp; Oda 2023 Table 2 marks Q as '[Fixed]'.",
-    "V2": {"cv_percent": 57.1, "omega2_log": 0.2822, "omega2_if_cv_is_sqrt_omega2": 0.32604, "conversion": "omega2_log = ln(CV^2 + 1)", "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2. Conversion convention UNVERIFIED.", "verified": true},
+    "V2": {
+      "cv_percent": 57.1,
+      "omega2_log": 0.2822,
+      "omega2_if_cv_is_sqrt_omega2": 0.32604,
+      "conversion": "omega2_log = ln(CV^2 + 1)",
+      "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2. Conversion convention UNVERIFIED.",
+      "verified": true
+    },
     "distribution": "log-normal (exponential) IIV: P_i = TV(P) * exp(eta_i), eta ~ N(0, omega2). Exponential form stated generically by Oda 2023 Table 1 note; for Goti specifically UNVERIFIED but standard.",
     "omega2_log_verified": false
   },
@@ -66,11 +137,23 @@
     "n_hemodialysis": 335,
     "pct_hemodialysis": 18.5,
     "pct_male": 53.5,
-    "age_years": {"min": 17, "max": 101, "median": 57},
-    "weight_kg": {"min": 33, "max": 255, "median": 79},
+    "age_years": {
+      "min": 17,
+      "max": 101,
+      "median": 57
+    },
+    "weight_kg": {
+      "min": 33,
+      "max": 255,
+      "median": 79
+    },
     "scr_mg_dl": null,
     "scr_note": "UNVERIFIED: no source read reports SCr distribution.",
-    "crcl_ml_min": {"min": 4, "max": 150, "median": 62},
+    "crcl_ml_min": {
+      "min": 4,
+      "max": 150,
+      "median": 62
+    },
     "crcl_note": "Single secondary source (Oda 2023 Table 2, median (range)); max equals the cap. Verified=false.",
     "setting": "Two 500-bed academic medical centers (primary abstract); routine TDM data; data collected Jan 2011-Dec 2012 (Ji 2025 Discussion); predominantly trough sampling, about two-thirds of patients contributed 1 sample (Colin 2021 Methods).",
     "source": "N patients / samples / age / weight: Oda 2023 Table 2 and Ji 2025 Table 1 (agree); also van Os 2025 Table 1 ('1812/2765'). n_hemodialysis and pct_male: Ji 2025 Table 1 (pct_hemodialysis computed 335/1812); 'approximately 20%' HD per PMC12494056 (Front/2025) Discussion. CrCl: Oda 2023 Table 2 only. Primary demographics table UNVERIFIED.",
@@ -83,9 +166,27 @@
     "mic_method": "broth microdilution (BMD)",
     "bayesian_preferred": true,
     "trough_only_monitoring_recommended": false,
-    "loading_dose_mg_per_kg": {"min": 20, "max": 35, "weight": "actual body weight", "max_mg": 3000, "scope": "critically ill patients with suspected or documented serious MRSA infection, intermittent dosing (Rec 12, B-II)"},
-    "loading_dose_obese_mg_per_kg": {"min": 20, "max": 25, "weight": "actual body weight", "max_mg": 3000, "maintenance_usually_max_mg_per_day": 4500},
-    "maintenance_mg_per_kg": {"min": 15, "max": 20, "weight": "actual body weight", "interval_h": "8-12", "scope": "most patients with normal renal function, MIC 1 mg/L (Rec 9, A-II)"},
+    "loading_dose_mg_per_kg": {
+      "min": 20,
+      "max": 35,
+      "weight": "actual body weight",
+      "max_mg": 3000,
+      "scope": "critically ill patients with suspected or documented serious MRSA infection, intermittent dosing (Rec 12, B-II)"
+    },
+    "loading_dose_obese_mg_per_kg": {
+      "min": 20,
+      "max": 25,
+      "weight": "actual body weight",
+      "max_mg": 3000,
+      "maintenance_usually_max_mg_per_day": 4500
+    },
+    "maintenance_mg_per_kg": {
+      "min": 15,
+      "max": 20,
+      "weight": "actual body weight",
+      "interval_h": "8-12",
+      "scope": "most patients with normal renal function, MIC 1 mg/L (Rec 9, A-II)"
+    },
     "intermittent_hd": "Dose by pre-dialysis concentrations extrapolated to AUC; pre-dialysis 15-20 mg/L likely corresponds to AUC 400-600 over the prior 24 h; levels should drive dosing rather than strict weight-based doses (Rec 14). Specific HD mg/kg loading/maintenance doses UNVERIFIED (not in executive summary).",
     "source": "Rybak MJ et al. Am J Health-Syst Pharm 2020;77(11):835-864 (doi:10.1093/ajhp/zxaa036, PMID 32191793), content verified via the authors' Executive Summary, J Pediatric Infect Dis Soc 2020;9(3):281-284 (doi:10.1093/jpids/piaa057, PMID 32659787, PMC7358040) Table 2 Recs 1, 3, 8, 9, 12, 13, 14. Page numbers in the full guideline UNVERIFIED."
   },

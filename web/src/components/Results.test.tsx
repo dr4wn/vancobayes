@@ -3,11 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { fx } from '@/test/fixtures';
 import { Results } from './Results';
 
-const req = fx.samples[0]!.request;
 
 describe('Results', () => {
   it('[REQ-031][REQ-021] metric cards show AUC24, CL, Vd (V1), half-life and CrCl with units and tabular numerals', () => {
-    render(<Results res={fx.estimate} req={req} loading={false} outdated={false} />);
+    render(<Results res={fx.estimate} loading={false} outdated={false} />);
     const p = (n: string) => fx.estimate.parameters.find((x) => x.name === n)!;
     const cases = [
       ['metric-auc', String(fx.estimate.current_regimen.auc24_ss.median), 'mg·h/L'],
