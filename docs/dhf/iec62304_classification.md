@@ -1,6 +1,6 @@
 # Software Safety Classification (IEC 62304): VancoBayes
 
-Document ID: DHF-SWC-001 · Version 0.1 · Date 2026-12-12 · Status: draft
+Document ID: DHF-SWC-001 · Version 0.2 · Date 2026-12-12 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -10,8 +10,8 @@ This document assigns the IEC 62304:2006+A1:2015 software safety class to the Va
 system as it would be used under the hypothetical intended use in DHF-IU-001, and maps the lifecycle
 activities that class requires to artifacts in this repository. The standard is paraphrased, not
 quoted; clause applicability below reflects the author's reading of the amended standard and should
-be confirmed against a licensed copy. The detailed hazard analysis (ISO 14971) is planned for phase 2
-and will reference this document.
+be confirmed against a licensed copy. The detailed hazard analysis is DHF-HA-001 (`hazard_analysis.md`); the
+classification-level hazards H-01 to H-06 below are elaborated there as HZ-01 to HZ-20.
 
 Software system: Python engine (`vancobayes/`), FastAPI service (`api/`), React web client (`web/`),
 deployed together by `docker-compose.yml`. The system is classified as a whole; no segregation into
@@ -85,30 +85,31 @@ Status key: **Exists** = in the repository at the date of this document; **Plann
 | 62304 clause | Activity | Repository artifact | Status |
 |---|---|---|---|
 | 4.1 | Quality management system | None; portfolio project without a QMS (ISO 13485) | Gap (acknowledged; out of scope) |
-| 4.2 | Risk management per ISO 14971 | `docs/dhf/` hazard analysis mapped to code (regulatory phase 2) | Planned |
+| 4.2 | Risk management per ISO 14971 | `docs/dhf/hazard_analysis.md` (DHF-HA-001): 20 hazards, controls mapped to code and tests | Exists (residual risk not acceptable for clinical use; open controls NI-01 to NI-11) |
 | 4.3 | Software safety classification | This document | Exists |
 | 5.1 | Software development planning (lifecycle model, deliverables, verification, configuration and problem-resolution planning) | `PLAN.md` (phases, agents, repo layout, verification gates), `DECISIONS.md` | Exists (informal; no formal software development plan with all 5.1 subclauses) |
-| 5.2 | Software requirements analysis, including risk control requirements | `docs/dhf/srs.md` REQ-001 to REQ-039; safety requirements REQ-001 to REQ-010 | Exists; re-verification of requirements after hazard analysis is Planned |
-| 5.3 | Software architectural design, interfaces, SOUP requirements, segregation | `PLAN.md` repo layout and engine API; `api/openapi.yaml` (HTTP interface contract) | Partial; a dedicated architecture document and SOUP functional/performance requirements (5.3.3, 5.3.4) are Gap |
-| 5.4.1 | Subdivide architecture into software units | Engine modules named in `PLAN.md` (`crcl`, `model`, `pk`, `estimation`, `regimen`, `service`) | Planned (code not yet written) |
-| 5.4.2-5.4.4 (Class C) | Detailed design of each unit and its interfaces; verify detailed design | Function signatures in `PLAN.md`; `docs/pk_model_spec.md` (equations) | Partial; per-unit detailed design document is Gap |
-| 5.5.1-5.5.3 | Unit implementation, verification process and acceptance criteria | pytest in `tests/engine/` with `@pytest.mark.req`; Vitest for `web/` units; ruff and mypy (`make lint`, `make typecheck`) | Planned (only `tests/conftest.py` and `tests/test_traceability.py` exist) |
-| 5.5.4 (Class C) | Additional acceptance criteria (event sequence, data and control flow, fault handling, initialization, boundary conditions) | Boundary tests from REQ-002 to REQ-004 ranges; ODE cross-check and noiseless recovery (REQ-013 to REQ-018) | Planned; an explicit checklist mapping each 5.5.4 item to tests is Gap |
-| 5.5.5 | Unit verification records | JUnit XML in `reports/` (`make test`) | Planned |
-| 5.6 | Software integration and integration testing, regression | `tests/api/` (service against contract); CI in `.github/workflows/ci.yml` | Planned (CI workflow file exists; API tests not yet written) |
-| 5.7 | Software system testing against requirements, regression, records | Playwright e2e in `web/e2e`; validation study `validation/report.md` (REQ-038, REQ-039); `scripts/traceability.py` REQ to test to status matrix (fails on gaps); independent verifier `VERIFICATION.md` | Planned (traceability script and its test exist) |
-| 5.8 | Software release: known anomalies, archive, repeatable build | `docker-compose.yml`, `Makefile` (`make check`, `make up`), git tags; SBOM via `scripts/sbom.sh` | Partial; known-anomaly list and release record are Gap |
+| 5.2 | Software requirements analysis, including risk control requirements | `docs/dhf/srs.md` REQ-001 to REQ-041; safety requirements REQ-001 to REQ-010, REQ-040, REQ-041 | Exists; controls found in the hazard analysis without a requirement (stale-result notice, DHF-HA-001 NI-07) are not yet in the SRS |
+| 5.3 | Software architectural design, interfaces, SOUP requirements, segregation | `PLAN.md` repo layout and engine API; `api/openapi.yaml` (HTTP interface contract); SOUP functional/performance and system requirements in `docs/dhf/soup.md` (DHF-SOUP-001) | Partial; 5.3.3 and 5.3.4 Exist; a dedicated architecture document is Gap |
+| 5.4.1 | Subdivide architecture into software units | `vancobayes/crcl.py`, `model.py`, `pk.py`, `estimation.py`, `regimen.py`, `service.py`; `api/schemas.py`, `app.py`, `samples.py`; `web/src/components/`, `web/src/lib/` | Exists (units identified by module; no unit list document) |
+| 5.4.2-5.4.4 (Class C) | Detailed design of each unit and its interfaces; verify detailed design | Function signatures in `PLAN.md`; `docs/pk_model_spec.md` (equations, worked values); module and function docstrings | Partial; per-unit detailed design document is Gap |
+| 5.5.1-5.5.3 | Unit implementation, verification process and acceptance criteria | `tests/engine/test_crcl_model.py`, `test_pk.py`, `test_estimation.py`, `test_regimen.py`, `test_service.py` with `@pytest.mark.req`; Vitest `web/src/**/*.test.ts(x)`; ruff and mypy (`make lint`, `make typecheck`, CI) | Exists (157 pytest and 16 Vitest tests passing on 2026-12-12) |
+| 5.5.4 (Class C) | Additional acceptance criteria (event sequence, data and control flow, fault handling, initialization, boundary conditions) | Boundary tests `tests/api/test_api.py::test_out_of_range_rejected_with_field_and_range`, `::test_range_boundaries_accepted`; fault handling `::test_engine_failure_is_generic_500`; event order `tests/engine/test_service.py::test_extreme_valid_inputs_do_not_crash` (out-of-order and overlapping doses); ODE cross-check and noiseless recovery (REQ-013 to REQ-018) | Partial; an explicit checklist mapping each 5.5.4 item to tests is Gap; optimizer non-convergence path untested (DHF-HA-001 NI-03) |
+| 5.5.5 | Unit verification records | JUnit XML in `reports/` (`make test`; CI uploads `reports-pytest`, `reports-vitest` artifacts) | Exists (generated per run; `reports/` is not an archived record) |
+| 5.6 | Software integration and integration testing, regression | `tests/api/test_api.py` (HTTP layer + engine against `api/openapi.yaml`); `tests/engine/test_service.py::test_response_validates_against_openapi`; CI regression on every push (`.github/workflows/ci.yml`) | Exists |
+| 5.7 | Software system testing against requirements, regression, records | Playwright e2e `web/e2e/*.spec.ts` (CI job `e2e`); validation study `validation/simulate.py`, `validation/run_study.py` -> `validation/report.md` (REQ-038, REQ-039); `scripts/traceability.py` -> `docs/dhf/traceability_matrix.md` (fails on gaps); independent verifier `VERIFICATION.md` | Partial: e2e specs, validation scripts and traceability script exist; `validation/report.md`, the traceability matrix and `VERIFICATION.md` are Planned |
+| 5.8 | Software release: known anomalies, archive, repeatable build | `docker-compose.yml`, `api/Dockerfile`, `web/Dockerfile`, `Makefile` (`make check`, `make up`); SBOMs `docs/dhf/sbom/*.cdx.json` via `scripts/sbom.sh` | Partial; builds are not repeatable for Python SOUP (unlocked) or base images (floating tags); known-anomaly list and release record are Gap |
 | 6 | Software maintenance process and plan | None | Gap |
-| 7.1 | Analysis of software contributing to hazardous situations, including SOUP failure | Phase 2 hazard analysis mapped to code; SOUP list | Planned |
-| 7.2-7.4 | Risk control measures, their verification, risk management of changes | Warnings and input validation (REQ-002 to REQ-010) traced to tests; change risk review | Planned; change-impact procedure is Gap |
-| 8.1 | Configuration identification, including SOUP title, manufacturer and version | git repository; `pyproject.toml`, `web/package-lock.json`; SOUP list and SBOM (CycloneDX via `cyclonedx-bom`) | Partial: Python dependencies use minimum-version ranges (`>=`) in `pyproject.toml` and are not pinned; a lock file or SBOM capturing exact versions is Planned |
+| 7.1 | Analysis of software contributing to hazardous situations, including SOUP failure | `docs/dhf/hazard_analysis.md`; SOUP hazard contribution in `docs/dhf/soup.md` sections 3.2 and 4.2 | Exists; SOUP anomaly review (7.1.3) is Planned (DHF-SOUP-001 section 6) |
+| 7.2-7.4 | Risk control measures, their verification, risk management of changes | Controls mapped to code locations and tests in DHF-HA-001 section 3; unimplemented controls in section 6 | 7.2 and 7.3 Exist (with open items NI-01 to NI-11); change-impact procedure (7.4) is Gap |
+| 8.1 | Configuration identification, including SOUP title, manufacturer and version | git repository; `pyproject.toml`, `web/package-lock.json`; `docs/dhf/soup.md`; `docs/dhf/sbom/sbom-python.cdx.json`, `sbom-npm.cdx.json` | Partial: SOUP list and SBOMs Exist; Python dependencies are minimum-version ranges and not locked, so tested and SBOM versions differ (DHF-SOUP-001 section 2) |
 | 8.2-8.3 | Change control, configuration status accounting | git history; orchestrator-only commits (D-002, D-014) | Exists (informal; no change-request records) |
 | 9 | Software problem resolution (reports, investigation, trend analysis, verification of fixes) | Phase 5 independent verification: findings fixed and re-checked in `VERIFICATION.md` | Planned for the verification cycle; a standing problem-report log is Gap |
 
 ## 7. Summary of gaps
 
 The repository can show Class C-style evidence for requirements, traceability, unit and system
-verification and configuration identification once phases 2-5 complete. It does not, and will not
-within project scope, have: a QMS; a formal software development plan; per-unit detailed design;
-a maintenance plan; a standing problem-resolution log; or pinned Python SOUP versions (unless added
-in phase 2). These are recorded as known deviations for a portfolio project.
+verification, risk management and configuration identification (state as of version 0.2, after
+regulatory phase 2). It does not, and will not within project scope, have: a QMS; a formal software
+development plan; per-unit detailed design; a maintenance plan; a standing problem-resolution log.
+Python SOUP versions are not locked (open). These are recorded as known deviations for a portfolio
+project.
