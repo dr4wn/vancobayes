@@ -40,3 +40,11 @@ One line each: decision, rationale.
 - D-036 Doses < 4 h apart warned (critical if overlapping an infusion): exact-duplicate check missed double charting 5 min apart.
 - D-037 target_unreachable warning when best PTA < 25%; ideal-weight CrCl basis uses min(IBW, TBW); seed >= 0; 422/500 bodies carry disclaimer and never echo non-finite input.
 - D-038 When recommendations are withheld, UI also hides PTA on AUC card and current regimen: avoids showing a probability from a failed fit (V-03 round 2).
+- D-039 Curve band stepped exactly between dose boundaries (`pk.conc_2cmt_grid`) instead of superposing every dose per grid point: worst case 4.6 s -> 0.75 s CPU, all posterior draws kept, output identical to 1e-13; no draw subset, coarser grid or lower n_samples cap needed (REQ-049).
+- D-040 API container runs single-thread BLAS (OMP/OPENBLAS_NUM_THREADS=1): engine matrices are tiny, extra threads only doubled process CPU.
+- D-041 API caps bodies at 1 MiB in ASGI middleware (Content-Length check, then byte count while buffering, so chunked bodies are capped): defence in depth behind nginx; 413 JSON with disclaimer, no echo (REQ-048).
+- D-042 nginx rate-limits `/api/estimate` per IP at 10 r/s, burst 40 nodelay, 429 JSON with disclaimer: guards the CPU-heavy endpoint, leaves room for parallel Playwright workers from one IP (REQ-048).
+- D-043 Web fixtures generated from the live API (`scripts/gen_fixtures.py`, CI `--check` at rel 1e-6); unit tests read expected values from fixtures and inject rare states explicitly: hand-made fixtures had drifted (AUC 505 vs 579).
+- D-044 Exact-threshold boundary tests plus `scripts/mutation_probe.py` (mutates temp copies, never the tree): 5 of 28 threshold mutations previously survived.
+- D-045 Mobile (390 px) layout: header wraps, dose/level rows become two-line grids below `sm`, screen-reader chart table clipped inside `div.sr-only` (tables ignore 1px width); mobile Playwright project with axe (REQ-050).
+- D-046 CI `docker-smoke` job builds compose images and runs `scripts/smoke.sh` (health, SPA, model, estimate, 413, 429): nginx config and Dockerfiles were previously untested.

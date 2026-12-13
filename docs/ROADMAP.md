@@ -6,7 +6,7 @@ Synthesized from four parallel investigations (clinical PK, product/UX, engineer
 each grounded in the current code. Effort: S = hours, M = a day or two, L = several days. Citations marked
 "verified" were checked on PubMed or fda.gov by the investigating agent; nothing here has been implemented.
 
-## Tier 0: defects found during the investigation (fix first)
+## Tier 0: defects found during the investigation (done 2026-12-13, D-039 to D-046)
 
 | Item | Evidence | Effort | Files |
 |---|---|---|---|
