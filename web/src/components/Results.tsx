@@ -32,7 +32,7 @@ export function Warnings({ warnings }: { warnings: Warning[] }) {
               data-severity={w.severity}
             >
               <s.icon className={cn('mt-px size-4 shrink-0', s.text)} aria-hidden />
-              <p className="text-foreground">
+              <p className="min-w-0 text-foreground wrap-anywhere">
                 <span className={cn('font-semibold', s.text)}>{s.label}:</span> {w.message}
               </p>
             </li>

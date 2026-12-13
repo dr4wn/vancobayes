@@ -59,6 +59,51 @@ for (const id of SAMPLES) {
   });
 }
 
+test('[REQ-050] model drawer: content fits width, scroll regions focusable, axe clean', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Model info' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByTestId('unverified-callout')).toBeVisible();
+  // sheet body is overflow-y-auto so overflow-x computes to auto: wide content pans whole drawer
+  const { sw, cw } = await dialog.locator('.overflow-y-auto').evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth }));
+  expect(sw, 'drawer body scrollWidth vs clientWidth').toBeLessThanOrEqual(cw);
+  await expectNoPageOverflow(page, 'with drawer open');
+  await expectNoSeriousAxe(page);
+});
+
+for (const width of [360, 320]) {
+  test.describe(`${width} px`, () => {
+    test.use({ viewport: { width, height: 800 } });
+
+    test(`[REQ-050] fields not clipped, long warnings wrap, no overflow at ${width} px`, async ({ page }) => {
+      // long unbroken token in a warning must wrap, not widen the page
+      await page.route('**/api/estimate', async (route) => {
+        const json = await (await route.fetch()).json();
+        json.warnings.push({ code: 'numerical_issue', severity: 'warning', message: `Estimation: ${'x_'.repeat(80)}`, field: null });
+        await route.fulfill({ json });
+      });
+      await page.goto('/');
+      await loadSample(page, 'stable');
+      await expectNoPageOverflow(page, `after estimate at ${width} px`);
+      await expect(banner(page)).toBeVisible();
+      const short = await page.locator('input[type="datetime-local"], select').evaluateAll((els) =>
+        els.flatMap((el) => {
+          const c = el.cloneNode(true) as HTMLElement;
+          c.removeAttribute('id');
+          Object.assign(c.style, { fieldSizing: 'content', width: 'auto', position: 'absolute', visibility: 'hidden' });
+          el.parentElement!.appendChild(c);
+          const need = c.getBoundingClientRect().width;
+          c.remove();
+          const have = el.getBoundingClientRect().width;
+          // field-sizing over-reports datetime by ~11 px (picker indicator), 16 px slack
+          return have + 16 < need ? [`${el.getAttribute('aria-label') ?? el.id}: ${Math.round(have)} < ${Math.round(need)}`] : [];
+        }),
+      );
+      expect(short, 'clipped datetime/select fields').toEqual([]);
+    });
+  });
+}
+
 test.describe('screenshot', () => {
   test.use({ deviceScaleFactor: 2 });
   test('[REQ-050] results at 390 px: axe clean and screenshot', async ({ page }) => {

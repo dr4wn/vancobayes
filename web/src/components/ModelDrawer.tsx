@@ -22,11 +22,11 @@ function H({ children }: { children: ReactNode }) {
 
 function KV({ obj }: { obj: Record<string, unknown> }) {
   return (
-    <dl className="grid grid-cols-[minmax(140px,auto)_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+    <dl className="grid grid-cols-[minmax(140px,auto)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
       {Object.entries(obj).map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-muted-foreground">{humanize(k)}</dt>
-          <dd className="font-mono text-[12px] tabular-nums">{show(v)}</dd>
+          <dd className="font-mono text-[12px] tabular-nums wrap-anywhere">{show(v)}</dd>
         </div>
       ))}
     </dl>
@@ -89,7 +89,7 @@ export function ModelDrawer() {
               data-testid="unverified-callout"
             >
               <TriangleAlert className="mt-px size-4 shrink-0 text-warn" aria-hidden />
-              <div>
+              <div className="min-w-0 wrap-anywhere">
                 <p className="font-semibold text-warn">
                   {model.unverified.length} value{model.unverified.length === 1 ? '' : 's'} not verified against the source
                 </p>
@@ -129,7 +129,8 @@ export function ModelDrawer() {
           <KV obj={model.covariate_model} />
 
           <H>Parameters</H>
-          <div className="overflow-x-auto">
+          {/* focusable so keyboard users can scroll on phones */}
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Parameters table">
             <table className="w-full text-[13px] tabular-nums">
               <thead>
                 <tr className="border-b">
@@ -170,40 +171,42 @@ export function ModelDrawer() {
           </div>
 
           <H>Inter-individual variability</H>
-          <table className="w-full text-[13px] tabular-nums">
-            <thead>
-              <tr className="border-b">
-                <th scope="col" className={th}>
-                  Parameter
-                </th>
-                <th scope="col" className={cn(th, 'text-right')}>
-                  CV (%)
-                </th>
-                <th scope="col" className={cn(th, 'text-right')}>
-                  ω² (log)
-                </th>
-                <th scope="col" className={th}>
-                  Source
-                </th>
-                <th scope="col" className={th}>
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {model.iiv.map((r) => (
-                <tr key={r.parameter} className={cn('border-b last:border-b-0', !r.verified && 'bg-warn-soft')}>
-                  <td className={cn(td, 'font-medium')}>{r.parameter}</td>
-                  <td className={cn(td, 'text-right')}>{fmt(r.cv_percent)}</td>
-                  <td className={cn(td, 'text-right')}>{fmt(r.omega2_log, 3)}</td>
-                  <td className={cn(td, 'text-xs text-muted-foreground')}>{r.source}</td>
-                  <td className={td}>
-                    <Verified ok={r.verified} />
-                  </td>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Inter-individual variability table">
+            <table className="w-full text-[13px] tabular-nums">
+              <thead>
+                <tr className="border-b">
+                  <th scope="col" className={th}>
+                    Parameter
+                  </th>
+                  <th scope="col" className={cn(th, 'text-right')}>
+                    CV (%)
+                  </th>
+                  <th scope="col" className={cn(th, 'text-right')}>
+                    ω² (log)
+                  </th>
+                  <th scope="col" className={th}>
+                    Source
+                  </th>
+                  <th scope="col" className={th}>
+                    Status
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {model.iiv.map((r) => (
+                  <tr key={r.parameter} className={cn('border-b last:border-b-0', !r.verified && 'bg-warn-soft')}>
+                    <td className={cn(td, 'font-medium')}>{r.parameter}</td>
+                    <td className={cn(td, 'text-right')}>{fmt(r.cv_percent)}</td>
+                    <td className={cn(td, 'text-right')}>{fmt(r.omega2_log, 3)}</td>
+                    <td className={cn(td, 'text-xs text-muted-foreground')}>{r.source}</td>
+                    <td className={td}>
+                      <Verified ok={r.verified} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <H>Residual error</H>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] tabular-nums">

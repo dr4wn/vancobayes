@@ -51,11 +51,11 @@ function RowErrors({ cols, items, extra }: { cols: number; items: [{ id: string;
 }
 
 const th = 'pb-1.5 text-left text-xs font-medium text-muted-foreground';
-// phone: rows become 2-line grids so datetime inputs get full width
+// phone: rows become 2-line grids, datetime spans to right edge (fits at 320 px), remove button on line 2
 const mTable = 'max-sm:block max-sm:[&>*]:block';
 const mRow = 'max-sm:mb-2 max-sm:grid max-sm:grid-cols-[1.25rem_1fr_1fr_2rem] max-sm:gap-x-1.5 max-sm:gap-y-1';
-const mWide = 'max-sm:col-span-2';
-const mEnd = 'max-sm:col-start-4 max-sm:row-start-1';
+const mWide = 'max-sm:col-span-3';
+const mEnd = 'max-sm:col-start-4 max-sm:row-start-2';
 const m2a = 'max-sm:col-start-2 max-sm:row-start-2 max-sm:pl-0';
 const m2b = 'max-sm:col-start-3 max-sm:row-start-2 max-sm:pl-0';
 
@@ -115,7 +115,7 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
               unit="mg/dL"
             />
           </Field>
-          <Field id={fieldId('options.crcl_weight_basis')} label="CrCl weight basis">
+          <Field id={fieldId('options.crcl_weight_basis')} label="CrCl weight basis" className="max-sm:col-span-2">
             <Select
               id={fieldId('options.crcl_weight_basis')}
               aria-describedby="crcl-basis-hint"
