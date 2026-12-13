@@ -86,4 +86,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | REQ-045 | When inputs are edited after an estimate, the UI shows an "inputs changed" notice until the estimate is re-run. | T |
 | REQ-046 | An `input_check` warning is raised when consecutive dose starts are less than 4 h apart, and a critical `input_check` when a dose starts while the previous one is still infusing (any gap), flagging duplicate or mis-timed entries; warning fields use the request's dose index. | T |
 | REQ-047 | A `target_unreachable` warning is raised when no candidate regimen reaches the AUC target with probability >= 25%. | T |
+| REQ-048 | Request bodies over 1 MB are rejected with 413 by both nginx and the API (including chunked bodies); nginx rate-limits `/api/estimate` and answers excess requests with 429 JSON carrying the disclaimer. | T |
+| REQ-049 | The worst-case valid `/api/estimate` request (60 doses, 10 levels, n_samples 5000) completes in <= 2 s CPU on a single core. | T |
+| REQ-050 | At a 390 px viewport the UI has no page-level horizontal overflow, all regimen table columns are reachable (scroll within the table), and axe reports no serious or critical violations. | T |
 | REQ-039 | A simulation-estimation study on >= 1000 virtual patients reports MPE and RMSE of estimated vs true AUC24 for prior-only, 1-level and 2-level scenarios in `validation/report.md`. | T |
