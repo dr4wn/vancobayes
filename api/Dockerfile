@@ -1,7 +1,8 @@
 # build context: repo root (docker-compose.yml)
 FROM python:3.12-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# single-thread blas: engine matrices are tiny, extra threads only burn cpu (REQ-049)
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 WORKDIR /app
 
 COPY pyproject.toml requirements.lock ./

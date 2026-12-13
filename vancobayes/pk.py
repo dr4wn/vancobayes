@@ -66,6 +66,33 @@ def conc_2cmt(t: npt.ArrayLike, doses: npt.ArrayLike, cl: Num, v1: Num, q: Num, 
     return total / v1
 
 
+def conc_2cmt_grid(t: npt.ArrayLike, doses: npt.ArrayLike, cl: Num, v1: Num, q: Num, v2: Num) -> FloatArray:
+    """conc_2cmt for 1-d t, cost n_t + n_doses instead of n_t x n_doses; same result up to rounding.
+
+    Steps both exponential modes exactly between knots (t plus dose starts and ends), where the
+    infusion rate is constant. Params scalar or (n, 1) as in conc_2cmt.
+    """
+    t = np.asarray(t, dtype=float)
+    d = _doses(doses)
+    ends = d[:, 0] + d[:, 2]
+    knots = np.unique(np.concatenate([t, d[:, 0], ends]))
+    # total infusion rate on each [knots[i], knots[i + 1])
+    rate = ((d[:, 0] <= knots[:-1, None]) & (knots[:-1, None] < ends)) @ (d[:, 1] / d[:, 2])
+    h = np.diff(knots)
+    alpha, beta, aa, ab = macro_constants(cl, v1, q, v2)
+    modes = []
+    for lam, a in ((alpha, aa), (beta, ab)):
+        # knots on leading axis: each step reads contiguous rows
+        decay = np.moveaxis(np.exp(-lam * h), -1, 0).copy()
+        gain = np.moveaxis(a * rate * -np.expm1(-lam * h) / lam, -1, 0).copy()
+        x = np.zeros((len(knots), *decay.shape[1:]))
+        for i in range(len(h)):
+            x[i + 1] = x[i] * decay[i] + gain[i]
+        modes.append(x)
+    out: FloatArray = np.moveaxis(modes[0] + modes[1], 0, -1)[..., np.searchsorted(knots, t)] / v1
+    return out
+
+
 def ss_conc_2cmt(t_in_tau: npt.ArrayLike, dose: float, tau: float, tinf: float, params: Params) -> FloatArray:
     """Steady-state concentration at t_in_tau in [0, tau] h after a dose start (tinf may exceed tau)."""
     t = np.asarray(t_in_tau, dtype=float)

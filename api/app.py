@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from api.samples import SAMPLES
 from api.schemas import EstimateRequest, cross_field_errors
@@ -19,10 +20,58 @@ from vancobayes.service import run_estimate
 DISCLAIMER = "Educational demo. Not for clinical use."
 VERSION = "0.1.0"
 OPENAPI_YAML = Path(__file__).with_name("openapi.yaml")
+MAX_BODY_BYTES = 1_048_576  # same 1 MB as nginx client_max_body_size
 
 log = logging.getLogger("vancobayes.api")
 
+
+
+class BodyLimit:
+    """413 for bodies over MAX_BODY_BYTES: declared content-length up front, else counted while buffering.
+
+    Buffers the body (at most 1 MB) before the app runs, so chunked uploads are capped too.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        too_large = JSONResponse(
+            {"detail": "Request body too large (max 1 MB)", "disclaimer": DISCLAIMER}, status_code=413)
+        length = dict(scope["headers"]).get(b"content-length", b"")
+        if length.isdigit() and int(length) > MAX_BODY_BYTES:
+            await too_large(scope, receive, send)
+            return
+        chunks: list[bytes] = []
+        size, more = 0, True
+        while more:
+            msg = await receive()
+            if msg["type"] != "http.request":
+                return  # client disconnected
+            chunks.append(msg.get("body", b""))
+            size += len(chunks[-1])
+            if size > MAX_BODY_BYTES:
+                await too_large(scope, receive, send)
+                return
+            more = msg.get("more_body", False)
+        replayed = False
+
+        async def replay() -> Message:
+            nonlocal replayed
+            if replayed:
+                return await receive()
+            replayed = True
+            return {"type": "http.request", "body": b"".join(chunks), "more_body": False}
+
+        await self.app(scope, replay, send)
+
+
 app = FastAPI(title="VancoBayes API", version=VERSION, description=DISCLAIMER)
+# added first so cors stays outermost and wraps 413s too
+app.add_middleware(BodyLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:4173"],

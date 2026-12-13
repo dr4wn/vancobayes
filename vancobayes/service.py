@@ -13,7 +13,7 @@ from scipy.integrate import trapezoid
 from .crcl import cockcroft_gault
 from .estimation import estimate
 from .model import load_model, omega2
-from .pk import FloatArray, Params, conc_2cmt, macro_constants, ss_conc_2cmt
+from .pk import FloatArray, Params, conc_2cmt, conc_2cmt_grid, macro_constants, ss_conc_2cmt
 from .regimen import _interval, loading_dose, optimize
 
 DISCLAIMER = "Educational demo. Not for clinical use."
@@ -129,7 +129,7 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
     grid = np.unique(np.concatenate([
         np.arange(0.0, t_max, step), [t_max, w0, t_end], doses[:, 0], doses[:, 0] + doses[:, 2], t_obs]))
     grid = grid[(grid >= 0) & (grid <= t_max)]
-    c_s = conc_2cmt(grid, doses, *ps)
+    c_s = conc_2cmt_grid(grid, doses, *ps)
     med, p05, p95 = np.percentile(c_s, [50, 5, 95], axis=0)
     prior_curve = conc_2cmt(grid, doses, *post.typical)
     win = (grid >= w0) & (grid <= t_end)

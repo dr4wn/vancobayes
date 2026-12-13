@@ -61,6 +61,10 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ValidationErrorResponse" }
+        "413":
+          description: Request body over 1 MB (API and nginx). Body is {detail, disclaimer}.
+        "429":
+          description: Rate limited by nginx (per IP, 10 r/s, burst 40). Body is {detail, disclaimer}.
 components:
   schemas:
     Health:
