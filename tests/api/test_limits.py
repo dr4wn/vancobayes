@@ -51,6 +51,20 @@ def test_body_just_under_limit_passes_intact() -> None:
     assert r.status_code == 200, r.text
 
 
+@pytest.mark.req("REQ-001")
+@pytest.mark.parametrize(("method", "path", "kwargs", "status"), [
+    ("get", "/api/estimate", {}, 405),
+    ("post", "/api/health", {}, 405),
+    # undecodable body: fastapi's own 400, not a validation error
+    ("post", "/api/estimate", {"content": b"\x1f\x8b\x08\x00", "headers": {"Content-Type": "application/json",
+                                                                         "Content-Encoding": "gzip"}}, 400),
+])
+def test_framework_errors_carry_disclaimer(method: str, path: str, kwargs: dict[str, Any], status: int) -> None:
+    r = client.request(method, path, **kwargs)
+    assert r.status_code == status
+    assert r.json()["disclaimer"] == DISCLAIMER
+
+
 def worst_case() -> dict[str, Any]:
     b = copy.deepcopy(STABLE)
     # 60 doses all early, levels late: every dose touches whole curve grid

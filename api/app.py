@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from api.samples import SAMPLES
@@ -23,7 +24,6 @@ OPENAPI_YAML = Path(__file__).with_name("openapi.yaml")
 MAX_BODY_BYTES = 1_048_576  # same 1 MB as nginx client_max_body_size
 
 log = logging.getLogger("vancobayes.api")
-
 
 
 class BodyLimit:
@@ -115,9 +115,11 @@ def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
     return JSONResponse({"detail": detail, "disclaimer": DISCLAIMER}, status_code=422)
 
 
-@app.exception_handler(HTTPException)
-def http_error(_: Request, exc: HTTPException) -> JSONResponse:
-    return JSONResponse({"detail": exc.detail, "disclaimer": DISCLAIMER}, status_code=exc.status_code)
+# starlette base: also catches router 404/405 and fastapi's 400 body-parse error
+@app.exception_handler(StarletteHTTPException)
+def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    return JSONResponse({"detail": exc.detail, "disclaimer": DISCLAIMER}, status_code=exc.status_code,
+                        headers=exc.headers)
 
 
 @app.get("/api/health")

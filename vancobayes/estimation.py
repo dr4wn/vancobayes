@@ -17,6 +17,9 @@ ETA_BOUND_SD = 5.0
 HESS_STEP = 1e-3  # in eta / omega units
 MIN_PRECISION = 0.25  # posterior sd never above 2 prior sd along any direction
 STARTS = ((0.0, 0.0, 0.0), (1.0, -1.0, 1.0), (-1.0, 1.0, -1.0))
+# hard eval caps bound worst-case cpu (REQ-049); validation max 112 / 232, so caps never bind there
+LBFGS_MAXFUN = 300
+NM_MAXFEV = 800
 SIR_PROPOSAL_SCALE = 1.5  # laplace sd inflation for proposal tails
 SIR_DRAWS_PER_SAMPLE = 4
 SIR_MIN_ESS = 100.0
@@ -149,11 +152,13 @@ def estimate(
             return neg2_log_posterior(z * sd, typ, om2, doses, t, y, prop, add)
 
         bounds = [(-ETA_BOUND_SD, ETA_BOUND_SD)] * 3
-        fits = [minimize(obj, np.array(z0), method="L-BFGS-B", bounds=bounds) for z0 in STARTS]
+        fits = [minimize(obj, np.array(z0), method="L-BFGS-B", bounds=bounds,
+                         options={"maxfun": LBFGS_MAXFUN}) for z0 in STARTS]
         best = min(fits, key=lambda r: r.fun)
         # polish: sharp objectives (tiny residual error) can stall L-BFGS-B short of the mode
         polished = minimize(obj, best.x, method="Nelder-Mead", bounds=bounds,
-                            options={"xatol": 1e-10, "fatol": 1e-12, "maxiter": 4000})
+                            options={"xatol": 1e-10, "fatol": 1e-12, "maxiter": 4000,
+                                     "maxfev": NM_MAXFEV})
         z_map = polished.x if polished.fun <= best.fun else best.x
         eta_map, ofv = z_map * sd, float(min(polished.fun, best.fun))
         cov_z, floored = _laplace_cov(_hessian(obj, z_map, HESS_STEP))
