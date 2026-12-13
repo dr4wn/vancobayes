@@ -1,15 +1,30 @@
 import type { EstimateResponse, ModelInfo, SamplePatient } from '@/api/client';
-import estimate from '@/__fixtures__/estimate_stable.json';
+import aki from '@/__fixtures__/estimate_aki.json';
+import hemodialysis from '@/__fixtures__/estimate_hemodialysis.json';
+import stable from '@/__fixtures__/estimate_stable.json';
 import model from '@/__fixtures__/model.json';
 import samples from '@/__fixtures__/samples.json';
 import { vi } from 'vitest';
 
-// fake fixtures, schema-conformant
+// real api output, regenerate with: python scripts/gen_fixtures.py
+const estimates = {
+  stable: stable as unknown as EstimateResponse,
+  aki: aki as unknown as EstimateResponse,
+  hemodialysis: hemodialysis as unknown as EstimateResponse,
+};
+
 export const fx = {
-  estimate: estimate as unknown as EstimateResponse,
+  estimate: estimates.stable,
+  estimates,
   model: model as unknown as ModelInfo,
   samples: samples as unknown as SamplePatient[],
 };
+
+// deep copy of real fixture with fields overridden, for states the engine does not produce for samples
+export const withOverrides = (base: EstimateResponse, patch: Partial<EstimateResponse>): EstimateResponse => ({
+  ...structuredClone(base),
+  ...patch,
+});
 
 type Handler = (body: unknown) => { status?: number; json: unknown };
 

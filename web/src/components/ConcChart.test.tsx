@@ -32,7 +32,8 @@ describe('ConcChart', () => {
     expect(container.querySelectorAll('.obs-point')).toHaveLength(fx.estimate.observations.length);
 
     expect(container.querySelector('.recharts-reference-area-rect[fill="var(--chart-target)"]')).not.toBeNull();
-    expect(screen.getByText('Css,avg equivalent of AUC 400–600')).toBeInTheDocument();
+    const t = fx.estimate.target;
+    expect(screen.getByText(`Css,avg equivalent of AUC ${t.auc_low}–${t.auc_high}`)).toBeInTheDocument();
     expect(screen.getByText('extrapolation')).toBeInTheDocument();
     // visually hidden data table for screen readers
     expect(screen.getAllByRole('row')).toHaveLength(fx.estimate.observations.length + 1);

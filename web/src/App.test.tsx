@@ -3,13 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { THEME_KEY } from './hooks/useTheme';
-import { fx, mockApi } from './test/fixtures';
+import { fx, mockApi, withOverrides } from './test/fixtures';
 
 afterEach(() => vi.unstubAllGlobals());
 
 async function loadSample(user: ReturnType<typeof userEvent.setup>, id: string) {
   await user.click(screen.getAllByRole('button', { name: /load sample patient/i })[0]!);
-  const item = await screen.findByRole('menuitem', { name: new RegExp(fx.samples.find((s) => s.id === id)!.label, 'i') });
+  const label = fx.samples.find((s) => s.id === id)!.label;
+  const item = await screen.findByRole('menuitem', { name: (name) => name.includes(label) });
   await user.click(item);
 }
 
@@ -142,15 +143,15 @@ describe('App', () => {
   });
 
   it('[REQ-034][REQ-005] renders API warnings with severity text and icon, critical first, and the dialysis status used', async () => {
+    // injected: stable fixture has no warnings
     mockApi(() => ({
-      json: {
-        ...fx.estimate,
+      json: withOverrides(fx.estimate, {
         warnings: [
           { code: 'prior_only', severity: 'info', message: 'No levels supplied.', field: null },
           { code: 'level_during_infusion', severity: 'critical', message: 'Level 1 drawn during infusion.', field: 'levels.0.time' },
           { code: 'stale_scr', severity: 'warning', message: 'SCr is stale.', field: 'patient.scr_measured_at' },
         ],
-      },
+      }),
     }));
     const user = userEvent.setup();
     render(<App />);
@@ -186,15 +187,14 @@ describe('App', () => {
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText(fx.model.citation)).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: /doi:/ })).toHaveAttribute('href', `https://doi.org/${fx.model.doi}`);
-    expect(within(dialog).getByTestId('verification-caveat')).toHaveTextContent('Primary full text was not read');
+    expect(within(dialog).getByTestId('verification-caveat')).toHaveTextContent(fx.model.verification_caveat!);
     const callout = within(dialog).getByTestId('unverified-callout');
     fx.model.unverified.forEach((k) => expect(callout).toHaveTextContent(k));
-    const row = within(dialog)
-      .getAllByText('dial_cl')
-      .map((e) => e.closest('tr'))
-      .find(Boolean)!;
-    expect(within(row).getByText('UNVERIFIED')).toBeInTheDocument();
-    const verifiedRow = within(dialog).getByText('theta_CL').closest('tr')!;
+    const rowOf = (key: string) => within(dialog).getAllByText(key, { selector: 'code' }).map((e) => e.closest('tr')).find(Boolean)!;
+    const unverified = fx.model.parameters.find((p) => !p.verified)!;
+    const verified = fx.model.parameters.find((p) => p.verified)!;
+    expect(within(rowOf(unverified.key)).getByText('UNVERIFIED')).toBeInTheDocument();
+    const verifiedRow = rowOf(verified.key);
     expect(within(verifiedRow).queryByText('UNVERIFIED')).not.toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
