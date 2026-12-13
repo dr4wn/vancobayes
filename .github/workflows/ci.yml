@@ -17,6 +17,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -c requirements.lock -e '.[dev]'
+      - run: python scripts/gen_fixtures.py --check
       - run: ruff check .
       - run: mypy
       - run: mkdir -p reports && python -m pytest --junitxml=reports/pytest-junit.xml -q
@@ -103,6 +104,21 @@ jobs:
             api.log
             web.log
           if-no-files-found: ignore
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      # --wait blocks until healthchecks pass
+      - run: docker compose up -d --wait
+      - run: bash scripts/smoke.sh http://localhost:8080
+      - name: compose logs
+        if: failure()
+        run: docker compose logs
+      - name: compose down
+        if: always()
+        run: docker compose down -v
 
   sbom:
     runs-on: ubuntu-latest

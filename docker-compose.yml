@@ -13,6 +13,12 @@ services:
       context: web
     ports:
       - "8080:80"
+    healthcheck:
+      # busybox wget; 127.0.0.1 since nginx listens ipv4 only
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     depends_on:
       api:
         condition: service_healthy
