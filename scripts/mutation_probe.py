@@ -25,6 +25,7 @@ TIMEOUT_S = 600
 
 SVC, CRCL, SCH, REG = "vancobayes/service.py", "vancobayes/crcl.py", "api/schemas.py", "vancobayes/regimen.py"
 MODEL = "vancobayes/model_goti2018.json"
+APP = "api/app.py"
 
 # (file, pattern, replacement, label); pattern must match exactly once
 MUTATIONS: list[tuple[str, str, str, str]] = [
@@ -113,6 +114,17 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     (REG, "crcl_model < Q48_MAX_CRCL", "crcl_model <= Q48_MAX_CRCL", "q48_crcl<="),
     (REG, "MAX_RESULTS = 12", "MAX_RESULTS = 13", "max_results=13"),
     (REG, 'min(rounded, float(g["max_mg"]))', "rounded", "loading_cap_removed"),
+    # independent verifier survivors: severity, reference, index, interval, sort, body limit
+    (SVC, '"target_unreachable", "warning"', '"target_unreachable", "info"', "unreachable_severity=info"),
+    (SVC, "np.median(doses[skip:, 1])", "np.median(doses[:, 1])", "dose_ratio_ref_with_loading"),
+    (SVC, 'f"doses.{idx[i]}.start_time"', 'f"doses.{i}.start_time"', "dose_gap_field_sorted_idx"),
+    (SVC, "(doses[:, 0] < t) & (t < doses", "(doses[:, 0] <= t) & (t < doses", "during_infusion_start<="),
+    (SVC, "(t < doses[:, 0] + doses[:, 2])", "(t <= doses[:, 0] + doses[:, 2])", "during_infusion_end<="),
+    (SVC, "for msg in post.issues:", "for msg in ():", "numerical_issues_dropped"),
+    (REG, "(-round(pta, 2), bool(flags),", "(-pta, bool(flags),", "sort_pta_unrounded"),
+    (REG, "(-round(pta, 2), bool(flags),", "(-round(pta, 2), False,", "sort_flags_dropped"),
+    (APP, "MAX_BODY_BYTES = 1_048_576", "MAX_BODY_BYTES = 1_048_577", "body_limit+1"),
+    (APP, "MAX_BODY_BYTES = 1_048_576", "MAX_BODY_BYTES = 1_048_575", "body_limit-1"),
 ]
 
 

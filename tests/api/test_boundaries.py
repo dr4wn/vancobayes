@@ -1,5 +1,6 @@
 """exact-threshold tests: each safety constant pinned from both sides (killed by scripts/mutation_probe.py)"""
 
+import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 from api.app import app
 from vancobayes import service
 from vancobayes.model import load_model
+from vancobayes.regimen import optimize
 
 client = TestClient(app, raise_server_exceptions=False)
 T0 = datetime(2024, 1, 1, 8, 0, tzinfo=UTC)
@@ -153,7 +155,7 @@ def test_overlap_boundary(start: float, flag: bool) -> None:
 @pytest.mark.parametrize(("pta", "flag"), [(0.25, False), (nudge(0.25, False), True)])
 def test_target_unreachable_boundary(monkeypatch: pytest.MonkeyPatch, pta: float, flag: bool) -> None:
     monkeypatch.setattr(service, "optimize", lambda *a, **k: [{"pta": pta / 2}, {"pta": pta}])
-    assert warned(req(), "target_unreachable") is flag
+    assert warned(req(), "target_unreachable", severity="warning") is flag
 
 
 # studied population: weight 33-255 kg, model crcl 4-150 mL/min, inclusive
@@ -261,3 +263,71 @@ def test_target_order_boundary(low: float, high: float, ok: bool) -> None:
     assert (r.status_code == 200) is ok
     if not ok:
         assert [e["type"] for e in r.json()["detail"]] == ["target_range_order"]
+
+
+# gaps found by independent mutation run, mirrored in scripts/mutation_probe.py
+
+
+# reference median skips loading slot: 3000 load would lift median of all to 650 and hide 1050 vs 250
+@pytest.mark.req("REQ-043")
+def test_dose_ratio_reference_excludes_loading_dose() -> None:
+    b = req(doses=((0, 3000), (12, 250), (24, 250), (36, 1050)), scr_at=36)
+    assert warned(b, "input_check", field="doses.3.dose_mg")
+
+
+# gap warning field uses request index, not sorted position
+@pytest.mark.req("REQ-046")
+def test_dose_gap_field_uses_request_index() -> None:
+    w = [x for x in estimate(req(doses=((2, 1000), (0, 1000)), levels=((8, 20.0),)))["warnings"]
+         if x["code"] == "input_check"]
+    assert [(x["field"], x["severity"]) for x in w] == [("doses.0.start_time", "warning")]
+
+
+# open interval: trough at next dose start and peak at infusion end are not during infusion
+@pytest.mark.req("REQ-007")
+@pytest.mark.parametrize(("t", "flag"), [(12, False), (12 + EPS_H, True), (13 - EPS_H, True), (13, False)])
+def test_level_during_infusion_open_interval(t: float, flag: bool) -> None:
+    b = req(doses=((0, 1000), (12, 1000)), levels=((t, 15.0),), scr_at=12)
+    assert warned(b, "level_during_infusion", field="levels.0.time") is flag
+
+
+# non-degenerate numerical issues surface as plain warnings, recommendations kept
+@pytest.mark.req("REQ-044")
+def test_numerical_issue_warning_per_issue() -> None:
+    post = SimpleNamespace(method="prior", issues=("hessian regularized", "ess low"), degenerate=False)
+    w = service._safety_warnings(load_model(), {"weight_kg": 80, "height_cm": 178},
+                                 np.array([[0.0, 1000.0, 1.0]]), np.array([0]), post)
+    got = [(x["code"], x["severity"]) for x in w]
+    assert got == [("numerical_issue", "warning")] * 2
+    assert "hessian regularized" in w[0]["message"] and "ess low" in w[1]["message"]
+
+
+def _samples(cl: np.ndarray) -> SimpleNamespace:
+    n = len(cl)
+    return SimpleNamespace(samples=np.column_stack([cl, np.full(n, 60.0), np.full(n, 6.0), np.full(n, 60.0)]))
+
+
+# sort: pta rounded to 0.01 desc, unflagged first, |median auc/mic - mid| asc, longer tau
+@pytest.mark.req("REQ-023")
+@pytest.mark.parametrize("cl", [
+    np.r_[np.full(997, 7.0), np.full(3, 6.0)],  # pta 1.0 vs 0.997 tie after rounding
+    np.full(1000, 9.0),  # 4500 mg/day flagged but exactly on target midpoint
+], ids=["pta_rounding", "flags"])
+def test_recommendation_sort_order(cl: np.ndarray) -> None:
+    recs = optimize(_samples(cl), 100.0, False)
+    keys = [(-round(r["pta"], 2), bool(r["flags"]), abs(r["auc24"]["median"] - 500.0), -r["interval_h"])
+            for r in recs]
+    assert keys == sorted(keys)
+    # non-vacuous: a tie the mutated key would break differently
+    top = [r for r in recs if round(r["pta"], 2) == 1.0]
+    assert len({r["pta"] for r in top}) > 1 or len({bool(r["flags"]) for r in top}) > 1
+
+
+# 1 MB pinned as literal (test_limits derives sizes from MAX_BODY_BYTES, so a shifted constant passes)
+@pytest.mark.req("REQ-048")
+@pytest.mark.parametrize(("size", "status"), [(1_048_576, 200), (1_048_577, 413)])
+def test_body_limit_is_one_mib(size: int, status: int) -> None:
+    raw = json.dumps(req()).encode()
+    r = client.post("/api/estimate", content=raw + b" " * (size - len(raw)),
+                    headers={"Content-Type": "application/json"})
+    assert r.status_code == status, r.text
