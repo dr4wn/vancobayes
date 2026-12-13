@@ -178,29 +178,32 @@ export function ConcChart({ res }: Props) {
       </div>
       <figcaption className="sr-only">{summary}</figcaption>
       {observations.length > 0 && (
-        <table className="sr-only">
-          <caption>Observed levels versus predictions</caption>
-          <thead>
-            <tr>
-              <th scope="col">Hours from first dose</th>
-              <th scope="col">Clock time</th>
-              <th scope="col">Observed (mg/L)</th>
-              <th scope="col">Posterior predicted (mg/L)</th>
-              <th scope="col">Prior predicted (mg/L)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {observations.map((o) => (
-              <tr key={o.time_h}>
-                <td>{fmt(o.time_h, 2)}</td>
-                <td>{clockAt(curve.t0, o.time_h)}</td>
-                <td>{fmt(o.concentration_mg_l)}</td>
-                <td>{fmt(o.predicted_map_mg_l)}</td>
-                <td>{fmt(o.predicted_prior_mg_l)}</td>
+        // wrapper clips: tables ignore sr-only width and widen page
+        <div className="sr-only">
+          <table>
+            <caption>Observed levels versus predictions</caption>
+            <thead>
+              <tr>
+                <th scope="col">Hours from first dose</th>
+                <th scope="col">Clock time</th>
+                <th scope="col">Observed (mg/L)</th>
+                <th scope="col">Posterior predicted (mg/L)</th>
+                <th scope="col">Prior predicted (mg/L)</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {observations.map((o) => (
+                <tr key={o.time_h}>
+                  <td>{fmt(o.time_h, 2)}</td>
+                  <td>{clockAt(curve.t0, o.time_h)}</td>
+                  <td>{fmt(o.concentration_mg_l)}</td>
+                  <td>{fmt(o.predicted_map_mg_l)}</td>
+                  <td>{fmt(o.predicted_prior_mg_l)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </figure>
   );

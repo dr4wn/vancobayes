@@ -36,9 +36,9 @@ function RowErrors({ cols, items, extra }: { cols: number; items: [{ id: string;
   const shown = items.filter(([f]) => f.error);
   if (!shown.length && !extra) return null;
   return (
-    <tr>
-      <td />
-      <td colSpan={cols} className="pb-1.5 text-xs text-danger">
+    <tr className="max-sm:block max-sm:pl-7">
+      <td className="max-sm:hidden" />
+      <td colSpan={cols} className="pb-1.5 text-xs text-danger max-sm:block">
         {shown.map(([f, label]) => (
           <p key={f.id} id={`${f.id}-err`}>
             <span className="font-medium">{label}:</span> {f.error}
@@ -51,6 +51,13 @@ function RowErrors({ cols, items, extra }: { cols: number; items: [{ id: string;
 }
 
 const th = 'pb-1.5 text-left text-xs font-medium text-muted-foreground';
+// phone: rows become 2-line grids so datetime inputs get full width
+const mTable = 'max-sm:block max-sm:[&>*]:block';
+const mRow = 'max-sm:mb-2 max-sm:grid max-sm:grid-cols-[1.25rem_1fr_1fr_2rem] max-sm:gap-x-1.5 max-sm:gap-y-1';
+const mWide = 'max-sm:col-span-2';
+const mEnd = 'max-sm:col-start-4 max-sm:row-start-1';
+const m2a = 'max-sm:col-start-2 max-sm:row-start-2 max-sm:pl-0';
+const m2b = 'max-sm:col-start-3 max-sm:row-start-2 max-sm:pl-0';
 
 export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: Props) {
   const p = form.patient;
@@ -166,16 +173,16 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
         aside={<span className="text-xs tabular-nums text-muted-foreground">{plural(form.doses.length, 'dose')}</span>}
       >
         <FieldError id={fieldId('doses')} msg={err('doses')} />
-        <table className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-[13px]">
+        <table className={cn('w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-[13px]', mTable)}>
           <thead>
-            <tr>
+            <tr className={mRow}>
               <th className={cn(th, 'w-5')}>
                 <span className="sr-only">Row</span>#
               </th>
-              <th className={th}>Start (local)</th>
-              <th className={cn(th, 'w-[76px] pl-1.5')}>Dose (mg)</th>
-              <th className={cn(th, 'w-[60px] pl-1.5')}>Inf. (h)</th>
-              <th className={cn(th, 'w-8')}>
+              <th className={cn(th, mWide)}>Start (local)</th>
+              <th className={cn(th, 'w-[76px] pl-1.5', m2a, 'max-sm:pb-0')}>Dose (mg)</th>
+              <th className={cn(th, 'w-[60px] pl-1.5', m2b, 'max-sm:pb-0')}>Inf. (h)</th>
+              <th className={cn(th, 'w-8', mEnd)}>
                 <span className="sr-only">Remove</span>
               </th>
             </tr>
@@ -186,9 +193,9 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
               const rowErr = err(`doses.${i}`);
               return (
                 <Fragment key={d.id}>
-                  <tr className="align-top">
+                  <tr className={cn('align-top', mRow)}>
                     <td className="pt-2 text-xs tabular-nums text-muted-foreground">{i + 1}</td>
-                    <td>
+                    <td className={mWide}>
                       <Input
                         {...k('start_time')}
                         aria-label={`Dose ${i + 1} start time`}
@@ -198,7 +205,7 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
                         onChange={(e) => setDose(d.id, 'start_time', e.target.value)}
                       />
                     </td>
-                    <td className="pl-1.5">
+                    <td className={cn('pl-1.5', m2a)}>
                       <Input
                         {...k('dose_mg')}
                         aria-label={`Dose ${i + 1} amount in mg`}
@@ -209,7 +216,7 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
                         onChange={(e) => setDose(d.id, 'dose_mg', e.target.value)}
                       />
                     </td>
-                    <td className="pl-1.5">
+                    <td className={cn('pl-1.5', m2b)}>
                       <Input
                         {...k('infusion_duration_h')}
                         aria-label={`Dose ${i + 1} infusion duration in hours`}
@@ -221,7 +228,7 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
                         onChange={(e) => setDose(d.id, 'infusion_duration_h', e.target.value)}
                       />
                     </td>
-                    <td className="text-right">
+                    <td className={cn('text-right', mEnd)}>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -268,15 +275,15 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
             No levels entered. The estimate will use the population prior only.
           </p>
         ) : (
-          <table className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-[13px]">
+          <table className={cn('w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-[13px]', mTable)}>
             <thead>
-              <tr>
+              <tr className={mRow}>
                 <th className={cn(th, 'w-5')}>
                   <span className="sr-only">Row</span>#
                 </th>
-                <th className={th}>Drawn at (local)</th>
-                <th className={cn(th, 'w-[120px] pl-2')}>Conc. (mg/L)</th>
-                <th className={cn(th, 'w-8')}>
+                <th className={cn(th, mWide)}>Drawn at (local)</th>
+                <th className={cn(th, 'w-[120px] pl-2', m2a, 'max-sm:pb-0')}>Conc. (mg/L)</th>
+                <th className={cn(th, 'w-8', mEnd)}>
                   <span className="sr-only">Remove</span>
                 </th>
               </tr>
@@ -286,9 +293,9 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
                 const k = (f: string) => ({ id: fieldId(`levels.${i}.${f}`), error: err(`levels.${i}.${f}`) });
                 return (
                   <Fragment key={l.id}>
-                    <tr className="align-top">
+                    <tr className={cn('align-top', mRow)}>
                       <td className="pt-2 text-xs tabular-nums text-muted-foreground">{i + 1}</td>
-                      <td>
+                      <td className={mWide}>
                         <Input
                           {...k('time')}
                           aria-label={`Level ${i + 1} draw time`}
@@ -298,7 +305,7 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
                           onChange={(e) => setLevel(l.id, 'time', e.target.value)}
                         />
                       </td>
-                      <td className="pl-2">
+                      <td className={cn('pl-2', m2a)}>
                         <Input
                           {...k('concentration_mg_l')}
                           aria-label={`Level ${i + 1} concentration in mg/L`}
@@ -310,7 +317,7 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
                           onChange={(e) => setLevel(l.id, 'concentration_mg_l', e.target.value)}
                         />
                       </td>
-                      <td className="text-right">
+                      <td className={cn('text-right', mEnd)}>
                         <Button
                           variant="ghost"
                           size="icon"

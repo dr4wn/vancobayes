@@ -88,7 +88,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-surface">
       <Header theme={theme} onToggleTheme={toggle} samples={samples} onSample={loadSample} />
-      <main className="mx-auto grid max-w-[1440px] gap-6 px-6 py-6 min-[900px]:grid-cols-[420px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)]">
+      <main className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:px-6 min-[900px]:grid-cols-[420px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)]">
         <InputsPanel
           form={form}
           setForm={setForm}
