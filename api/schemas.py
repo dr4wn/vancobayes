@@ -1,5 +1,7 @@
 """Request models mirroring api/openapi.yaml. Educational demo. Not for clinical use."""
 
+import re
+import unicodedata
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
@@ -129,3 +131,79 @@ def cross_field_errors(req: EstimateRequest) -> list[dict[str, Any]]:
             f"target_auc_low ({o.target_auc_low:g}) must be less than target_auc_high "
             f"({o.target_auc_high:g}) mg*h/L", "target_range_order")
     return errs
+
+
+# accounts and contact (docs/dhf/auth_design.md)
+
+# whatwg <input type=email> grammar plus required dot in domain; ascii only
+_EMAIL_RE = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+                       r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+")
+
+
+def _email(v: str) -> str:
+    v = v.strip().lower()
+    if len(v) > 254 or not _EMAIL_RE.fullmatch(v):
+        raise PydanticCustomError("email", "Enter a valid email address (at most 254 characters)")
+    return v
+
+
+def _text(multiline: bool, min_len: int = 0) -> AfterValidator:
+    allowed = "\n\r\t" if multiline else ""
+
+    def check(v: str) -> str:
+        # control and format chars (incl. bidi overrides) have no place in names or messages
+        if any(unicodedata.category(c)[0] == "C" and c not in allowed for c in v):
+            raise PydanticCustomError("control_characters", "Must not contain control characters")
+        v = v.strip()
+        if len(v) < min_len:
+            raise PydanticCustomError("too_short", f"Must be at least {min_len} characters")
+        return v
+
+    return AfterValidator(check)
+
+
+Email = Annotated[str, Field(max_length=320), AfterValidator(_email)]
+# raw bound only (bounds nfkc work); 15-256 policy applies after normalization in api/auth.py
+Password = Annotated[str, Field(min_length=1, max_length=1024)]
+Token = Annotated[str, Field(min_length=1, max_length=128)]
+
+
+class SignupIn(_Strict):
+    email: Email
+    password: Password
+    display_name: Annotated[str, Field(max_length=80), _text(False)] = ""
+
+
+class EmailIn(_Strict):
+    email: Email
+
+
+class VerifyIn(_Strict):
+    token: Token
+    password: Password
+
+
+class LoginIn(_Strict):
+    email: Email
+    password: Password
+
+
+class ResetIn(_Strict):
+    token: Token
+    password: Password
+
+
+class ChangePasswordIn(_Strict):
+    current_password: Password
+    new_password: Password
+
+
+class PasswordIn(_Strict):
+    password: Password
+
+
+class ContactIn(_Strict):
+    name: Annotated[str, Field(max_length=120), _text(False, 1)]
+    email: Email
+    message: Annotated[str, Field(max_length=5000), _text(True, 10)]
+    website: Annotated[str, Field(max_length=200)] = ""

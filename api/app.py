@@ -9,11 +9,11 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from api import auth, contact
 from api.samples import SAMPLES
 from api.schemas import EstimateRequest, cross_field_errors
 from vancobayes.service import run_estimate
@@ -69,15 +69,33 @@ class BodyLimit:
         await self.app(scope, replay, send)
 
 
-app = FastAPI(title="VancoBayes API", version=VERSION, description=DISCLAIMER)
-# added first so cors stays outermost and wraps 413s too
+class NoStore:
+    """Cache-Control: no-store on account and contact responses, errors and 413s included (REQ-063)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or not scope["path"].startswith(("/api/auth/", "/api/contact")):
+            await self.app(scope, receive, send)
+            return
+
+        async def send_no_store(msg: Message) -> None:
+            if msg["type"] == "http.response.start":
+                msg["headers"] = [(k, v) for k, v in msg.get("headers", []) if k.lower() != b"cache-control"]
+                msg["headers"].append((b"cache-control", b"no-store"))
+            await send(msg)
+
+        await self.app(scope, receive, send_no_store)
+
+
+# no cors middleware: browsers reach the api same-origin only (nginx, vite dev/preview proxy)
+# redirect_slashes off: /api/auth/login/ is a 404, not a 307 around the handler and nginx's strict zone
+app = FastAPI(title="VancoBayes API", version=VERSION, description=DISCLAIMER, redirect_slashes=False)
 app.add_middleware(BodyLimit)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:4173"],
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
-)
+app.add_middleware(NoStore)  # outermost: also marks 413s from BodyLimit
+app.include_router(auth.router)
+app.include_router(contact.router)
 
 
 @cache
