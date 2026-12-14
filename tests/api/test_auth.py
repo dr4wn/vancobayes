@@ -527,18 +527,35 @@ def test_mail_quota_per_email_across_ips(outbox: Path) -> None:
 ])
 def test_mail_quota_keyed_on_canonical_inbox(outbox: Path, variants: list[str]) -> None:
     # RT1-3: +tags and gmail dots share one quota; accounts stay distinct per exact address
-    for i, e in enumerate(variants):
+    one = from_ip("192.0.2.200")
+    for e in variants:
+        assert one.post("/api/auth/signup", json={"email": e, "password": PW}).status_code == 202
+    assert len(mails(outbox)) == auth.LIMITS["mail_pair"][0]
+    for i, e in enumerate(variants * 2):
         assert from_ip(f"192.0.2.{i}").post("/api/auth/signup", json={"email": e, "password": PW}).status_code == 202
     assert len(mails(outbox)) == auth.LIMITS["mail_inbox"][0]
     assert rows("SELECT count(*) FROM users")[0][0] == len({v.lower() for v in variants})
 
 
 @pytest.mark.req("REQ-058")
+def test_alias_flood_cannot_starve_owner_of_mail(outbox: Path) -> None:
+    # RT4-1: one attacker ip burning the inbox quota via aliases must not silence the owner's own mail
+    attacker, owner = from_ip("198.51.100.7"), from_ip("192.0.2.50")
+    for i in range(8):
+        attacker.post("/api/auth/signup", json={"email": f"victim+atk{i}@example.com", "password": PW})
+    sent = len(mails(outbox))
+    assert owner.post("/api/auth/signup", json={"email": "victim@example.com", "password": PW}).status_code == 202
+    assert owner.post("/api/auth/forgot-password", json={"email": "victim@example.com"}).status_code == 202
+    assert [m["to"] for m in mails(outbox)[sent:]] == ["victim@example.com"] * 2
+
+
+@pytest.mark.req("REQ-058")
 def test_mail_quota_keeps_dots_for_other_providers(outbox: Path) -> None:
-    for i in range(4):
+    limit = auth.LIMITS["mail_inbox"][0]
+    for i in range(limit):
         from_ip(f"192.0.2.{i}").post("/api/auth/signup", json={"email": "a.b@example.com", "password": PW})
-    from_ip("192.0.2.9").post("/api/auth/signup", json={"email": "ab@example.com", "password": PW})
-    assert len(mails(outbox)) == 5
+    from_ip("192.0.2.99").post("/api/auth/signup", json={"email": "ab@example.com", "password": PW})
+    assert len(mails(outbox)) == limit + 1
 
 
 @pytest.mark.req("REQ-058")
@@ -877,3 +894,27 @@ def test_audit_and_contact_retention(client: TestClient, outbox: Path, clock: Cl
     db.purge(db.connect())
     assert rows("SELECT count(*), min(at) >= ? FROM audit", t - 86400) == [(db.MAX_ROWS, 1)]
     assert rows("SELECT count(*) FROM contact_messages") == [(2,)]
+
+
+@pytest.mark.req("REQ-064")
+def test_audit_cap_keeps_trusted_events(client: TestClient, outbox: Path, clock: Clock) -> None:
+    # RT4-2: a flood of failures past the row cap must not purge earlier sign-ins, resets or deletions
+    conn = db.connect()
+    conn.executemany("INSERT INTO audit (at, event) VALUES (?, ?)",
+                     [(clock.t, "login"), (clock.t, "password_reset")]
+                     + [(clock.t, "login_failure")] * (db.MAX_ROWS + 100))
+    conn.close()
+    db.purge(db.connect())
+    assert rows("SELECT event FROM audit WHERE event != 'login_failure' ORDER BY id") == [("login",),
+                                                                                          ("password_reset",)]
+    assert rows("SELECT count(*) FROM audit WHERE event = 'login_failure'") == [(db.MAX_ROWS,)]
+
+
+@pytest.mark.req("REQ-056")
+def test_verify_with_bad_token_spends_same_hash_work(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    # RT4-4: bogus or expired links run argon2 too, so timing does not reveal live tokens
+    calls: list[str] = []
+    real = auth._verify
+    monkeypatch.setattr(auth, "_verify", lambda h, pw: calls.append(pw) or real(h, pw))
+    r = client.post("/api/auth/verify-email", json={"token": "bogus" * 8, "password": PW})
+    assert r.status_code == 400 and calls == [PW]

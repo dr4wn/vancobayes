@@ -119,6 +119,10 @@ def get_db() -> Iterator[sqlite3.Connection]:
 _last_purge = 0.0
 # retention (auth_design.md): days kept, then hard row cap, oldest deleted first
 AUDIT_DAYS, CONTACT_DAYS, MAX_ROWS = 90, 180, 5000
+# events that need a valid password, session or emailed token; kept apart so a flood of failures cannot push them out
+TRUSTED_EVENTS = ("login", "logout", "verify_email", "password_reset", "password_change", "logout_others",
+                  "account_deleted")
+MAX_TRUSTED_ROWS = 50000
 SESSION_IDLE_S, SESSION_ABSOLUTE_S = 60 * 60, 12 * 60 * 60
 
 
@@ -133,7 +137,11 @@ def purge(conn: sqlite3.Connection) -> None:
                  (t - SESSION_IDLE_S, t - SESSION_ABSOLUTE_S))
     conn.execute("DELETE FROM tokens WHERE expires_at < ?", (t,))
     conn.execute("DELETE FROM throttle WHERE at < ?", (t - 86400,))
-    for table, days in (("audit", AUDIT_DAYS), ("contact_messages", CONTACT_DAYS)):
-        conn.execute(f"DELETE FROM {table} WHERE at < ?", (t - days * 86400,))
-        conn.execute(f"DELETE FROM {table} WHERE id <= (SELECT id FROM {table} ORDER BY id DESC LIMIT 1 OFFSET ?)",
-                     (MAX_ROWS,))
+    conn.execute("DELETE FROM audit WHERE at < ?", (t - AUDIT_DAYS * 86400,))
+    conn.execute("DELETE FROM contact_messages WHERE at < ?", (t - CONTACT_DAYS * 86400,))
+    trusted = f"event IN ({','.join('?' * len(TRUSTED_EVENTS))})"
+    for table, where, args, cap in (("audit", f"NOT {trusted}", TRUSTED_EVENTS, MAX_ROWS),
+                                    ("audit", trusted, TRUSTED_EVENTS, MAX_TRUSTED_ROWS),
+                                    ("contact_messages", "1", (), MAX_ROWS)):
+        conn.execute(f"DELETE FROM {table} WHERE id IN (SELECT id FROM {table} WHERE {where} "
+                     f"ORDER BY id DESC LIMIT -1 OFFSET ?)", (*args, cap))

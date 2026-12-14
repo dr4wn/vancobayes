@@ -16,7 +16,8 @@ services:
       VANCOBAYES_MAIL_OUTBOX: /data/outbox
     volumes:
       - vbdata:/data
-    # internal only: no route to the internet, reachable only from web (nginx limits cannot be bypassed)
+    # internal only: no route to the internet; other containers reach it only via web. the docker host can
+    # still reach the bridge, which skips nginx limits but not the api's own throttles
     networks: [backend]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]

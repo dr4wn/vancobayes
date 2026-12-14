@@ -37,7 +37,10 @@ LIMITS = {
     "signup_ip": (30, 60 * 60, 60 * 60),
     "resend_ip": (10, 60 * 60, 60 * 60),
     "forgot_ip": (10, 60 * 60, 60 * 60),
-    "mail_inbox": (5, 60 * 60, 60 * 60),  # canonical inbox; silent: over quota means no mail, same 202
+    # mail per canonical inbox, silent (no mail, same 202): one ip fills only its own pair bucket, so starving
+    # someone of their verify/reset mail takes 4+ ips; bombing an inbox tops out at 10/h
+    "mail_pair": (3, 60 * 60, 60 * 60),
+    "mail_inbox": (10, 60 * 60, 60 * 60),
     "verify_token": (5, VERIFY_TTL_S, VERIFY_TTL_S),  # wrong passwords per verification link, then it is burnt
 }
 MSG = {
@@ -191,8 +194,10 @@ def _login_buckets(email: str, ip: str) -> list[tuple[str, int, int, int]]:
             (f"login:ip:{ip}", *LIMITS["login_ip"])]
 
 
-def _mail_bucket(email: str) -> tuple[str, int, int, int]:
-    return (f"mail:{guard.email_key(guard.canonical_inbox(email))}", *LIMITS["mail_inbox"])
+def _may_mail(conn: sqlite3.Connection, request: Request, email: str) -> bool:
+    e = guard.email_key(guard.canonical_inbox(email))
+    return guard.allow(conn, [(f"mail:pair:{e}:{guard.client_ip(request)}", *LIMITS["mail_pair"]),
+                              (f"mail:{e}", *LIMITS["mail_inbox"])])
 
 
 def _checked_verify(conn: sqlite3.Connection, hits: list[int], h: str, pw: str) -> bool:
@@ -257,7 +262,7 @@ def signup(body: SignupIn, request: Request, bg: BackgroundTasks,
     guard.take(conn, [(f"signup:ip:{guard.client_ip(request)}", *LIMITS["signup_ip"])])
     pw = checked_password(body.password, body.email, "password")
     pw_hash = _hash(pw)  # every branch hashes, so timing matches
-    may_mail = guard.allow(conn, *_mail_bucket(body.email))
+    may_mail = _may_mail(conn, request, body.email)
     db.purge(conn)
     with db.tx(conn):
         u = conn.execute("SELECT id, email_verified FROM users WHERE email = ?", (body.email,)).fetchone()
@@ -289,7 +294,7 @@ def signup(body: SignupIn, request: Request, bg: BackgroundTasks,
 def resend_verification(body: EmailIn, request: Request, bg: BackgroundTasks,
                         conn: Conn) -> dict[str, str]:
     guard.take(conn, [(f"resend:ip:{guard.client_ip(request)}", *LIMITS["resend_ip"])])
-    may_mail = guard.allow(conn, *_mail_bucket(body.email))
+    may_mail = _may_mail(conn, request, body.email)
     u = conn.execute("SELECT id, email_verified, password_hash FROM users WHERE email = ?", (body.email,)).fetchone()
     if u is not None and not u["email_verified"] and may_mail:
         bg.add_task(mail.send, *_mail_verify(body.email, _new_token(conn, u["id"], "verify", VERIFY_TTL_S,
@@ -305,6 +310,7 @@ def verify_email(body: VerifyIn, request: Request, conn: Conn) -> dict[str, str]
     t = conn.execute("SELECT user_id, expires_at, password_hash FROM tokens WHERE token_hash = ? AND purpose = 'verify'",
                      (h,)).fetchone()
     if t is None or t["expires_at"] < db.now() or t["password_hash"] is None:
+        _verify(_dummy_hash(), body.password)  # same argon2 cost as a live link, so timing hides token validity
         raise HTTPException(400, MSG["bad_token"])
     try:
         hits = guard.take(conn, [(f"verify:token:{h}", *LIMITS["verify_token"])])
@@ -378,7 +384,7 @@ def me(u: CurrentUser, conn: Conn) -> dict[str, Any]:
 def forgot_password(body: EmailIn, request: Request, bg: BackgroundTasks,
                     conn: Conn) -> dict[str, str]:
     guard.take(conn, [(f"forgot:ip:{guard.client_ip(request)}", *LIMITS["forgot_ip"])])
-    may_mail = guard.allow(conn, *_mail_bucket(body.email))
+    may_mail = _may_mail(conn, request, body.email)
     u = conn.execute("SELECT id FROM users WHERE email = ?", (body.email,)).fetchone()
     if u is not None and may_mail:
         token = _new_token(conn, u["id"], "reset", RESET_TTL_S)

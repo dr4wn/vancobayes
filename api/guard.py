@@ -91,10 +91,10 @@ def give_back(conn: sqlite3.Connection, rowids: list[int]) -> None:
     conn.executemany("DELETE FROM throttle WHERE rowid = ?", [(r,) for r in rowids])
 
 
-def allow(conn: sqlite3.Connection, key: str, limit: int, window: int, max_lock: int) -> bool:
+def allow(conn: sqlite3.Connection, buckets: list[tuple[str, int, int, int]]) -> bool:
     """Silent variant: False instead of 429 (mail quotas, so callers keep generic responses)."""
     try:
-        take(conn, [(key, limit, window, max_lock)])
+        take(conn, buckets)
     except HTTPException:
         return False
     return True
