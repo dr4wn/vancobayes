@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { loadSample } from './helpers';
 
 test('[REQ-003][REQ-034] dose entered in grams is rejected and shown next to the input', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app');
   await loadSample(page, 'stable');
   const dose = page.getByLabel('Dose 1 amount in mg');
   await dose.fill('1.5');

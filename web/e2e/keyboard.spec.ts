@@ -11,7 +11,7 @@ async function tabTo(page: Page, target: Locator, max = 40) {
 }
 
 test('[REQ-037] keyboard-only flow: load sample, estimate, open and close model drawer', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app');
   await tabTo(page, page.getByRole('button', { name: 'Load sample patient' }).first());
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menu')).toBeVisible();

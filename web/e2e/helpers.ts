@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
 export const SAMPLES = ['stable', 'aki', 'hemodialysis'] as const;
@@ -23,3 +24,22 @@ export async function expectResults(page: Page) {
   expect(await rows.count()).toBeGreaterThan(0);
   await expect(page.getByTestId('error-summary')).toHaveCount(0);
 }
+
+export async function expectNoPageOverflow(page: Page, when: string) {
+  const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+  expect(sw, `page scrollWidth vs clientWidth ${when}`).toBeLessThanOrEqual(cw);
+}
+
+export async function expectNoSeriousAxe(page: Page) {
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  const bad = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(bad.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`)).toEqual([]);
+}
+
+// header links sit behind the menu disclosure below 900 px
+export async function openNav(page: Page) {
+  const menu = page.getByRole('button', { name: 'Menu' });
+  if ((await menu.isVisible()) && (await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
+}
+
+export const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main' });

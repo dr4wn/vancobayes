@@ -2,6 +2,7 @@ import { OctagonAlert } from 'lucide-react';
 import { forwardRef } from 'react';
 import type { ValidationError } from '@/api/client';
 import { fieldId, locKey } from '@/lib/form';
+import { cn } from '@/lib/utils';
 
 const LABELS: Record<string, string> = {
   age_years: 'Age',
@@ -20,6 +21,13 @@ const LABELS: Record<string, string> = {
   target_auc_high: 'AUC high',
   mic_mg_l: 'MIC',
   crcl_weight_basis: 'CrCl weight basis',
+  email: 'Email',
+  display_name: 'Display name',
+  password: 'Password',
+  current_password: 'Current password',
+  new_password: 'New password',
+  confirm_password: 'Confirm password',
+  confirm_delete: 'Confirmation',
 };
 
 // "doses.2.dose_mg" -> "Dose 3 amount"
@@ -32,13 +40,13 @@ export function describeKey(key: string) {
   return LABELS[b ?? a] ?? key;
 }
 
-export const ErrorSummary = forwardRef<HTMLDivElement, { errors: ValidationError[] }>(({ errors }, ref) => (
+export const ErrorSummary = forwardRef<HTMLDivElement, { errors: ValidationError[]; className?: string }>(({ errors, className }, ref) => (
   <div
     ref={ref}
     tabIndex={-1}
     role="alert"
     aria-labelledby="error-summary-h"
-    className="m-4 mb-0 rounded-md border border-danger-border bg-danger-soft px-3.5 py-3 text-[13px] focus:outline-none"
+    className={cn('m-4 mb-0 rounded-md border border-danger-border bg-danger-soft px-3.5 py-3 text-[13px] focus:outline-none', className)}
     data-testid="error-summary"
   >
     <p id="error-summary-h" className="flex items-center gap-2 font-semibold text-danger">

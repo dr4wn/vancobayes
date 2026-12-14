@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('[REQ-033][REQ-027] model drawer shows citation, parameters and flags every unverified item', async ({ page, request }) => {
   const model = await (await request.get('/api/model')).json();
-  await page.goto('/');
+  await page.goto('/app');
   await page.getByRole('button', { name: 'Model info' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(model.citation)).toBeVisible();
