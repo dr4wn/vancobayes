@@ -38,7 +38,7 @@ for (const theme of ['light', 'dark'] as const) {
     for (const view of VIEWS) {
       test(`[REQ-001][REQ-037] ${view.name} (${theme}): screenshot and axe scan`, async ({ page }) => {
         await page.addInitScript((t) => localStorage.setItem('vb-theme', t), theme);
-        await page.goto('/');
+        await page.goto('/app');
         await view.setup(page);
         await expect(page.getByText('Educational demo. Not for clinical use.').first()).toBeVisible();
         // drop focus ring left by menus so screenshots stay clean

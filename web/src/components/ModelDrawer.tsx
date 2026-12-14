@@ -36,8 +36,8 @@ function KV({ obj }: { obj: Record<string, unknown> }) {
 const th = 'whitespace-nowrap py-2 pr-3 text-left text-xs font-medium text-muted-foreground';
 const td = 'py-2 pr-3 align-top';
 
-export function ModelDrawer() {
-  const [open, setOpen] = useState(false);
+export function ModelDrawer({ defaultOpen = false }: { defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const [model, setModel] = useState<ModelInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
 

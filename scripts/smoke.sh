@@ -64,4 +64,45 @@ done
 codes=$(seq 60 | xargs -P 20 -I{} curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/api/health" | sort | uniq -c | tr -s ' \n' ' ')
 [ "$codes" = " 60 200 " ] && pass "health not throttled" || fail "health not throttled" "codes:$codes"
 
+# security headers (REQ-063): nginx adds them to every response
+hdr() { curl -sS -o /dev/null -D - "$1" | tr -d '\r' | tr 'A-Z' 'a-z'; }
+h=$(hdr "$BASE/")
+missing=
+for want in "content-security-policy: default-src 'self'; script-src 'self';" "frame-ancestors 'none'" \
+  "x-content-type-options: nosniff" "x-frame-options: deny" "referrer-policy: strict-origin-when-cross-origin" \
+  "permissions-policy: camera=()"; do
+  grep -qF "$want" <<< "$h" || missing="$missing [$want]"
+done
+[ -z "$missing" ] && pass "security headers on /" || fail "security headers on /" "missing$missing"
+hdr "$BASE/reset-password?token=x" | grep -qF "referrer-policy: no-referrer" && pass "no-referrer on token page" \
+  || fail "no-referrer on token page"
+
+# accounts (REQ-055): generic signup, generic login failure, no-store; unique email per run (volume persists)
+email="smoke-$(date +%s%N)@example.com"
+# non-browser client: must send Origin itself (browsers add Origin / Sec-Fetch-Site)
+auth() { req -X POST -H 'Content-Type: application/json' -H 'X-Requested-With: fetch' -H "Origin: $BASE" -D "$tmp/hdr" \
+  -d "$2" "$BASE/api/auth/$1"; }
+code=$(auth signup "{\"email\":\"$email\",\"password\":\"smoke test phrase quartz 81\"}")
+cp "$tmp/body" "$tmp/signup1"
+code2=$(auth signup "{\"email\":\"$email\",\"password\":\"smoke test phrase quartz 81\"}")
+[ "$code" = 202 ] && [ "$code2" = 202 ] && cmp -s "$tmp/body" "$tmp/signup1" && jcheck "$tmp/body" "'message' in d" \
+  && pass "signup 202 generic" || fail "signup 202 generic" "status $code/$code2"
+code=$(auth login "{\"email\":\"$email\",\"password\":\"definitely the wrong one\"}")
+[ "$code" = 401 ] && jcheck "$tmp/body" "d['detail'] == 'Incorrect email or password.'" \
+  && grep -qi '^cache-control: no-store' "$tmp/hdr" && pass "login 401 generic, no-store" || fail "login 401 generic" "status $code"
+code=$(req -X POST -H 'Content-Type: application/json' -H "Origin: $BASE" -d '{}' "$BASE/api/auth/login")
+code2=$(req -X POST -H 'Content-Type: application/json' -H 'X-Requested-With: fetch' -d '{}' "$BASE/api/auth/login")
+[ "$code" = 403 ] && [ "$code2" = 403 ] && pass "auth post without X-Requested-With or Origin 403" \
+  || fail "auth post without X-Requested-With or Origin 403" "status $code/$code2"
+code=$(auth login/ '{}')
+[ "$code" = 404 ] && pass "trailing slash 404, no redirect" || fail "trailing slash 404, no redirect" "status $code"
+
+# nginx auth zone: 5 r/min burst 10 per ip
+seq 30 | xargs -P 10 -I{} curl -sS -o "$tmp/burst/a{}" -w '{} %{http_code}\n' -X POST -H 'Content-Type: application/json' \
+  -H 'X-Requested-With: fetch' -H "Origin: $BASE" -d '{"email":"burst@example.com","password":"x"}' "$BASE/api/auth/login" \
+  > "$tmp/acodes" || true
+i=$(awk '$2 == 429 {print $1; exit}' "$tmp/acodes")
+[ -n "$i" ] && jcheck "$tmp/burst/a$i" "d['disclaimer'] == '$DISCLAIMER'" && pass "auth 429 after burst" \
+  || fail "auth 429 after burst" "codes: $(cut -d" " -f2 "$tmp/acodes" | sort | uniq -c | tr -s ' \n' ' ')"
+
 [ "$fails" = 0 ] || { echo "$fails check(s) failed"; exit 1; }

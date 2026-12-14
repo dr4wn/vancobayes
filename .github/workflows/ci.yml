@@ -56,6 +56,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       BASE_URL: http://localhost:4173
+      # api writes each mail as json here; playwright reads verification/reset links from it
+      VANCOBAYES_MAIL_OUTBOX: ${{ github.workspace }}/mail-outbox
+      VANCOBAYES_PUBLIC_URL: http://localhost:4173
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -71,8 +74,13 @@ jobs:
       - run: npm ci
         working-directory: web
       - name: start api
+        env:
+          VANCOBAYES_DB: ${{ runner.temp }}/vancobayes.db
+          # test only: auth.spec.ts sends a random X-Real-IP per test through the vite proxy (loopback) so
+          # per-ip throttles do not leak across tests; deployments trust only nginx (default: nobody)
+          VANCOBAYES_TRUSTED_PROXIES: 127.0.0.1/32
         run: |
-          nohup uvicorn api.app:app --port 8000 > api.log 2>&1 &
+          nohup uvicorn api.app:app --port 8000 --no-proxy-headers > api.log 2>&1 &
           timeout 60 bash -c 'until curl -fsS http://localhost:8000/api/health; do sleep 1; done'
       - name: build and serve web (vite preview proxies /api)
         working-directory: web

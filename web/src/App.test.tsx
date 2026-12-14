@@ -2,10 +2,17 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import Site from './Site';
 import { THEME_KEY } from './hooks/useTheme';
 import { fx, mockApi, withOverrides } from './test/fixtures';
 
 afterEach(() => vi.unstubAllGlobals());
+
+// banner and theme toggle live in site layout since the calculator moved to /app
+function renderSite() {
+  window.history.replaceState(null, '', '/app');
+  return render(<Site />);
+}
 
 async function loadSample(user: ReturnType<typeof userEvent.setup>, id: string) {
   await user.click(screen.getAllByRole('button', { name: /load sample patient/i })[0]!);
@@ -18,7 +25,7 @@ describe('App', () => {
   it('[REQ-001] shows the disclaimer banner on the main view and in the model drawer', async () => {
     mockApi();
     const user = userEvent.setup();
-    render(<App />);
+    renderSite();
     expect(screen.getByText('Educational demo. Not for clinical use.')).toBeVisible();
     await user.click(screen.getByRole('button', { name: /model info/i }));
     const dialog = await screen.findByRole('dialog');
@@ -168,13 +175,13 @@ describe('App', () => {
   it('[REQ-035] theme toggle switches the dark class and persists to localStorage', async () => {
     mockApi();
     const user = userEvent.setup();
-    const { unmount } = render(<App />);
+    const { unmount } = renderSite();
     expect(document.documentElement).not.toHaveClass('dark');
     await user.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
     expect(document.documentElement).toHaveClass('dark');
     expect(localStorage.getItem(THEME_KEY)).toBe('dark');
     unmount();
-    render(<App />);
+    renderSite();
     expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeInTheDocument();
     expect(document.documentElement).toHaveClass('dark');
   });

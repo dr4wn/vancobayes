@@ -18,7 +18,8 @@ export default defineConfig({
     // stays on chromium, webkit not installed
     {
       name: 'mobile',
-      testMatch: /mobile\.spec\.ts/,
+      // site and auth pages: axe and overflow at phone width too
+      testMatch: /(mobile|site|auth)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     },
   ],

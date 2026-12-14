@@ -10,14 +10,16 @@ import {
 } from './api/client';
 import { EmptyState } from './components/EmptyState';
 import { ErrorSummary } from './components/ErrorSummary';
-import { Header } from './components/Header';
 import { InputsPanel } from './components/InputsPanel';
+import { ModelDrawer } from './components/ModelDrawer';
 import { Results } from './components/Results';
-import { useTheme } from './hooks/useTheme';
+import { SampleMenu } from './components/SampleMenu';
 import { fromRequest, initialForm, locKey, toRequest, type FormState } from './lib/form';
+import { takeQueryParam } from './lib/router';
 
 export default function App() {
-  const { theme, toggle } = useTheme();
+  // deep links: /app?sample=<id> loads and estimates, /app?panel=model opens model drawer
+  const [modelOpen] = useState(() => new URLSearchParams(window.location.search).get('panel') === 'model');
   const [form, setForm] = useState<FormState>(initialForm);
   const [errors, setErrors] = useState<ValidationError[]>([]);
   const [result, setResult] = useState<{ res: EstimateResponse; req: EstimateRequest } | null>(null);
@@ -25,10 +27,6 @@ export default function App() {
   const [failure, setFailure] = useState<string | null>(null);
   const [samples, setSamples] = useState<SamplePatient[] | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    api.samples().then(setSamples, () => setSamples([]));
-  }, []);
 
   useEffect(() => {
     if (errors.length) summaryRef.current?.focus();
@@ -71,6 +69,20 @@ export default function App() {
     setForm(f);
     void run(f);
   };
+  const loadLinkedSample = useEffectEvent(loadSample);
+
+  useEffect(() => {
+    takeQueryParam('panel');
+    const wanted = takeQueryParam('sample');
+    api.samples().then(
+      (list) => {
+        setSamples(list);
+        const s = list.find((x) => x.id === wanted);
+        if (s) loadLinkedSample(s);
+      },
+      () => setSamples([]),
+    );
+  }, []);
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !loading) {
@@ -86,9 +98,20 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-surface">
-      <Header theme={theme} onToggleTheme={toggle} samples={samples} onSample={loadSample} />
-      <main className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:px-6 min-[900px]:grid-cols-[420px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)]">
+    <>
+      <div className="border-b bg-background">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
+          <h1 className="text-[15px] font-semibold tracking-tight">
+            Vancomycin AUC calculator
+            <span className="ml-2 hidden font-normal text-muted-foreground md:inline">Bayesian, educational</span>
+          </h1>
+          <div role="group" aria-label="Calculator tools" className="flex flex-wrap items-center gap-2">
+            <SampleMenu samples={samples} onSelect={loadSample} />
+            <ModelDrawer defaultOpen={modelOpen} />
+          </div>
+        </div>
+      </div>
+      <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:px-6 min-[900px]:grid-cols-[420px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)]">
         <InputsPanel
           form={form}
           setForm={setForm}
@@ -115,7 +138,7 @@ export default function App() {
             <EmptyState samples={samples} onSample={loadSample} />
           )}
         </section>
-      </main>
-    </div>
+      </div>
+    </>
   );
 }

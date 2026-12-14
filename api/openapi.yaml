@@ -65,7 +65,315 @@ paths:
           description: Request body over 1 MB (API and nginx). Body is {detail, disclaimer}.
         "429":
           description: Rate limited by nginx (per IP, 10 r/s, burst 40). Body is {detail, disclaimer}.
+  # accounts and contact: docs/dhf/auth_design.md, REQ-053 to REQ-064.
+  # every POST below requires header X-Requested-With: fetch plus Origin and/or Sec-Fetch-Site, each present
+  # one same-origin (403 CrossSite; browsers add both automatically, other clients must send Origin).
+  # responses carry Cache-Control: no-store. no CORS: cross-origin pages get no access-control headers.
+  # trailing slashes are 404 (no redirects). endpoints that hash passwords answer 503 Busy with
+  # Retry-After when all hash slots stay taken for 0.5 s.
+  # nginx also rate-limits per IP: /api/auth/{login,signup,forgot-password,reset-password,
+  # resend-verification,verify-email}[/] 5 r/min burst 10, other /api/auth/ 60 r/min burst 30,
+  # /api/contact 5 r/min burst 5 (429 TooManyRequests without Retry-After).
+  /api/auth/signup:
+    post:
+      operationId: signup
+      summary: Create an account; always 202 with the same body whether or not the email exists
+      description: |
+        New email: account created unverified, verification link mailed (24 h, single use).
+        Existing unverified account: password replaced by this one, new link mailed.
+        Existing verified account: a notice is mailed instead. Each verification link is bound to the
+        password given with its sign-up (resend: the account's current password). Mail to one inbox is
+        capped at 5 per hour across signup, resend and forgot-password, keyed on the canonical inbox
+        (+tag removed; dots ignored for gmail.com/googlemail.com), silently: the response does not change.
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignupRequest" }
+      responses:
+        "202": { $ref: "#/components/responses/Message" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /api/auth/resend-verification:
+    post:
+      operationId: resendVerification
+      summary: Mail a new verification link if an unverified account exists; generic 202 otherwise
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailRequest" }
+      responses:
+        "202": { $ref: "#/components/responses/Message" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/auth/verify-email:
+    post:
+      operationId: verifyEmail
+      summary: Verify the email with the link token plus the password chosen at that sign-up (single use, 24 h)
+      description: |
+        The password must match the one bound to the token; only then is the email marked verified, that
+        password becomes the account password, and every other pending verification link of the account is
+        deleted. A wrong password gets the same 400 as a bad link and leaves the token usable; after 5 wrong
+        passwords the token is burnt. Stops account pre-hijacking: a link from someone else's sign-up cannot
+        be activated without their password.
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VerifyEmailRequest" }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "400": { $ref: "#/components/responses/BadToken" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /api/auth/login:
+    post:
+      operationId: login
+      summary: Sign in; sets a fresh session cookie and revokes any session cookie sent along
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Signed in
+          headers:
+            Set-Cookie:
+              description: "__Host-vb_session=<opaque>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=43200 (vb_session without Secure when VANCOBAYES_COOKIE_SECURE=0)"
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserResponse" }
+        "401":
+          description: 'Wrong email or password (same body for unknown emails): {"detail": "Incorrect email or password."}'
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: |
+            Password correct but email not verified ({detail, code: email_unverified}), or cross-site request
+            (CrossSite body, no code).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "429":
+          description: |
+            Throttled: 10 failed attempts per (email, client IP) pair or 30 per client IP within 15 min, or 50
+            per email from all IPs within 1 h (that lock lasts at most 15 min); successful sign-ins do
+            not count); applies equally to unknown emails and refuses even a correct password.
+          headers:
+            Retry-After: { schema: { type: integer }, description: Seconds until the next attempt is allowed }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /api/auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke the current session server-side and clear the cookie; 204 even when not signed in
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      responses:
+        "204":
+          description: Signed out
+          headers:
+            Set-Cookie: { schema: { type: string }, description: Clears the session cookie }
+        "403": { $ref: "#/components/responses/CrossSite" }
+  /api/auth/me:
+    get:
+      operationId: me
+      summary: Current user; refreshes the idle timer (60 min sliding, 12 h absolute)
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserResponse" }
+        "401": { $ref: "#/components/responses/NotSignedIn" }
+  /api/auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      summary: Mail a reset link (30 min, single use) if the account exists; generic 202 otherwise
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailRequest" }
+      responses:
+        "202": { $ref: "#/components/responses/Message" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/auth/reset-password:
+    post:
+      operationId: resetPassword
+      summary: Set a new password with a reset token; revokes all sessions and marks the email verified
+      description: The password policy is checked before the token is consumed, so a 422 leaves the link usable.
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResetPasswordRequest" }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "400": { $ref: "#/components/responses/BadToken" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /api/auth/change-password:
+    post:
+      operationId: changePassword
+      summary: Change password (current password required); other sessions revoked, this one kept
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "200": { $ref: "#/components/responses/Message" }
+        "401":
+          description: 'Not signed in ({"detail": "Not signed in."}) or wrong current password ({"detail": "Current password is incorrect."})'
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /api/auth/logout-others:
+    post:
+      operationId: logoutOthers
+      summary: Revoke every other session of the current user
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      responses:
+        "200":
+          description: Number of sessions revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revoked]
+                additionalProperties: false
+                properties:
+                  revoked: { type: integer, minimum: 0 }
+        "401": { $ref: "#/components/responses/NotSignedIn" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+  /api/auth/delete-account:
+    post:
+      operationId: deleteAccount
+      summary: Delete the account, its sessions and tokens (password required); clears the cookie
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordRequest" }
+      responses:
+        "204": { description: Deleted }
+        "401":
+          description: 'Not signed in, or wrong password ({"detail": "Current password is incorrect."})'
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /api/contact:
+    post:
+      operationId: contact
+      summary: Contact form; stored, never rendered as HTML; honeypot hits get the same 202 and are dropped
+      description: Rate limit 5 per client IP per hour (honeypot hits included).
+      parameters: [{ $ref: "#/components/parameters/XRequestedWith" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactRequest" }
+      responses:
+        "202": { $ref: "#/components/responses/Message" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-vb_session
+      description: |
+        Name is vb_session when VANCOBAYES_COOKIE_SECURE=0 (the __Host- prefix requires Secure). Opaque random token (32 bytes, url-safe base64), HttpOnly, Secure (unless VANCOBAYES_COOKIE_SECURE=0),
+        SameSite=Lax, Path=/, Max-Age=43200. Stored server-side only as SHA-256. Idle timeout 60 min
+        (sliding), absolute 12 h. Issued fresh at every sign-in.
+
+  parameters:
+    XRequestedWith:
+      name: X-Requested-With
+      in: header
+      required: true
+      description: CSRF defence; must be exactly "fetch" (forces a preflight, which fails since the API has no CORS).
+      schema: { type: string, enum: [fetch] }
+
+  responses:
+    Message:
+      description: Generic success message
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Message" }
+    BadToken:
+      description: 'Unknown, used or expired token: {"detail": "This link is invalid or has expired."}'
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotSignedIn:
+      description: 'No valid session: {"detail": "Not signed in."}'
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    CrossSite:
+      description: 'Missing X-Requested-With: fetch, neither Origin nor Sec-Fetch-Site sent, or either one cross-site: {"detail": "Cross-site request rejected."}'
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Validation:
+      description: |
+        Malformed input or password policy failure (type "password_policy", loc ["body", "password"] or
+        ["body", "new_password"]). Never echoes input.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ValidationErrorResponse" }
+    Busy:
+      description: 'All password-hashing slots busy for 0.5 s: {"detail": "Server busy, please retry shortly."}'
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooManyRequests:
+      description: 'Throttled by the API (with Retry-After) or by nginx: {"detail": "Too many attempts. Try again later."}'
+      headers:
+        Retry-After: { schema: { type: integer }, description: Seconds to wait (API throttle only) }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
   schemas:
     Health:
       type: object
@@ -380,3 +688,117 @@ components:
               loc: { type: array, items: { oneOf: [{ type: string }, { type: integer }] } }
               msg: { type: string }
               type: { type: string }
+
+    Error:
+      type: object
+      required: [detail, disclaimer]
+      properties:
+        detail: { type: string }
+        code: { type: string, enum: [email_unverified], description: Only on 403 from login with a correct password }
+        disclaimer: { type: string }
+
+    Message:
+      type: object
+      required: [message]
+      additionalProperties: false
+      properties:
+        message: { type: string }
+
+    Email:
+      type: string
+      maxLength: 254
+      description: Trimmed and lowercased; ASCII local@domain with a dot in the domain (WHATWG input type=email grammar).
+
+    NewPassword:
+      type: string
+      minLength: 15
+      maxLength: 1024
+      description: |
+        Raw input at most 1024 characters; after NFKC normalization 15-256 characters, not a common password
+        (SecLists blocklist, also when padded with digits/symbols or repeated), not sequential or with fewer
+        than 5 distinct characters, no control or format characters (Unicode Cc/Cf), whitespace ignored for the
+        blocklist comparison, not containing the email local part or "vancobayes". Hashed with Argon2id.
+
+    SignupRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email: { $ref: "#/components/schemas/Email" }
+        password: { $ref: "#/components/schemas/NewPassword" }
+        display_name: { type: string, maxLength: 80, default: "", description: Trimmed; no control characters }
+
+    EmailRequest:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email: { $ref: "#/components/schemas/Email" }
+
+    VerifyEmailRequest:
+      type: object
+      required: [token, password]
+      additionalProperties: false
+      properties:
+        token: { type: string, minLength: 1, maxLength: 128 }
+        password: { type: string, minLength: 1, maxLength: 1024, description: The password given at sign-up (NFKC-normalized, no policy check) }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email: { $ref: "#/components/schemas/Email" }
+        password: { type: string, minLength: 1, maxLength: 1024 }
+
+    ResetPasswordRequest:
+      type: object
+      required: [token, password]
+      additionalProperties: false
+      properties:
+        token: { type: string, minLength: 1, maxLength: 128 }
+        password: { $ref: "#/components/schemas/NewPassword" }
+
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      additionalProperties: false
+      properties:
+        current_password: { type: string, minLength: 1, maxLength: 1024 }
+        new_password: { $ref: "#/components/schemas/NewPassword" }
+
+    PasswordRequest:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password: { type: string, minLength: 1, maxLength: 1024 }
+
+    User:
+      type: object
+      required: [email, display_name, email_verified, created_at, last_login_at, active_sessions]
+      additionalProperties: false
+      properties:
+        email: { type: string }
+        display_name: { type: string }
+        email_verified: { type: boolean }
+        created_at: { type: string, format: date-time, description: ISO 8601 UTC, seconds, Z suffix }
+        last_login_at: { type: [string, "null"], format: date-time }
+        active_sessions: { type: integer, minimum: 0 }
+
+    UserResponse:
+      type: object
+      required: [user]
+      additionalProperties: false
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+
+    ContactRequest:
+      type: object
+      required: [name, email, message]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120, description: Trimmed; no control characters }
+        email: { $ref: "#/components/schemas/Email" }
+        message: { type: string, minLength: 10, maxLength: 5000, description: "Trimmed length >= 10; newlines and tabs allowed, other control characters rejected" }
+        website: { type: string, maxLength: 200, default: "", description: Honeypot; leave empty (hidden field) }

@@ -6,7 +6,7 @@ const col = async (table: Locator, i: number) =>
 const sorted = (a: number[], dir: 1 | -1) => a.every((v, i) => i === 0 || (v - a[i - 1]!) * dir >= 0);
 
 test('[REQ-032] regimen table sorts by predicted AUC24 and by PTA', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app');
   await loadSample(page, 'stable');
   const table = page.getByRole('region', { name: 'Regimen options table' });
   const auc = page.getByRole('columnheader', { name: /AUC24/ });

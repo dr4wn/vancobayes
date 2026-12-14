@@ -1,27 +1,15 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SAMPLES, loadSample } from './helpers';
+import { SAMPLES, expectNoPageOverflow, expectNoSeriousAxe, loadSample } from './helpers';
 
 // same dir as visual.spec.ts
 const OUT = process.env.SCREENSHOT_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../docs/screenshots');
 
-async function expectNoPageOverflow(page: Page, when: string) {
-  const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
-  expect(sw, `page scrollWidth vs clientWidth ${when}`).toBeLessThanOrEqual(cw);
-}
-
-async function expectNoSeriousAxe(page: Page) {
-  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
-  const bad = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(bad.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`)).toEqual([]);
-}
-
 const banner = (page: Page) => page.getByText('Educational demo. Not for clinical use.').first();
 
 test('[REQ-050] no page overflow on load and banner visible', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app');
   await expect(page.getByRole('button', { name: 'Estimate', exact: true })).toBeVisible();
   await expect(banner(page)).toBeVisible();
   await expect(banner(page)).toBeInViewport();
@@ -31,7 +19,7 @@ test('[REQ-050] no page overflow on load and banner visible', async ({ page }) =
 
 for (const id of SAMPLES) {
   test(`[REQ-050] sample "${id}": no overflow, regimen columns reachable, dose fields fit`, async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/app');
     await loadSample(page, id);
     await expectNoPageOverflow(page, `after ${id} estimate`);
     await expect(banner(page)).toBeVisible();
@@ -60,7 +48,7 @@ for (const id of SAMPLES) {
 }
 
 test('[REQ-050] model drawer: content fits width, scroll regions focusable, axe clean', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app');
   await page.getByRole('button', { name: 'Model info' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('unverified-callout')).toBeVisible();
@@ -82,7 +70,7 @@ for (const width of [360, 320]) {
         json.warnings.push({ code: 'numerical_issue', severity: 'warning', message: `Estimation: ${'x_'.repeat(80)}`, field: null });
         await route.fulfill({ json });
       });
-      await page.goto('/');
+      await page.goto('/app');
       await loadSample(page, 'stable');
       await expectNoPageOverflow(page, `after estimate at ${width} px`);
       await expect(banner(page)).toBeVisible();
@@ -107,7 +95,7 @@ for (const width of [360, 320]) {
 test.describe('screenshot', () => {
   test.use({ deviceScaleFactor: 2 });
   test('[REQ-050] results at 390 px: axe clean and screenshot', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/app');
     await loadSample(page, 'stable');
     await expect(banner(page)).toBeVisible();
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
