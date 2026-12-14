@@ -20,6 +20,10 @@ docker compose up --build
 
 Open http://localhost:8080 and choose **Load sample patient**.
 
+Accounts are optional. The demo does not send real email: messages land as JSON files in the `vbdata`
+volume, and `scripts/demo_mail.sh` prints the latest verification and reset links
+(`scripts/demo_mail.sh 5` for the last five).
+
 ### Local development
 
 Requires Python 3.12+ and Node 22. On macOS (Apple Silicon or Intel) with Homebrew:
@@ -45,8 +49,14 @@ make install
 Start the API:
 
 ```bash
-uvicorn api.app:app --port 8000
+VANCOBAYES_MAIL_OUTBOX=mail-outbox uvicorn api.app:app --port 8000 --no-proxy-headers
 ```
+
+`--no-proxy-headers` keeps the real client address for rate limiting; mail (verification and reset links)
+is written to `mail-outbox/`. Accounts and contact messages go to `data/vancobayes.db`.
+For `make e2e`, also set `VANCOBAYES_TRUSTED_PROXIES=127.0.0.1/32` (test only: the auth tests send a random
+`X-Real-IP` per test through the Vite proxy so per-IP throttles do not leak between tests; never trust
+loopback in a deployment).
 
 In a second terminal:
 
@@ -72,11 +82,12 @@ With the dev stack running, `make e2e` runs Playwright (screenshots to `docs/scr
 |---|---|
 | `vancobayes/` | Engine: analytic 1- and 2-compartment infusion solutions, MAP estimation with Laplace + SIR posterior, regimen optimizer, Cockcroft-Gault, response assembly |
 | `vancobayes/model_goti2018.json` | Single source of truth for model parameters, with verification flags |
-| `api/` | FastAPI service; `api/openapi.yaml` is the contract |
-| `web/` | React + Vite + TypeScript + Tailwind UI, Vitest and Playwright tests |
+| `api/` | FastAPI service: estimation, accounts (Argon2id, server-side sessions, email verification, reset) and contact form on SQLite; `api/openapi.yaml` is the contract |
+| `web/` | React + Vite + TypeScript + Tailwind site: landing `/`, calculator `/app`, contact, sign in/up, home, account; Vitest and Playwright tests |
 | `validation/` | Simulation-estimation study (`python -m validation.run_study`), report and figures |
 | `docs/pk_model_spec.md` | Cited model specification |
-| `docs/dhf/` | Intended use, device determination, IEC 62304 class, ISO 14971 hazard analysis, SRS, SOUP, SBOM, traceability |
+| `docs/dhf/` | Intended use, device determination, IEC 62304 class, ISO 14971 hazard analysis, SRS, SOUP, SBOM, traceability, account design (`auth_design.md`), security assessment |
+| `docs/SITE_PLAN.md` | Site map, page content and feature backlog |
 | `PLAN.md`, `DECISIONS.md` | Build plan and decision log |
 
 ## Validation headline

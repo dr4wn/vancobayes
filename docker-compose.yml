@@ -3,6 +3,21 @@ services:
     build:
       context: .
       dockerfile: api/Dockerfile
+    environment:
+      VANCOBAYES_DB: /data/vancobayes.db
+      # base for links in mail; never taken from the Host header
+      VANCOBAYES_PUBLIC_URL: ${VANCOBAYES_PUBLIC_URL:-http://localhost:8080}
+      # only nginx (fixed address on the internal network) may set X-Real-IP
+      VANCOBAYES_TRUSTED_PROXIES: 10.213.17.10/32
+      # Secure (__Host-) cookie works on http://localhost; set 0 only for plain-http demos on another host name
+      VANCOBAYES_COOKIE_SECURE: ${VANCOBAYES_COOKIE_SECURE:-1}
+      # demo mail lands as json in the data volume: scripts/demo_mail.sh prints the latest links.
+      # console delivery (VANCOBAYES_MAIL_CONSOLE=1, links in container logs) stays opt-in
+      VANCOBAYES_MAIL_OUTBOX: /data/outbox
+    volumes:
+      - vbdata:/data
+    # internal only: no route to the internet, reachable only from web (nginx limits cannot be bypassed)
+    networks: [backend]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 5s
@@ -13,6 +28,10 @@ services:
       context: web
     ports:
       - "8080:80"
+    networks:
+      default: {}
+      backend:
+        ipv4_address: 10.213.17.10
     healthcheck:
       # busybox wget; 127.0.0.1 since nginx listens ipv4 only
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
@@ -22,3 +41,13 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+networks:
+  backend:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.213.17.0/24
+
+volumes:
+  vbdata:
