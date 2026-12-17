@@ -109,3 +109,6 @@ The Goti 2018 full text was not accessible; parameter values were verified again
 publications that reproduce the final model. Items that could not be confirmed (CrCl weight basis, CrCl handling in
 hemodialysis, SCr floor boundary, IIV conversion) are flagged UNVERIFIED in the model file, the spec and the UI's
 model-info drawer. See [docs/pk_model_spec.md](docs/pk_model_spec.md).
+
+## License
+MIT
