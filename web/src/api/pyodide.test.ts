@@ -4,16 +4,33 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { startEngine, type Reply } from './pyodide-engine';
 
-// opt-in (npm run test:pyodide): downloads ~20 MB of pyodide packages and needs a python with the repo deps
+// opt-in (npm run test:pyodide): downloads ~25 MB of pyodide packages and needs a python with the repo deps
 const RUN = !!process.env.PYODIDE_TEST;
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const REL_TOL = 1e-6; // same as scripts/gen_fixtures.py; observed wasm vs native drift ~1e-7
 
+// posterior draws use Generator.multivariate_normal (svd); lapack builds return different singular-vector signs
+// (linux x86 vs macos arm64 and wasm on the stable sample), so both runtimes get sign-canonical svd and the
+// comparison means the same on every platform; the engine itself is not patched
+const CANONICAL_SVD = `
+import numpy as np
+_svd = np.linalg.svd
+def _canonical_svd(a, full_matrices=True, compute_uv=True, hermitian=False):
+    r = _svd(a, full_matrices, compute_uv, hermitian)
+    if not compute_uv or r[2].ndim != 2:
+        return r
+    u, s, vh = r
+    f = np.sign(vh[np.arange(len(vh)), np.abs(vh).argmax(axis=1)])
+    return type(r)(u * f, s, vh * f[:, None])
+np.linalg.svd = _canonical_svd
+`;
+
 // native engine through the same api/core.handle, one call per request
 function native(path: string, body = ''): Reply {
+  const run = 'import json, sys\nfrom api.core import handle\ns, b = handle(sys.argv[1], sys.stdin.read())\nprint(json.dumps([s, b]))';
   const out = execFileSync(
     process.env.PYTHON ?? 'python3',
-    ['-c', 'import json, sys; from api.core import handle; s, b = handle(sys.argv[1], sys.stdin.read()); print(json.dumps([s, b]))', path],
+    ['-c', CANONICAL_SVD + run, path],
     { cwd: ROOT, input: body, encoding: 'utf8' },
   );
   const [status, json] = JSON.parse(out) as [number, string];
@@ -36,7 +53,7 @@ function diffs(a: unknown, b: unknown, path = '$'): string[] {
 describe.skipIf(!RUN)('pyodide engine matches native python', () => {
   let call: (path: string, body?: string) => Reply;
   beforeAll(async () => {
-    call = await startEngine();
+    call = await startEngine(undefined, CANONICAL_SVD);
   }, 180_000);
 
   it('model and samples are identical', () => {

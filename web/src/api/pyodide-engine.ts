@@ -13,7 +13,8 @@ const SOURCES = import.meta.glob<string>(['../../../vancobayes/*.{py,json}', '..
 export type Reply = { status: number; body: string };
 
 // indexURL omitted under node: npm package dir, packages fetched from the cdn and cached there
-export async function startEngine(indexURL?: string): Promise<(path: string, body?: string) => Reply> {
+// setup: python run before the engine is imported (tests only)
+export async function startEngine(indexURL?: string, setup = ''): Promise<(path: string, body?: string) => Reply> {
   const py = await loadPyodide(indexURL ? { indexURL } : {});
   await py.loadPackage(['numpy', 'scipy', 'pydantic'], { messageCallback: () => {} });
   for (const [path, text] of Object.entries(SOURCES)) {
@@ -21,6 +22,7 @@ export async function startEngine(indexURL?: string): Promise<(path: string, bod
     py.FS.mkdirTree(rel.slice(0, rel.lastIndexOf('/')));
     py.FS.writeFile(rel, text);
   }
+  if (setup) py.runPython(setup);
   const handle = py.pyimport('api.core').handle;
   return (path, body = '') => {
     const out = handle(path, body);
