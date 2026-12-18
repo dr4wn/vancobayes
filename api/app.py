@@ -1,9 +1,6 @@
 """FastAPI service implementing api/openapi.yaml. Educational demo. Not for clinical use."""
 
-import json
 import logging
-from functools import cache
-from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -14,14 +11,13 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from api import auth, contact
+from api.core import DISCLAIMER, MAX_BODY_BYTES, model_info
 from api.samples import SAMPLES
 from api.schemas import EstimateRequest, cross_field_errors
 from vancobayes.service import run_estimate
 
-DISCLAIMER = "Educational demo. Not for clinical use."
 VERSION = "0.1.0"
 OPENAPI_YAML = Path(__file__).with_name("openapi.yaml")
-MAX_BODY_BYTES = 1_048_576  # same 1 MB as nginx client_max_body_size
 
 log = logging.getLogger("vancobayes.api")
 
@@ -96,34 +92,6 @@ app.add_middleware(BodyLimit)
 app.add_middleware(NoStore)  # outermost: also marks 413s from BodyLimit
 app.include_router(auth.router)
 app.include_router(contact.router)
-
-
-@cache
-def model_info() -> dict[str, Any]:
-    m = json.loads(files("vancobayes").joinpath("model_goti2018.json").read_text())
-    return {
-        **{k: m.get(k) for k in ("id", "name", "citation", "doi", "pmid", "structure")},
-        "parameters": [
-            {"key": k, **{f: t[f] for f in ("value", "unit", "description", "verified")},
-             "source": t["source"] + (f" Conflict: {t['conflict_note']}" if t.get("conflict_note") else "")}
-            for k, t in m["theta"].items()
-        ],
-        # omega holds notes beside per-parameter dicts; Q has no IIV (null)
-        "iiv": [
-            # omega2_log conversion convention itself is unverified
-            {"parameter": k, **{f: o[f] for f in ("cv_percent", "omega2_log", "source")},
-             "verified": bool(o["verified"] and m["omega"].get("omega2_log_verified", True))}
-            for k, o in m["omega"].items()
-            if isinstance(o, dict)
-        ],
-        "residual": m["residual"],
-        "covariate_model": m["covariate_model"],
-        "studied_population": m["studied_population"],
-        "targets": m["targets"],
-        "unverified": m["unverified"],
-        "disclaimer": DISCLAIMER,
-        "verification_caveat": m.get("verification_caveat"),
-    }
 
 
 @app.exception_handler(RequestValidationError)

@@ -1,4 +1,5 @@
 import copy
+import json
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 
 from api.app import DISCLAIMER, app, model_info
+from api.core import MAX_BODY_BYTES, handle
 from api.samples import SAMPLES
 from api.schemas import EstimateRequest, cross_field_errors
 
@@ -314,3 +316,35 @@ def test_prior_only_without_levels() -> None:
     r = post_ok(b)
     assert r["method"] == "prior" and "prior_only" in codes(r)
     assert not r["observations"]
+
+
+# in-browser demo: api/core.handle runs under pyodide and must answer exactly like the server
+
+def _same(path: str, raw: str) -> None:
+    r = client.post(path, content=raw, headers={"content-type": "application/json"})
+    status, out = handle(path, raw)
+    assert (status, json.loads(out)) == (r.status_code, r.json())
+
+
+PARITY = {
+    **{n: _case(m) for n, (m, _) in REJECTS.items()},
+    **{p.id: _case(lambda b, v=p.values: put(b, v[0], v[1])) for p in OUT_OF_RANGE},
+    "grams": _case(lambda b: b["doses"][2].update(dose_mg=1.5)),
+    "umol": _case(lambda b: b["patient"].update(scr_mg_dl=88)),
+    "not_an_object": [],
+    "valid": _case(lambda b: b.update(options={"n_samples": 200})),
+}
+
+
+@pytest.mark.req("REQ-002", "REQ-004")
+@pytest.mark.parametrize("name", PARITY)
+def test_browser_handler_matches_server(name: str) -> None:
+    _same("/api/estimate", json.dumps(PARITY[name]))
+
+
+@pytest.mark.req("REQ-004")
+def test_browser_handler_matches_server_on_raw_bodies() -> None:
+    _same("/api/estimate", json.dumps(body()).replace("82", "NaN", 1))
+    _same("/api/estimate", " " * (MAX_BODY_BYTES + 1))
+    for path in ("/api/model", "/api/samples"):
+        assert json.loads(handle(path)[1]) == client.get(path).json()
