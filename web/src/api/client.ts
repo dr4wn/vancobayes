@@ -1,3 +1,5 @@
+import type { Reply } from './pyodide-engine';
+import type { Request as WorkerRequest } from './pyodide.worker';
 import type { components } from './schema';
 
 type S = components['schemas'];
@@ -15,8 +17,40 @@ export class ApiValidationError extends Error {
   }
 }
 
+// build-time transport: http api (default) or the engine in a pyodide web worker (static demo build)
+export const STATIC_DEMO = import.meta.env.VITE_TRANSPORT === 'pyodide';
+
+let worker: Worker | undefined;
+let lastId = 0;
+const pending = new Map<number, { resolve: (r: Response) => void; reject: (e: Error) => void }>();
+
+// fetch stand-in: api/core.py answers in the worker with the server's status codes and json bodies
+function workerFetch(path: string, body?: string): Promise<Response> {
+  if (!worker) {
+    worker = new Worker(new URL('./pyodide.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }: MessageEvent<{ id: number; error?: string } & Reply>) => {
+      const p = pending.get(data.id);
+      pending.delete(data.id);
+      if (data.error !== undefined) p?.reject(new Error(`In-browser engine failed: ${data.error}`));
+      else p?.resolve(new Response(data.body, { status: data.status, headers: { 'Content-Type': 'application/json' } }));
+    };
+    // worker script itself failed to load: fail waiting calls instead of spinning forever
+    worker.onerror = (e) => {
+      pending.forEach((p) => p.reject(new Error(`In-browser engine failed to start: ${e.message}`)));
+      pending.clear();
+    };
+  }
+  const msg: WorkerRequest = { id: ++lastId, path, body };
+  return new Promise((resolve, reject) => {
+    pending.set(msg.id, { resolve, reject });
+    worker!.postMessage(msg);
+  });
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...init });
+  const res = STATIC_DEMO
+    ? await workerFetch(path, init?.body as string | undefined)
+    : await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...init });
   if (res.status === 422) {
     const body = (await res.json()) as { detail?: ValidationError[] | string };
     // fastapi may send string detail for non-field errors
@@ -24,7 +58,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       Array.isArray(body.detail) ? body.detail : [{ loc: ['body'], msg: String(body.detail ?? 'Invalid input'), type: 'value_error' }],
     );
   }
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`.trim());
   return (await res.json()) as T;
 }
 

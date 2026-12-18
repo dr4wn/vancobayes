@@ -1,0 +1,73 @@
+// @vitest-environment node
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { startEngine, type Reply } from './pyodide-engine';
+
+// opt-in (npm run test:pyodide): downloads ~20 MB of pyodide packages and needs a python with the repo deps
+const RUN = !!process.env.PYODIDE_TEST;
+const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
+const REL_TOL = 1e-6; // same as scripts/gen_fixtures.py; observed wasm vs native drift ~1e-7
+
+// native engine through the same api/core.handle, one call per request
+function native(path: string, body = ''): Reply {
+  const out = execFileSync(
+    process.env.PYTHON ?? 'python3',
+    ['-c', 'import json, sys; from api.core import handle; s, b = handle(sys.argv[1], sys.stdin.read()); print(json.dumps([s, b]))', path],
+    { cwd: ROOT, input: body, encoding: 'utf8' },
+  );
+  const [status, json] = JSON.parse(out) as [number, string];
+  return { status, body: json };
+}
+
+// structural equality, numbers within REL_TOL
+function diffs(a: unknown, b: unknown, path = '$'): string[] {
+  if (typeof a === 'number' && typeof b === 'number')
+    return Math.abs(a - b) <= Math.max(REL_TOL * Math.max(Math.abs(a), Math.abs(b)), 1e-12) ? [] : [`${path}: ${a} != ${b}`];
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length !== b.length ? [`${path}: length ${a.length} != ${b.length}`] : a.flatMap((x, i) => diffs(x, b[i], `${path}[${i}]`));
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    return [...keys].flatMap((k) => diffs((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], `${path}.${k}`));
+  }
+  return a === b ? [] : [`${path}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`];
+}
+
+describe.skipIf(!RUN)('pyodide engine matches native python', () => {
+  let call: (path: string, body?: string) => Reply;
+  beforeAll(async () => {
+    call = await startEngine();
+  }, 180_000);
+
+  it('model and samples are identical', () => {
+    for (const path of ['/api/model', '/api/samples']) expect(JSON.parse(call(path).body)).toEqual(JSON.parse(native(path).body));
+  });
+
+  it.each(['stable', 'aki', 'hemodialysis'])('estimate for sample %s', (id) => {
+    const sample = (JSON.parse(native('/api/samples').body) as { id: string; request: object }[]).find((s) => s.id === id)!;
+    const body = JSON.stringify({ ...sample.request, options: { seed: 20240101 } });
+    const t = performance.now();
+    const got = call('/api/estimate', body);
+    console.log(`pyodide estimate ${id}: ${(performance.now() - t).toFixed(0)} ms`);
+    const want = native('/api/estimate', body);
+    expect(got.status).toBe(200);
+    expect(want.status).toBe(200);
+    expect(diffs(JSON.parse(got.body), JSON.parse(want.body))).toEqual([]);
+  });
+
+  it('rejects invalid input with the same 422 body', () => {
+    const sample = (JSON.parse(native('/api/samples').body) as { request: { doses: { dose_mg: number }[] } }[])[0]!;
+    // grams typed as mg, plus an unknown field and a reversed target range
+    const bad = {
+      ...sample.request,
+      doses: sample.request.doses.map((d, i) => (i === 0 ? { ...d, dose_mg: 1.25 } : d)),
+      options: { target_auc_low: 700, target_auc_high: 500, extra: 1 },
+    };
+    const swapped = { ...sample.request, options: { target_auc_low: 700, target_auc_high: 500 } };
+    for (const body of [bad, swapped].map((b) => JSON.stringify(b))) {
+      const got = call('/api/estimate', body);
+      expect(got.status).toBe(422);
+      expect(JSON.parse(got.body)).toEqual(JSON.parse(native('/api/estimate', body).body));
+    }
+  });
+});
