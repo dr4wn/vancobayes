@@ -1,6 +1,7 @@
 import { ChevronDown, Menu, Moon, Sun, UserRound, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { auth } from '@/api/auth';
+import { STATIC_DEMO } from '@/api/client';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/lib/auth';
 import { Link, navigate, useLocation } from '@/lib/router';
@@ -13,7 +14,7 @@ const NAV = [
   { href: '/app', label: 'Calculator' },
   { href: '/#how', label: 'How it works' },
   { href: '/#evidence', label: 'Validation' },
-  { href: '/contact', label: 'Contact' },
+  ...(STATIC_DEMO ? [] : [{ href: '/contact', label: 'Contact' }]),
 ];
 
 const navLink =
@@ -101,7 +102,7 @@ export function Header() {
                 </li>
               ))}
             </ul>
-            {!loading && (
+            {!loading && !STATIC_DEMO && (
               <ul className="flex flex-col gap-0.5 border-t py-2 min-[900px]:ml-auto min-[900px]:flex-row min-[900px]:items-center min-[900px]:gap-2 min-[900px]:border-0 min-[900px]:py-0">
                 {user ? (
                   <>
