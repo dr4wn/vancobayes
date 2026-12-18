@@ -66,6 +66,17 @@ cd web && npm run dev
 
 Open http://localhost:5173 (the Vite dev server proxies `/api` to port 8000).
 
+### Static demo (in-browser engine)
+
+The same app can run with no server: the engine and the API's input checks (`api/core.py`) run under
+[Pyodide](https://pyodide.org) in a web worker, and accounts, contact and email are hidden. A first-load
+dialog must be acknowledged. `.github/workflows/pages.yml` builds it for GitHub Pages (D-060).
+
+```bash
+cd web && VITE_TRANSPORT=pyodide npm run dev   # or: npm run build:demo
+PYTHON=python3 npm run test:pyodide             # pyodide output vs native python, downloads ~25 MB once
+```
+
 ### Checks
 
 ```bash

@@ -14,6 +14,7 @@ import {
   Waves,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { STATIC_DEMO } from '@/api/client';
 import { Link } from '@/lib/router';
 import { cn, REPO } from '@/lib/utils';
 import { EVIDENCE_ROWS, REPORT_URL, STRESS, STUDY_N, signed } from './landing/evidence';
@@ -47,9 +48,9 @@ function Screenshot() {
     <div className="overflow-hidden rounded-xl border bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_40px_-12px_rgba(0,0,0,0.18)]">
       {(['light', 'dark'] as const).map((t) => (
         <picture key={t} className={t === 'light' ? 'block dark:hidden' : 'hidden dark:block'}>
-          <source media="(max-width: 639px)" srcSet={`/marketing/results-stable-${t}-narrow.webp`} width={900} height={556} />
+          <source media="(max-width: 639px)" srcSet={`${import.meta.env.BASE_URL}marketing/results-stable-${t}-narrow.webp`} width={900} height={556} />
           <img
-            src={`/marketing/results-stable-${t}.webp`}
+            src={`${import.meta.env.BASE_URL}marketing/results-stable-${t}.webp`}
             width={1440}
             height={980}
             alt={alt}
@@ -83,9 +84,11 @@ function Hero() {
               Open the calculator
               <ArrowRight aria-hidden />
             </Link>
-            <Link href="/signup" className={outline}>
-              Create account
-            </Link>
+            {!STATIC_DEMO && (
+              <Link href="/signup" className={outline}>
+                Create account
+              </Link>
+            )}
           </div>
           <p className="mt-4 text-[13px] text-muted-foreground">
             No account needed to use the calculator.{' '}
@@ -405,13 +408,19 @@ const FAQ: { q: string; a: ReactNode }[] = [
       </>
     ),
   },
-  {
-    q: 'Do I need an account?',
-    a: 'No. The calculator works without one and does not save what you enter. Accounts exist to demonstrate a secure sign-up and sign-in; they hold only your email, an optional display name and sign-in records.',
-  },
+  ...(STATIC_DEMO
+    ? []
+    : [
+        {
+          q: 'Do I need an account?',
+          a: 'No. The calculator works without one and does not save what you enter. Accounts exist to demonstrate a secure sign-up and sign-in; they hold only your email, an optional display name and sign-in records.',
+        },
+      ]),
   {
     q: 'Where does my data go?',
-    a: 'Calculator inputs are sent to the server to compute the estimate and are not saved. Do not enter real patient information anywhere on this site.',
+    a: STATIC_DEMO
+      ? 'Nowhere: this demo computes the estimate in your browser and saves nothing. Do not enter real patient information anywhere on this site.'
+      : 'Calculator inputs are sent to the server to compute the estimate and are not saved. Do not enter real patient information anywhere on this site.',
   },
 ];
 
@@ -466,12 +475,14 @@ function ClosingCta() {
               </li>
             ))}
           </ul>
-          <p className="mt-8 text-sm text-muted-foreground">
-            Questions or found a bug?{' '}
-            <Link href="/contact" className={textLink}>
-              Contact
-            </Link>
-          </p>
+          {!STATIC_DEMO && (
+            <p className="mt-8 text-sm text-muted-foreground">
+              Questions or found a bug?{' '}
+              <Link href="/contact" className={textLink}>
+                Contact
+              </Link>
+            </p>
+          )}
         </div>
       </div>
     </section>

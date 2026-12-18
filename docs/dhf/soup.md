@@ -92,6 +92,7 @@ All versions from `web/package-lock.json`.
 | clsx | 2.1.1 | Luke Edwards | MIT |
 | tailwind-merge | 3.7.3 | tailwind-merge project | MIT |
 | @fontsource-variable/inter | 5.3.1 | Fontsource project (Inter typeface by Rasmus Andersson) | OFL-1.1 |
+| pyodide (static demo build only, D-060) | 314.0.8; fetched at run time from jsDelivr at the same version: CPython 3.14.2, numpy 2.4.6, scipy 1.18.0, pydantic 2.12.5, pydantic_core 2.41.5 | Pyodide project | MPL-2.0 |
 
 Shipped transitive packages (85 components in total in `sbom-npm.cdx.json`) include the d3 modules
 (e.g., d3-scale 4.0.3, d3-shape 3.2.1), @reduxjs/toolkit 2.16.0, immer 11.2.14, react-redux 9.3.1
@@ -108,6 +109,7 @@ Radix); and scheduler 0.28.0 (via react-dom).
 | lucide-react | Icons, including warning severity icons | Correct icon rendered; severity is also conveyed in text, so the icon is not safety-relevant on its own | `Results.tsx::Warnings` and others | none beyond cosmetic (severity is redundant in text) |
 | clsx, tailwind-merge | CSS class composition | Deterministic class merging | `web/src/lib/utils.ts::cn` | Warning styling (HZ-18, minor) |
 | @fontsource-variable/inter | Typeface with tabular numerals | Glyphs render digits unambiguously | `web/src/index.css` | Misread numbers (HZ-01, minor) |
+| pyodide | Runs the engine and API input checks in the static demo | Same results as native CPython, NumPy and SciPy within rel 1e-6 and the same Pydantic accept/reject outcomes (`npm run test:pyodide`, run before each Pages deploy) | `web/src/api/pyodide-engine.ts`, `pyodide.worker.ts` | As CPython, NumPy, SciPy and Pydantic in 3.2 (demo build only) |
 
 The browser (any current Chromium, Firefox or Safari) is also SOUP. The system relies on
 `Date` time-zone offset handling for `datetime-local` conversion (`web/src/lib/time.ts`, HZ-16).

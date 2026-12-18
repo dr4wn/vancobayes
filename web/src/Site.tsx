@@ -1,6 +1,8 @@
 import { CircleCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import App from './App';
+import { STATIC_DEMO } from './api/client';
+import { DemoGuard } from './components/DemoGuard';
 import { Header } from './components/Header';
 import { AuthProvider, useAuth } from './lib/auth';
 import { Link, Redirect, safeNext, useLocation } from './lib/router';
@@ -21,14 +23,17 @@ type Route = { title: string; page: ComponentType; access?: 'user' | 'guest' };
 const ROUTES: Record<string, Route> = {
   '/': { title: 'VancoBayes: Bayesian vancomycin dosing, educational demo', page: Landing },
   '/app': { title: 'Calculator · VancoBayes', page: App },
-  '/contact': { title: 'Contact · VancoBayes', page: Contact },
-  '/login': { title: 'Sign in · VancoBayes', page: Login, access: 'guest' },
-  '/signup': { title: 'Create account · VancoBayes', page: Signup, access: 'guest' },
-  '/verify-email': { title: 'Verify email · VancoBayes', page: VerifyEmail },
-  '/forgot-password': { title: 'Forgot password · VancoBayes', page: ForgotPassword },
-  '/reset-password': { title: 'Reset password · VancoBayes', page: ResetPassword },
-  '/home': { title: 'Home · VancoBayes', page: Home, access: 'user' },
-  '/account': { title: 'Account settings · VancoBayes', page: Account, access: 'user' },
+  // static demo has no server: no accounts, contact form or email
+  ...(!STATIC_DEMO && {
+    '/contact': { title: 'Contact · VancoBayes', page: Contact },
+    '/login': { title: 'Sign in · VancoBayes', page: Login, access: 'guest' },
+    '/signup': { title: 'Create account · VancoBayes', page: Signup, access: 'guest' },
+    '/verify-email': { title: 'Verify email · VancoBayes', page: VerifyEmail },
+    '/forgot-password': { title: 'Forgot password · VancoBayes', page: ForgotPassword },
+    '/reset-password': { title: 'Reset password · VancoBayes', page: ResetPassword },
+    '/home': { title: 'Home · VancoBayes', page: Home, access: 'user' },
+    '/account': { title: 'Account settings · VancoBayes', page: Account, access: 'user' },
+  }),
 };
 const NOT_FOUND: Route = { title: 'Page not found · VancoBayes', page: NotFound };
 
@@ -74,7 +79,7 @@ function Footer() {
             <li><Link className={footLink} href="/app">Calculator</Link></li>
             <li><Link className={footLink} href="/#how">How it works</Link></li>
             <li><Link className={footLink} href="/#evidence">Validation</Link></li>
-            <li><Link className={footLink} href="/contact">Contact</Link></li>
+            {!STATIC_DEMO && <li><Link className={footLink} href="/contact">Contact</Link></li>}
           </ul>
         </nav>
         <nav aria-labelledby="foot-docs">
@@ -127,6 +132,7 @@ function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface">
+      {STATIC_DEMO && <DemoGuard />}
       <Header />
       <main id="main" ref={main} tabIndex={-1} className="flex-1 focus:outline-none">
         <Flash key={key} />

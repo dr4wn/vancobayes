@@ -2,6 +2,10 @@ import { useEffect, useSyncExternalStore, type AnchorHTMLAttributes } from 'reac
 
 // ponytail: history-api router, flat path table only; add a router lib when nested or param routes appear
 
+// vite base ('/' by default, '/<repo>/' for the github pages demo); app paths below are base-relative
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+const unbase = (p: string) => (BASE && (p === BASE || p.startsWith(`${BASE}/`)) ? p.slice(BASE.length) || '/' : p);
+
 // seq counts history entries visited, so a push to the same url still re-renders and remounts keyed children
 let seq = 0;
 const listeners = new Set<() => void>();
@@ -16,10 +20,10 @@ function subscribe(cb: () => void) {
   return () => void listeners.delete(cb);
 }
 
-const snapshot = () => `${seq} ${window.location.pathname}${window.location.search}${window.location.hash}`;
+const snapshot = () => `${seq} ${unbase(window.location.pathname)}${window.location.search}${window.location.hash}`;
 
 export function navigate(to: string, { replace = false, state = null as unknown } = {}) {
-  window.history[replace ? 'replaceState' : 'pushState'](state, '', to);
+  window.history[replace ? 'replaceState' : 'pushState'](state, '', BASE + to);
   emit(!replace);
 }
 
@@ -36,7 +40,7 @@ export function takeQueryParam(name: string) {
   const value = url.searchParams.get(name);
   if (value != null) {
     url.searchParams.delete(name);
-    navigate(url.pathname + url.search + url.hash, { replace: true, state: window.history.state });
+    navigate(unbase(url.pathname) + url.search + url.hash, { replace: true, state: window.history.state });
   }
   return value;
 }
@@ -46,7 +50,7 @@ const isInternal = (href: string) => href.startsWith('/') && !href.startsWith('/
 export function Link({ href, onClick, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   return (
     <a
-      href={href}
+      href={isInternal(href) ? BASE + href : href}
       {...props}
       onClick={(e) => {
         onClick?.(e);

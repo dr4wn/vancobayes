@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { auth, type User } from '@/api/auth';
+import { STATIC_DEMO } from '@/api/client';
 
 // session lives in httponly cookie; client only mirrors /api/auth/me in memory
 type AuthState = {
@@ -13,7 +14,7 @@ const Ctx = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!STATIC_DEMO);
   const refresh = useCallback(
     () =>
       auth.me().then(
@@ -23,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
   useEffect(() => {
+    if (STATIC_DEMO) return; // no accounts in the static demo
     void refresh().finally(() => setLoading(false));
   }, [refresh]);
   const value = useMemo(() => ({ user, loading, setUser, refresh }), [user, loading, refresh]);
