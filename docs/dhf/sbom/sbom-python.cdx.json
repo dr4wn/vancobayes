@@ -115,135 +115,6 @@
       "version": "4.16.0"
     },
     {
-      "bom-ref": "argon2-cffi==25.1.0",
-      "description": "Argon2 for Python",
-      "externalReferences": [
-        {
-          "comment": "from packaging metadata Project-URL: Documentation",
-          "type": "documentation",
-          "url": "https://argon2-cffi.readthedocs.io/"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Funding",
-          "type": "other",
-          "url": "https://github.com/sponsors/hynek"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Tidelift",
-          "type": "other",
-          "url": "https://tidelift.com/?utm_source=lifter&utm_medium=referral&utm_campaign=hynek"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Changelog",
-          "type": "release-notes",
-          "url": "https://github.com/hynek/argon2-cffi/blob/main/CHANGELOG.md"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: GitHub",
-          "type": "vcs",
-          "url": "https://github.com/hynek/argon2-cffi"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "acknowledgement": "declared",
-            "id": "MIT"
-          }
-        }
-      ],
-      "name": "argon2-cffi",
-      "purl": "pkg:pypi/argon2-cffi@25.1.0",
-      "type": "library",
-      "version": "25.1.0"
-    },
-    {
-      "bom-ref": "argon2-cffi-bindings==26.2.0",
-      "description": "Low-level CFFI bindings for Argon2",
-      "externalReferences": [
-        {
-          "comment": "from packaging metadata Project-URL: Funding",
-          "type": "other",
-          "url": "https://github.com/sponsors/hynek"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Tidelift",
-          "type": "other",
-          "url": "https://tidelift.com/?utm_source=lifter&utm_medium=referral&utm_campaign=hynek"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Changelog",
-          "type": "release-notes",
-          "url": "https://github.com/hynek/argon2-cffi-bindings/blob/main/CHANGELOG.md"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: GitHub",
-          "type": "vcs",
-          "url": "https://github.com/hynek/argon2-cffi-bindings"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "acknowledgement": "declared",
-            "id": "MIT"
-          }
-        }
-      ],
-      "name": "argon2-cffi-bindings",
-      "purl": "pkg:pypi/argon2-cffi-bindings@26.2.0",
-      "type": "library",
-      "version": "26.2.0"
-    },
-    {
-      "bom-ref": "cffi==2.1.1",
-      "description": "Foreign Function Interface for Python calling C code.",
-      "externalReferences": [
-        {
-          "comment": "from packaging metadata Project-URL: Download",
-          "type": "distribution",
-          "url": "https://github.com/python-cffi/cffi/releases"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Documentation",
-          "type": "documentation",
-          "url": "https://cffi.readthedocs.io/"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Issue Tracker",
-          "type": "issue-tracker",
-          "url": "https://github.com/python-cffi/cffi/issues"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Source Code",
-          "type": "other",
-          "url": "https://github.com/python-cffi/cffi"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Contact",
-          "type": "other",
-          "url": "https://groups.google.com/forum/#!forum/python-cffi"
-        },
-        {
-          "comment": "from packaging metadata Project-URL: Changelog",
-          "type": "release-notes",
-          "url": "https://cffi.readthedocs.io/en/latest/whatsnew.html"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "acknowledgement": "declared",
-            "id": "MIT-0"
-          }
-        }
-      ],
-      "name": "cffi",
-      "purl": "pkg:pypi/cffi@2.1.1",
-      "type": "library",
-      "version": "2.1.1"
-    },
-    {
       "bom-ref": "click==8.5.1",
       "description": "Composable command line interface toolkit",
       "externalReferences": [
@@ -458,29 +329,6 @@
       "purl": "pkg:pypi/opentelemetry-api@1.46.1",
       "type": "library",
       "version": "1.46.1"
-    },
-    {
-      "bom-ref": "pycparser==3.0",
-      "description": "C parser in Python",
-      "externalReferences": [
-        {
-          "comment": "from packaging metadata Project-URL: Homepage",
-          "type": "website",
-          "url": "https://github.com/eliben/pycparser"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "acknowledgement": "declared",
-            "id": "BSD-3-Clause"
-          }
-        }
-      ],
-      "name": "pycparser",
-      "purl": "pkg:pypi/pycparser@3.0",
-      "type": "library",
-      "version": "3.0"
     },
     {
       "bom-ref": "pydantic==2.14.4",
@@ -795,24 +643,6 @@
       "ref": "anyio==4.16.0"
     },
     {
-      "dependsOn": [
-        "cffi==2.1.1"
-      ],
-      "ref": "argon2-cffi-bindings==26.2.0"
-    },
-    {
-      "dependsOn": [
-        "argon2-cffi-bindings==26.2.0"
-      ],
-      "ref": "argon2-cffi==25.1.0"
-    },
-    {
-      "dependsOn": [
-        "pycparser==3.0"
-      ],
-      "ref": "cffi==2.1.1"
-    },
-    {
       "ref": "click==8.5.1"
     },
     {
@@ -844,9 +674,6 @@
       "ref": "opentelemetry-api==1.46.1"
     },
     {
-      "ref": "pycparser==3.0"
-    },
-    {
       "dependsOn": [
         "annotated-types==0.8.0",
         "pydantic_core==2.50.5",
@@ -863,7 +690,6 @@
     },
     {
       "dependsOn": [
-        "argon2-cffi==25.1.0",
         "fastapi==0.168.0",
         "numpy==2.5.5",
         "pydantic==2.14.4",

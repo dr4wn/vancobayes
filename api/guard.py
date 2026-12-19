@@ -1,9 +1,8 @@
-"""Request guards for auth and contact: client IP, cross-site checks, throttling.
+"""Request guards for the contact form: client IP, cross-site checks, throttling.
 
 Educational demo. Not for clinical use.
 """
 
-import hashlib
 import math
 import os
 import sqlite3
@@ -13,7 +12,11 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, Request
 
 from api import db
-from api.mail import public_url
+
+
+def public_url() -> str:
+    """Public origin of the site, for the same-origin check; never derived from the request Host header."""
+    return os.environ.get("VANCOBAYES_PUBLIC_URL", "http://localhost:8080").rstrip("/")
 
 
 def client_ip(request: Request) -> str:
@@ -52,26 +55,12 @@ def same_origin(request: Request) -> None:
         raise HTTPException(403, "Cross-site request rejected.")
 
 
-def email_key(email: str) -> str:
-    return hashlib.sha256(email.encode()).hexdigest()
-
-
-def canonical_inbox(email: str) -> str:
-    """Mailbox an address delivers to, for mail quotas only: +tag dropped, gmail dots ignored."""
-    local, _, domain = email.rpartition("@")
-    local = local.split("+", 1)[0]
-    if domain in ("gmail.com", "googlemail.com"):
-        local, domain = local.replace(".", ""), "gmail.com"
-    return f"{local}@{domain}"
-
-
-def take(conn: sqlite3.Connection, buckets: list[tuple[str, int, int, int]]) -> list[int]:
+def take(conn: sqlite3.Connection, buckets: list[tuple[str, int, int, int]]) -> None:
     """Record one hit in every (key, limit, window_s, max_lock_s) bucket, or raise 429 if any is full.
 
     A full bucket blocks until its oldest hit leaves the window, but never longer than max_lock_s after
     its newest hit (then one more attempt passes and re-arms the lock). All or nothing in one write
-    transaction, so parallel requests cannot overshoot. Returns rowids so callers can give back hits that
-    should not count (e.g. successful logins).
+    transaction, so parallel requests cannot overshoot.
     """
     t = db.now()
     with db.tx(conn):
@@ -83,18 +72,4 @@ def take(conn: sqlite3.Connection, buckets: list[tuple[str, int, int, int]]) -> 
             if n >= limit and until > t:
                 raise HTTPException(429, "Too many attempts. Try again later.",
                                     headers={"Retry-After": str(max(1, math.ceil(until - t)))})
-        return [conn.execute("INSERT INTO throttle (key, at) VALUES (?, ?)", (k, t)).lastrowid or 0
-                for k, *_ in buckets]
-
-
-def give_back(conn: sqlite3.Connection, rowids: list[int]) -> None:
-    conn.executemany("DELETE FROM throttle WHERE rowid = ?", [(r,) for r in rowids])
-
-
-def allow(conn: sqlite3.Connection, buckets: list[tuple[str, int, int, int]]) -> bool:
-    """Silent variant: False instead of 429 (mail quotas, so callers keep generic responses)."""
-    try:
-        take(conn, buckets)
-    except HTTPException:
-        return False
-    return True
+        conn.executemany("INSERT INTO throttle (key, at) VALUES (?, ?)", [(k, t) for k, *_ in buckets])

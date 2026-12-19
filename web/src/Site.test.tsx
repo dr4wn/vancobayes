@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { navigate } from './lib/router';
 import { fx, mockApi } from './test/fixtures';
-import { mockFetch, renderAt, signedIn } from './test/site';
+import { mockFetch, renderAt } from './test/site';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -22,56 +22,35 @@ describe('Site', () => {
 
   it('[REQ-052] each route sets a distinct title; navigation moves focus to main', async () => {
     mockFetch();
-    renderAt('/login');
-    await screen.findByRole('heading', { level: 1, name: 'Sign in' });
+    renderAt('/contact');
+    await screen.findByRole('heading', { level: 1, name: 'Contact' });
     const titles = new Set([document.title]);
-    for (const p of ['/signup', '/forgot-password', '/reset-password', '/verify-email', '/contact', '/', '/missing']) {
+    for (const p of ['/', '/app', '/missing']) {
       act(() => navigate(p));
       await waitFor(() => expect(main()).toHaveFocus());
       titles.add(document.title);
     }
-    expect(titles.size).toBe(8);
+    expect(titles.size).toBe(4);
   });
 
-  it('[REQ-061] protected route redirects anonymous user to /login with next', async () => {
+  it.each(['/login', '/signup', '/verify-email', '/forgot-password', '/reset-password', '/home', '/account'])(
+    '[REQ-052] removed account route %s shows the not-found page',
+    async (path) => {
+      mockFetch();
+      renderAt(path);
+      expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+      expect(document.title).toBe('Page not found · VancoBayes');
+      expect(window.location.pathname).toBe(path);
+    },
+  );
+
+  it('[REQ-052] header links to the site pages and offers no sign-in', () => {
     mockFetch();
-    renderAt('/account?tab=x');
-    await screen.findByRole('heading', { level: 1, name: 'Sign in' });
-    expect(window.location.pathname + window.location.search).toBe(`/login?next=${encodeURIComponent('/account?tab=x')}`);
-  });
-
-  it('[REQ-061] signed-in user on /login goes to safe next, on /signup to /home', async () => {
-    mockFetch(signedIn());
-    renderAt('/login?next=%2F%2Fevil.example');
-    await screen.findByRole('heading', { level: 1, name: 'Welcome, Ada' });
-    expect(window.location.pathname).toBe('/home');
-    act(() => navigate('/login?next=%2Faccount'));
-    await screen.findByRole('heading', { level: 1, name: 'Account settings' });
-    act(() => navigate('/signup'));
-    await screen.findByRole('heading', { level: 1, name: 'Welcome, Ada' });
-  });
-
-  it('[REQ-052] header shows sign in links when signed out and Home + account menu when signed in', async () => {
-    mockFetch();
-    const { unmount } = renderAt('/');
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(await within(nav).findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
-    expect(within(nav).getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/signup');
-    expect(within(nav).getByRole('link', { name: 'Calculator' })).toHaveAttribute('href', '/app');
-    unmount();
-
-    const calls = mockFetch({ ...signedIn(), 'POST /api/auth/logout': { status: 204 } });
-    const user = userEvent.setup();
     renderAt('/');
-    const nav2 = screen.getByRole('navigation', { name: 'Main' });
-    expect(await within(nav2).findByRole('link', { name: 'Home' })).toHaveAttribute('href', '/home');
-    expect(within(nav2).queryByRole('link', { name: 'Sign in' })).toBeNull();
-    await user.click(within(nav2).getByRole('button', { name: 'Account' }));
-    expect(await screen.findByRole('menuitem', { name: 'Account settings' })).toHaveAttribute('href', '/account');
-    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
-    expect(await screen.findByText('You have signed out.')).toBeInTheDocument();
-    expect(calls.some((c) => c.url === '/api/auth/logout' && c.method === 'POST')).toBe(true);
-    expect(await within(nav2).findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/app', '/#how', '/#evidence', '/contact']);
+    expect(screen.queryByRole('link', { name: /sign in|create account/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Account' })).toBeNull();
   });
 
   it('[REQ-050] mobile menu button is an accessible disclosure for the nav', async () => {

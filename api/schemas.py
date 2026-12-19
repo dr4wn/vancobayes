@@ -133,7 +133,7 @@ def cross_field_errors(req: EstimateRequest) -> list[dict[str, Any]]:
     return errs
 
 
-# accounts and contact (docs/dhf/auth_design.md)
+# contact form (REQ-053)
 
 # whatwg <input type=email> grammar plus required dot in domain; ascii only
 _EMAIL_RE = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
@@ -163,43 +163,6 @@ def _text(multiline: bool, min_len: int = 0) -> AfterValidator:
 
 
 Email = Annotated[str, Field(max_length=320), AfterValidator(_email)]
-# raw bound only (bounds nfkc work); 15-256 policy applies after normalization in api/auth.py
-Password = Annotated[str, Field(min_length=1, max_length=1024)]
-Token = Annotated[str, Field(min_length=1, max_length=128)]
-
-
-class SignupIn(_Strict):
-    email: Email
-    password: Password
-    display_name: Annotated[str, Field(max_length=80), _text(False)] = ""
-
-
-class EmailIn(_Strict):
-    email: Email
-
-
-class VerifyIn(_Strict):
-    token: Token
-    password: Password
-
-
-class LoginIn(_Strict):
-    email: Email
-    password: Password
-
-
-class ResetIn(_Strict):
-    token: Token
-    password: Password
-
-
-class ChangePasswordIn(_Strict):
-    current_password: Password
-    new_password: Password
-
-
-class PasswordIn(_Strict):
-    password: Password
 
 
 class ContactIn(_Strict):

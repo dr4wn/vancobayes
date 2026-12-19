@@ -1,4 +1,4 @@
-"""SQLite storage for accounts, sessions, tokens, throttling, audit and contact. Educational demo. Not for clinical use."""
+"""SQLite storage for contact messages and their throttle. Educational demo. Not for clinical use."""
 
 import os
 import sqlite3
@@ -54,6 +54,13 @@ MIGRATIONS = [
       message TEXT NOT NULL,
       ip TEXT
     );
+    """,
+    # accounts removed (D-061): children before users, foreign keys are on
+    """
+    DROP TABLE IF EXISTS sessions;
+    DROP TABLE IF EXISTS tokens;
+    DROP TABLE IF EXISTS audit;
+    DROP TABLE IF EXISTS users;
     """,
 ]
 
@@ -117,31 +124,18 @@ def get_db() -> Iterator[sqlite3.Connection]:
 
 
 _last_purge = 0.0
-# retention (auth_design.md): days kept, then hard row cap, oldest deleted first
-AUDIT_DAYS, CONTACT_DAYS, MAX_ROWS = 90, 180, 5000
-# events that need a valid password, session or emailed token; kept apart so a flood of failures cannot push them out
-TRUSTED_EVENTS = ("login", "logout", "verify_email", "password_reset", "password_change", "logout_others",
-                  "account_deleted")
-MAX_TRUSTED_ROWS = 50000
-SESSION_IDLE_S, SESSION_ABSOLUTE_S = 60 * 60, 12 * 60 * 60
+# retention: days kept, then hard row cap, oldest deleted first (D-058)
+CONTACT_DAYS, MAX_ROWS = 180, 5000
 
 
 def purge(conn: sqlite3.Connection) -> None:
-    """Drop expired sessions/tokens, old throttle rows, aged or excess audit and contact rows; at most every 5 min."""
+    """Drop old throttle rows, aged or excess contact rows; at most every 5 min."""
     global _last_purge
     t = now()
     if t - _last_purge < 300:
         return
     _last_purge = t
-    conn.execute("DELETE FROM sessions WHERE last_seen < ? OR created_at < ?",
-                 (t - SESSION_IDLE_S, t - SESSION_ABSOLUTE_S))
-    conn.execute("DELETE FROM tokens WHERE expires_at < ?", (t,))
     conn.execute("DELETE FROM throttle WHERE at < ?", (t - 86400,))
-    conn.execute("DELETE FROM audit WHERE at < ?", (t - AUDIT_DAYS * 86400,))
     conn.execute("DELETE FROM contact_messages WHERE at < ?", (t - CONTACT_DAYS * 86400,))
-    trusted = f"event IN ({','.join('?' * len(TRUSTED_EVENTS))})"
-    for table, where, args, cap in (("audit", f"NOT {trusted}", TRUSTED_EVENTS, MAX_ROWS),
-                                    ("audit", trusted, TRUSTED_EVENTS, MAX_TRUSTED_ROWS),
-                                    ("contact_messages", "1", (), MAX_ROWS)):
-        conn.execute(f"DELETE FROM {table} WHERE id IN (SELECT id FROM {table} WHERE {where} "
-                     f"ORDER BY id DESC LIMIT -1 OFFSET ?)", (*args, cap))
+    conn.execute("DELETE FROM contact_messages WHERE id IN (SELECT id FROM contact_messages "
+                 "ORDER BY id DESC LIMIT -1 OFFSET ?)", (MAX_ROWS,))

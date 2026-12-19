@@ -71,6 +71,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Contact form; stored, never rendered as HTML; honeypot hits get the same 202 and are dropped
+         * @description Rate limit 5 per client IP per hour (honeypot hits included).
+         */
+        post: operations["contact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -315,9 +335,72 @@ export interface components {
                 type: string;
             }[];
         };
+        Error: {
+            detail: string;
+            disclaimer: string;
+        };
+        Message: {
+            message: string;
+        };
+        /** @description Trimmed and lowercased; ASCII local@domain with a dot in the domain (WHATWG input type=email grammar). */
+        Email: string;
+        ContactRequest: {
+            /** @description Trimmed; no control characters */
+            name: string;
+            email: components["schemas"]["Email"];
+            /** @description Trimmed length >= 10; newlines and tabs allowed, other control characters rejected */
+            message: string;
+            /**
+             * @description Honeypot; leave empty (hidden field)
+             * @default
+             */
+            website?: string;
+        };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description Generic success message */
+        Message: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Message"];
+            };
+        };
+        /** @description Missing X-Requested-With: fetch, neither Origin nor Sec-Fetch-Site sent, or either one cross-site: {"detail": "Cross-site request rejected."} */
+        CrossSite: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Malformed input. Never echoes input. */
+        Validation: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ValidationErrorResponse"];
+            };
+        };
+        /** @description Throttled by the API (with Retry-After) or by nginx: {"detail": "Too many attempts. Try again later."} */
+        TooManyRequests: {
+            headers: {
+                /** @description Seconds to wait (API throttle only) */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+    };
+    parameters: {
+        /** @description CSRF defence; must be exactly "fetch" (forces a preflight, which fails since the API has no CORS). */
+        XRequestedWith: "fetch";
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -406,6 +489,13 @@ export interface operations {
                     "application/json": components["schemas"]["EstimateResponse"];
                 };
             };
+            /** @description Request body over 1 MB (API and nginx). Body is {detail, disclaimer}. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation error (implausible or inconsistent input). Each item names the field and why. */
             422: {
                 headers: {
@@ -415,6 +505,35 @@ export interface operations {
                     "application/json": components["schemas"]["ValidationErrorResponse"];
                 };
             };
+            /** @description Rate limited by nginx (per IP, 10 r/s, burst 40). Body is {detail, disclaimer}. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contact: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF defence; must be exactly "fetch" (forces a preflight, which fails since the API has no CORS). */
+                "X-Requested-With": components["parameters"]["XRequestedWith"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRequest"];
+            };
+        };
+        responses: {
+            202: components["responses"]["Message"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Validation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
 }

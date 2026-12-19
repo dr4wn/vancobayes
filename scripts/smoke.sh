@@ -74,35 +74,26 @@ for want in "content-security-policy: default-src 'self'; script-src 'self';" "f
   grep -qF "$want" <<< "$h" || missing="$missing [$want]"
 done
 [ -z "$missing" ] && pass "security headers on /" || fail "security headers on /" "missing$missing"
-hdr "$BASE/reset-password?token=x" | grep -qF "referrer-policy: no-referrer" && pass "no-referrer on token page" \
-  || fail "no-referrer on token page"
 
-# accounts (REQ-055): generic signup, generic login failure, no-store; unique email per run (volume persists)
-email="smoke-$(date +%s%N)@example.com"
+# contact (REQ-053, REQ-059, REQ-063): csrf guard, no-store, no redirect; invalid bodies so nothing is stored
 # non-browser client: must send Origin itself (browsers add Origin / Sec-Fetch-Site)
-auth() { req -X POST -H 'Content-Type: application/json' -H 'X-Requested-With: fetch' -H "Origin: $BASE" -D "$tmp/hdr" \
-  -d "$2" "$BASE/api/auth/$1"; }
-code=$(auth signup "{\"email\":\"$email\",\"password\":\"smoke test phrase quartz 81\"}")
-cp "$tmp/body" "$tmp/signup1"
-code2=$(auth signup "{\"email\":\"$email\",\"password\":\"smoke test phrase quartz 81\"}")
-[ "$code" = 202 ] && [ "$code2" = 202 ] && cmp -s "$tmp/body" "$tmp/signup1" && jcheck "$tmp/body" "'message' in d" \
-  && pass "signup 202 generic" || fail "signup 202 generic" "status $code/$code2"
-code=$(auth login "{\"email\":\"$email\",\"password\":\"definitely the wrong one\"}")
-[ "$code" = 401 ] && jcheck "$tmp/body" "d['detail'] == 'Incorrect email or password.'" \
-  && grep -qi '^cache-control: no-store' "$tmp/hdr" && pass "login 401 generic, no-store" || fail "login 401 generic" "status $code"
-code=$(req -X POST -H 'Content-Type: application/json' -H "Origin: $BASE" -d '{}' "$BASE/api/auth/login")
-code2=$(req -X POST -H 'Content-Type: application/json' -H 'X-Requested-With: fetch' -d '{}' "$BASE/api/auth/login")
-[ "$code" = 403 ] && [ "$code2" = 403 ] && pass "auth post without X-Requested-With or Origin 403" \
-  || fail "auth post without X-Requested-With or Origin 403" "status $code/$code2"
-code=$(auth login/ '{}')
+contact() { req -X POST -H 'Content-Type: application/json' -H 'X-Requested-With: fetch' -H "Origin: $BASE" -D "$tmp/hdr" \
+  -d "$2" "$BASE/api/contact$1"; }
+code=$(contact "" '{}')
+[ "$code" = 422 ] && jcheck "$tmp/body" "d['disclaimer'] == '$DISCLAIMER'" && grep -qi '^cache-control: no-store' "$tmp/hdr" \
+  && pass "contact 422 json, no-store" || fail "contact 422 json, no-store" "status $code"
+code=$(req -X POST -H 'Content-Type: application/json' -H "Origin: $BASE" -d '{}' "$BASE/api/contact")
+code2=$(req -X POST -H 'Content-Type: application/json' -H 'X-Requested-With: fetch' -d '{}' "$BASE/api/contact")
+[ "$code" = 403 ] && [ "$code2" = 403 ] && pass "contact post without X-Requested-With or Origin 403" \
+  || fail "contact post without X-Requested-With or Origin 403" "status $code/$code2"
+code=$(contact / '{}')
 [ "$code" = 404 ] && pass "trailing slash 404, no redirect" || fail "trailing slash 404, no redirect" "status $code"
 
-# nginx auth zone: 5 r/min burst 10 per ip
-seq 30 | xargs -P 10 -I{} curl -sS -o "$tmp/burst/a{}" -w '{} %{http_code}\n' -X POST -H 'Content-Type: application/json' \
-  -H 'X-Requested-With: fetch' -H "Origin: $BASE" -d '{"email":"burst@example.com","password":"x"}' "$BASE/api/auth/login" \
-  > "$tmp/acodes" || true
-i=$(awk '$2 == 429 {print $1; exit}' "$tmp/acodes")
-[ -n "$i" ] && jcheck "$tmp/burst/a$i" "d['disclaimer'] == '$DISCLAIMER'" && pass "auth 429 after burst" \
-  || fail "auth 429 after burst" "codes: $(cut -d" " -f2 "$tmp/acodes" | sort | uniq -c | tr -s ' \n' ' ')"
+# nginx contact zone: 5 r/min burst 5 per ip
+seq 30 | xargs -P 10 -I{} curl -sS -o "$tmp/burst/c{}" -w '{} %{http_code}\n' -X POST -H 'Content-Type: application/json' \
+  -H 'X-Requested-With: fetch' -H "Origin: $BASE" -d '{}' "$BASE/api/contact" > "$tmp/ccodes" || true
+i=$(awk '$2 == 429 {print $1; exit}' "$tmp/ccodes")
+[ -n "$i" ] && jcheck "$tmp/burst/c$i" "d['disclaimer'] == '$DISCLAIMER'" && pass "contact 429 after burst" \
+  || fail "contact 429 after burst" "codes: $(cut -d" " -f2 "$tmp/ccodes" | sort | uniq -c | tr -s ' \n' ' ')"
 
 [ "$fails" = 0 ] || { echo "$fails check(s) failed"; exit 1; }

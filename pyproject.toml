@@ -13,7 +13,6 @@ dependencies = [
   "fastapi>=0.110",
   "pydantic>=2.6",
   "uvicorn>=0.27",
-  "argon2-cffi>=23.1",
 ]
 
 [project.optional-dependencies]
@@ -24,7 +23,7 @@ packages = ["vancobayes", "api"]
 
 [tool.setuptools.package-data]
 vancobayes = ["*.json"]
-api = ["openapi.yaml", "common_passwords.txt"]
+api = ["openapi.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

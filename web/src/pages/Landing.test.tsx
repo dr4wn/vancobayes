@@ -53,12 +53,12 @@ describe('Landing', () => {
     expect(screen.getByText(/No clinical validation has been done/)).toBeInTheDocument();
   });
 
-  it('[REQ-051] links to the calculator, sign-up, contact and evidence', () => {
+  it('[REQ-051] links to the calculator, contact and evidence, and offers no sign-up', () => {
     render(<Landing />);
     const calc = screen.getAllByRole('link', { name: /open the calculator/i });
     expect(calc.length).toBeGreaterThanOrEqual(2);
     calc.forEach((a) => expect(a).toHaveAttribute('href', '/app'));
-    expect(screen.getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/signup');
+    expect(screen.queryByRole('link', { name: /create account|sign up|sign in/i })).toBeNull();
     expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact');
     expect(screen.getByRole('link', { name: 'See how it was validated' })).toHaveAttribute('href', '#evidence');
     const cases = within(screen.getByRole('list', { name: 'Synthetic cases' })).getAllByRole('link');
@@ -91,7 +91,7 @@ describe('Landing', () => {
     expect(img).toHaveAttribute('width', '1440');
     expect(img).toHaveAttribute('height', '980');
     const faq = container.querySelectorAll('#faq details');
-    expect(faq).toHaveLength(6);
+    expect(faq).toHaveLength(5);
     faq.forEach((d) => expect(d.querySelector('summary')).not.toBeNull());
   });
 });

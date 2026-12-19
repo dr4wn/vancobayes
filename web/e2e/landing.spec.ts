@@ -33,14 +33,12 @@ test('[REQ-051] landing states purpose, validation and limitations with banner',
   await expect(page.getByRole('heading', { name: /simulation study/ })).toBeInViewport();
 });
 
-test('[REQ-051] primary CTA opens the calculator, secondary opens sign-up', async ({ page }) => {
+test('[REQ-051] primary CTA opens the calculator; no sign-up offered', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('link', { name: /create account|sign in/i })).toHaveCount(0);
   await page.getByRole('link', { name: 'Open the calculator' }).first().click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole('button', { name: 'Estimate', exact: true })).toBeVisible();
-  await page.goBack();
-  await page.getByRole('main').getByRole('link', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/signup$/);
 });
 
 test('[REQ-051] synthetic case link opens calculator with that sample estimated', async ({ page }) => {

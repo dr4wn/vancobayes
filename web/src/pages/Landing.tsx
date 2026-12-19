@@ -21,7 +21,6 @@ import { EVIDENCE_ROWS, REPORT_URL, STRESS, STUDY_N, signed } from './landing/ev
 
 const cta = 'inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors [&_svg]:size-4';
 const primary = cn(cta, 'bg-accent text-accent-foreground hover:opacity-90');
-const outline = cn(cta, 'border border-input bg-background text-foreground hover:bg-surface');
 const textLink = 'font-medium text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent';
 const wrap = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
 
@@ -84,14 +83,8 @@ function Hero() {
               Open the calculator
               <ArrowRight aria-hidden />
             </Link>
-            {!STATIC_DEMO && (
-              <Link href="/signup" className={outline}>
-                Create account
-              </Link>
-            )}
           </div>
           <p className="mt-4 text-[13px] text-muted-foreground">
-            No account needed to use the calculator.{' '}
             <a href="#evidence" className={textLink}>
               See how it was validated
             </a>
@@ -408,14 +401,6 @@ const FAQ: { q: string; a: ReactNode }[] = [
       </>
     ),
   },
-  ...(STATIC_DEMO
-    ? []
-    : [
-        {
-          q: 'Do I need an account?',
-          a: 'No. The calculator works without one and does not save what you enter. Accounts exist to demonstrate a secure sign-up and sign-in; they hold only your email, an optional display name and sign-in records.',
-        },
-      ]),
   {
     q: 'Where does my data go?',
     a: STATIC_DEMO

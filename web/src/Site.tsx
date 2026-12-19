@@ -1,68 +1,25 @@
-import { CircleCheck } from 'lucide-react';
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, type ComponentType } from 'react';
 import App from './App';
 import { STATIC_DEMO } from './api/client';
 import { DemoGuard } from './components/DemoGuard';
 import { Header } from './components/Header';
-import { AuthProvider, useAuth } from './lib/auth';
-import { Link, Redirect, safeNext, useLocation } from './lib/router';
+import { Link, useLocation } from './lib/router';
 import { REPO } from './lib/utils';
-import Account from './pages/Account';
 import Contact from './pages/Contact';
-import ForgotPassword from './pages/ForgotPassword';
-import Home from './pages/Home';
 import Landing from './pages/Landing';
-import Login from './pages/Login';
 import NotFound from './pages/NotFound';
-import ResetPassword from './pages/ResetPassword';
-import Signup from './pages/Signup';
-import VerifyEmail from './pages/VerifyEmail';
 
-type Route = { title: string; page: ComponentType; access?: 'user' | 'guest' };
+type Route = { title: string; page: ComponentType };
 
 const ROUTES: Record<string, Route> = {
   '/': { title: 'VancoBayes: Bayesian vancomycin dosing, educational demo', page: Landing },
   '/app': { title: 'Calculator · VancoBayes', page: App },
-  // static demo has no server: no accounts, contact form or email
-  ...(!STATIC_DEMO && {
-    '/contact': { title: 'Contact · VancoBayes', page: Contact },
-    '/login': { title: 'Sign in · VancoBayes', page: Login, access: 'guest' },
-    '/signup': { title: 'Create account · VancoBayes', page: Signup, access: 'guest' },
-    '/verify-email': { title: 'Verify email · VancoBayes', page: VerifyEmail },
-    '/forgot-password': { title: 'Forgot password · VancoBayes', page: ForgotPassword },
-    '/reset-password': { title: 'Reset password · VancoBayes', page: ResetPassword },
-    '/home': { title: 'Home · VancoBayes', page: Home, access: 'user' },
-    '/account': { title: 'Account settings · VancoBayes', page: Account, access: 'user' },
-  }),
+  // static demo has no server: no contact form
+  ...(!STATIC_DEMO && { '/contact': { title: 'Contact · VancoBayes', page: Contact } }),
 };
 const NOT_FOUND: Route = { title: 'Page not found · VancoBayes', page: NotFound };
 
 const routeFor = (pathname: string) => ROUTES[pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname] ?? NOT_FOUND;
-
-function Page({ route }: { route: Route }) {
-  const { user, loading } = useAuth();
-  const { pathname, search, params } = useLocation();
-  if (route.access && loading) return <p className="px-4 py-10 text-center text-sm text-muted-foreground">Loading</p>;
-  if (route.access === 'user' && !user) return <Redirect to={`/login?next=${encodeURIComponent(pathname + search)}`} />;
-  if (route.access === 'guest' && user) return <Redirect to={pathname === '/login' ? safeNext(params.get('next')) : '/home'} />;
-  return <route.page />;
-}
-
-// one-time notice passed via history.state (sign out, account deleted); cleared so reload does not repeat it
-function Flash() {
-  const [msg] = useState<string | null>(() => (window.history.state as { flash?: string } | null)?.flash ?? null);
-  useEffect(() => {
-    if (msg) window.history.replaceState(null, '');
-  }, [msg]);
-  if (!msg) return null;
-  return (
-    <div role="status" className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
-      <p className="flex items-center gap-2 rounded-md border border-accent/30 bg-accent-soft px-3.5 py-2.5 text-[13px] font-medium">
-        <CircleCheck className="size-4 shrink-0 text-accent" aria-hidden /> {msg}
-      </p>
-    </div>
-  );
-}
 
 const footLink = 'hover:text-foreground hover:underline underline-offset-2';
 
@@ -135,8 +92,7 @@ function Layout() {
       {STATIC_DEMO && <DemoGuard />}
       <Header />
       <main id="main" ref={main} tabIndex={-1} className="flex-1 focus:outline-none">
-        <Flash key={key} />
-        <Page route={route} />
+        <route.page />
       </main>
       <Footer />
     </div>
@@ -144,9 +100,5 @@ function Layout() {
 }
 
 export default function Site() {
-  return (
-    <AuthProvider>
-      <Layout />
-    </AuthProvider>
-  );
+  return <Layout />;
 }

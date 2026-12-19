@@ -21,13 +21,6 @@ const LABELS: Record<string, string> = {
   target_auc_high: 'AUC high',
   mic_mg_l: 'MIC',
   crcl_weight_basis: 'CrCl weight basis',
-  email: 'Email',
-  display_name: 'Display name',
-  password: 'Password',
-  current_password: 'Current password',
-  new_password: 'New password',
-  confirm_password: 'Confirm password',
-  confirm_delete: 'Confirmation',
 };
 
 // "doses.2.dose_mg" -> "Dose 3 amount"
