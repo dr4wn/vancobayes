@@ -74,6 +74,7 @@ export function Results({
   const cr = res.current_regimen;
   const ci = (p?: { p05: number; p95: number }, d = 1) => (p ? `90% CI ${fmt(p.p05, d)}–${fmt(p.p95, d)}` : undefined);
   const nLevels = res.observations.length;
+  const tl = res.two_level_auc;
 
   const unreliable = res.warnings.some((w) => w.code === 'numerical_issue' && w.severity === 'critical');
   return (
@@ -137,6 +138,21 @@ export function Results({
           }
         />
       </section>
+
+      {tl && (
+        <p className="-mt-2 text-xs text-muted-foreground tabular-nums" data-testid="two-level-auc">
+          Two-level log-linear AUC24 (second opinion):{' '}
+          {tl.auc24 != null && tl.relative_difference != null ? (
+            <>
+              <span className="font-medium text-foreground">{fmt(tl.auc24, 0)} mg·h/L</span>,{' '}
+              {tl.relative_difference >= 0 ? '+' : '−'}
+              {pct(Math.abs(tl.relative_difference))} vs Bayesian
+            </>
+          ) : (
+            `not computed, ${tl.reason ?? 'not applicable'}.`
+          )}
+        </p>
+      )}
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-5 py-3">

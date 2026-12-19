@@ -1,13 +1,16 @@
 import json
+import math
 import time
 from datetime import UTC
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 import yaml
 from jsonschema import Draft202012Validator
 
+from vancobayes import service
 from vancobayes.service import DISCLAIMER, run_estimate
 
 from .conftest import T0, at
@@ -234,3 +237,63 @@ def test_performance_three_levels_1000_samples(base_request: dict) -> None:
     elapsed = time.perf_counter() - start
     print(f"run_estimate 3 levels 1000 samples: {elapsed:.3f} s")
     assert elapsed < 3.0
+
+
+# two-level log-linear auc beside the bayesian auc (REQ-065, REQ-066)
+
+@pytest.mark.req("REQ-065", "REQ-026")
+def test_two_level_auc_in_response(base_request: dict) -> None:
+    resp = run_estimate(base_request)
+    assert_valid(resp)
+    t = resp["two_level_auc"]
+    assert t["reason"] is None
+    # peak 30 at 2.5 h and trough 14 at 11.5 h after the 4th dose (q12h, 1.5 h infusion), recomputed here
+    kel = math.log(30 / 14) / 9
+    cmax, cmin = 30 * math.exp(kel * 1.0), 14 * math.exp(-kel * 0.5)
+    assert t["kel_per_h"] == pytest.approx(kel, rel=1e-12)
+    assert t["auc24"] == pytest.approx(2 * (1.5 * (cmax + cmin) / 2 + (cmax - cmin) / kel), rel=1e-12)
+    bayes = resp["current_regimen"]["auc24_ss"]["median"]
+    assert t["relative_difference"] == pytest.approx(t["auc24"] / bayes - 1, rel=1e-12)
+    assert "auc_method_disagreement" not in codes(resp)
+
+
+@pytest.mark.req("REQ-065")
+def test_two_level_auc_needs_current_regimen(base_request: dict) -> None:
+    # dose raised after the levels: log-linear auc describes the old regimen, so it is not compared
+    base_request["doses"].append({"start_time": at(48), "dose_mg": 1500, "infusion_duration_h": 1.5})
+    t = run_estimate(base_request)["two_level_auc"]
+    assert t["auc24"] is None and t["relative_difference"] is None
+    assert t["reason"] == "levels were drawn on 1250 mg q12h, not the current regimen"
+
+
+@pytest.mark.req("REQ-065")
+def test_two_level_auc_reason_without_two_levels(base_request: dict) -> None:
+    base_request["levels"] = base_request["levels"][1:]
+    resp = run_estimate(base_request)
+    assert_valid(resp)
+    assert resp["two_level_auc"]["auc24"] is None and "needs a peak and a trough" in resp["two_level_auc"]["reason"]
+
+
+@pytest.mark.req("REQ-066")
+def test_dose_entry_error_raises_disagreement_warning(base_request: dict) -> None:
+    # same levels, every dose charted as 2500 mg instead of 1250: the log-linear auc uses only levels and times,
+    # the bayesian auc also uses the dose record
+    for d in base_request["doses"]:
+        d["dose_mg"] = 2500
+    base_request["options"] = {"n_samples": 200}
+    resp = run_estimate(base_request)
+    assert_valid(resp)
+    (w,) = find(resp, "auc_method_disagreement")
+    assert w["severity"] == "warning" and w["field"] == "levels"
+    assert resp["two_level_auc"]["relative_difference"] < -0.30
+    assert f"{resp['two_level_auc']['auc24']:.0f} mg*h/L" in w["message"] and "(limit 30%)" in w["message"]
+
+
+@pytest.mark.req("REQ-066")
+@pytest.mark.parametrize("above", [False, True])
+def test_disagreement_threshold_boundary(base_request: dict, monkeypatch: pytest.MonkeyPatch, above: bool) -> None:
+    # threshold placed exactly at this case's |difference|: equal is quiet, one ulp below warns
+    base_request["options"] = {"n_samples": 200}
+    d = abs(run_estimate(base_request)["two_level_auc"]["relative_difference"])
+    monkeypatch.setattr(service, "AUC_METHOD_DISAGREEMENT", float(np.nextafter(d, 0)) if above else d)
+    assert bool(find(run_estimate(base_request), "auc_method_disagreement")) is above

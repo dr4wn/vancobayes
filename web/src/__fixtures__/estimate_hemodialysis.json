@@ -2608,6 +2608,14 @@
     "high": 25.0,
     "low": 16.666666666666668
   },
+  "two_level_auc": {
+    "auc24": null,
+    "cmax_mg_l": null,
+    "cmin_mg_l": null,
+    "kel_per_h": null,
+    "reason": "needs a peak and a trough drawn in the same dosing interval",
+    "relative_difference": null
+  },
   "warnings": [
     {
       "code": "dialysis_check",
