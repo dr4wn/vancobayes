@@ -10,14 +10,16 @@ them is DHF-SOUP-001 (`../soup.md`).
 | File | Scope | CycloneDX spec | Root component | Components | Dependency entries |
 |---|---|---|---|---|---|
 | `sbom-python.cdx.json` | Python runtime dependencies from `pyproject.toml` `[project].dependencies` and their transitive dependencies | 1.6 | `vancobayes` 0.1.0 (type application) | 16 | 17 |
-| `sbom-npm.cdx.json` | npm packages shipped in the web bundle (`--omit dev`) from `web/package-lock.json` | 1.7 | `vancobayes-web` 0.1.0 | 85 | 86 |
+| `sbom-npm.cdx.json` | npm packages shipped in the web bundle (`--omit dev`) from `web/package-lock.json` | 1.7 | `vancobayes-web` 0.1.0 | 88 | 89 |
 
 Last generated 2026-12-12 with `bash scripts/sbom.sh` (after the dependency lock, D-032).
 
 On 2026-12-19 (D-061) argon2-cffi, argon2-cffi-bindings, cffi and pycparser were removed from
 `sbom-python.cdx.json` by hand, with their dependency entries, rather than by re-running the script;
-no other component changed. The counts above are after that edit. `sbom-npm.cdx.json` is unchanged
-(the removed web code added no npm packages).
+no other component changed. The counts above are after that edit. `sbom-npm.cdx.json` was stale (it
+lacked pyodide, emscripten and ws, added by the demo build, D-060) and on 2026-12-19 (D-062) was replaced by
+the `sbom` artifact of CI run 50478492102 on this branch (`scripts/sbom.sh` on Linux, same
+`web/package-lock.json`); it differs from the old file by exactly those three components, 88 in total.
 
 ## How they are generated
 
@@ -52,4 +54,4 @@ exact versions.
 ## Known limitations
 
 Neither SBOM covers the CPython interpreter or the container base images (`python:3.12-slim`,
-`node:22-alpine`, `nginx:alpine`, with floating tags), or the browser.
+`node:22-alpine`, `nginx:alpine`, pinned by digest since D-062), or the browser.
