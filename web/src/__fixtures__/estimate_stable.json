@@ -2602,5 +2602,13 @@
     "high": 25.0,
     "low": 16.666666666666668
   },
+  "two_level_auc": {
+    "auc24": null,
+    "cmax_mg_l": null,
+    "cmin_mg_l": null,
+    "kel_per_h": null,
+    "reason": "needs two levels drawn after the same dose; a trough before a dose and a peak after it are in different intervals",
+    "relative_difference": null
+  },
   "warnings": []
 }

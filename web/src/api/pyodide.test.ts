@@ -72,6 +72,19 @@ describe.skipIf(!RUN)('pyodide engine matches native python', () => {
     expect(diffs(JSON.parse(got.body), JSON.parse(want.body))).toEqual([]);
   });
 
+  it('[REQ-065] two-level log-linear AUC from a same-interval peak and trough', () => {
+    const sample = (JSON.parse(native('/api/samples').body) as { id: string; request: object }[]).find((s) => s.id === 'stable')!;
+    // both levels after the 5th dose (48 h): peak 1 h after infusion, trough before 60 h
+    const levels = [
+      { time: '2026-03-04T10:30:00Z', concentration_mg_l: 27.3 },
+      { time: '2026-03-04T19:30:00Z', concentration_mg_l: 14.0 },
+    ];
+    const body = JSON.stringify({ ...sample.request, levels, options: { seed: 20240101, n_samples: 200 } });
+    const got = JSON.parse(call('/api/estimate', body).body) as { two_level_auc: { auc24: number | null } };
+    expect(got.two_level_auc.auc24).toBeGreaterThan(0);
+    expect(diffs(got, JSON.parse(native('/api/estimate', body).body))).toEqual([]);
+  });
+
   it('rejects invalid input with the same 422 body', () => {
     const sample = (JSON.parse(native('/api/samples').body) as { request: { doses: { dose_mg: number }[] } }[])[0]!;
     // grams typed as mg, plus an unknown field and a reversed target range

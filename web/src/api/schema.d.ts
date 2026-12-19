@@ -239,12 +239,27 @@ export interface components {
         };
         Warning: {
             /** @enum {string} */
-            code: "outside_population" | "level_during_infusion" | "stale_scr" | "poor_fit" | "dialysis_check" | "crcl_capped" | "extrapolation" | "prior_only" | "low_concentration" | "atypical_estimate" | "input_check" | "numerical_issue" | "target_unreachable";
+            code: "outside_population" | "level_during_infusion" | "stale_scr" | "poor_fit" | "dialysis_check" | "crcl_capped" | "extrapolation" | "prior_only" | "low_concentration" | "atypical_estimate" | "input_check" | "numerical_issue" | "target_unreachable" | "auc_method_disagreement";
             /** @enum {string} */
             severity: "info" | "warning" | "critical";
             message: string;
             /** @description Dotted path to related input, e.g. levels.1.time */
             field?: string | null;
+        };
+        /** @description Second opinion beside the Bayesian AUC24: steady-state AUC24 from two levels after the same dose by the log-linear (Sawchuk-Zaske) method with the Pai et al. 2014 infusion trapezoid (docs/pk_model_spec.md section 11). When it does not apply, every number is null and reason says why. */
+        TwoLevelAuc: {
+            /** @description mg*h/L, for the current regimen */
+            auc24: number | null;
+            /** @description Elimination rate constant from the two levels */
+            kel_per_h: number | null;
+            /** @description Level extrapolated back to the end of infusion */
+            cmax_mg_l: number | null;
+            /** @description Level extrapolated forward to the end of the interval */
+            cmin_mg_l: number | null;
+            /** @description auc24 / current_regimen.auc24_ss.median - 1; an auc_method_disagreement warning is raised beyond +/-0.30 */
+            relative_difference: number | null;
+            /** @description Why the method does not apply; null when auc24 is given */
+            reason: string | null;
         };
         EstimateResponse: {
             disclaimer: string;
@@ -274,6 +289,7 @@ export interface components {
             /** @description Sorted by pta, flags, closeness to target midpoint, interval. At most 12. Empty when the estimate is unreliable (critical numerical_issue warning). */
             recommendations: components["schemas"]["Recommendation"][];
             loading_dose: components["schemas"]["LoadingDose"];
+            two_level_auc?: components["schemas"]["TwoLevelAuc"];
             warnings: components["schemas"]["Warning"][];
         };
         ModelParameter: {
