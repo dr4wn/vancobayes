@@ -91,7 +91,7 @@ All versions from `web/package-lock.json`.
 | @fontsource-variable/inter | 5.3.1 | Fontsource project (Inter typeface by Rasmus Andersson) | OFL-1.1 |
 | pyodide (static demo build only, D-060) | 314.0.8; fetched at run time from jsDelivr at the same version: CPython 3.14.2, numpy 2.4.6, scipy 1.18.0, pydantic 2.12.5, pydantic_core 2.41.5 | Pyodide project | MPL-2.0 |
 
-Shipped transitive packages (85 components in total in `sbom-npm.cdx.json`) include the d3 modules
+Shipped transitive packages (88 components in total in `sbom-npm.cdx.json`) include the d3 modules
 (e.g., d3-scale 4.0.3, d3-shape 3.2.1), @reduxjs/toolkit 2.16.0, immer 11.2.14, react-redux 9.3.1
 and victory-vendor 38.2.0 (via recharts); @floating-ui/dom 1.8.0 and react-remove-scroll 2.7.2 (via
 Radix); and scheduler 0.28.0 (via react-dom).
@@ -163,5 +163,5 @@ Planned, not yet performed for a release:
 | Runtime SOUP, Python, directly used (incl. CPython and Starlette) | 8 |
 | Runtime SOUP, web, direct dependencies | 9 |
 | Runtime SOUP, total listed individually | 17 (Python versions locked in `requirements.lock`) |
-| SBOM components (all transitive, shipped) | Python 16, npm 85 (see `docs/dhf/sbom/README.md`) |
+| SBOM components (all transitive, shipped) | Python 16, npm 88 (see `docs/dhf/sbom/README.md`) |
 | Build, test and deployment tools | 17 rows (section 5) |
