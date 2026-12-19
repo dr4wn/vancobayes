@@ -1,0 +1,34 @@
+# D-062: version updates for every ecosystem the repo pins. dependabot's pip updater reads pyproject.toml and
+# requirements*.txt, not requirements.lock or requirements-dev.lock, so lock bumps stay manual (see soup.md)
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  # base image digests: one entry per Dockerfile directory
+  - package-ecosystem: docker
+    directory: /api
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /web
+    schedule:
+      interval: weekly
