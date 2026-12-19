@@ -307,9 +307,26 @@ components:
             - input_check
             - numerical_issue
             - target_unreachable
+            - auc_method_disagreement
         severity: { type: string, enum: [info, warning, critical] }
         message: { type: string }
         field: { type: ["string", "null"], description: "Dotted path to related input, e.g. levels.1.time" }
+
+    TwoLevelAuc:
+      type: object
+      description: >-
+        Second opinion beside the Bayesian AUC24: steady-state AUC24 from two levels after the same dose by the
+        log-linear (Sawchuk-Zaske) method with the Pai et al. 2014 infusion trapezoid (docs/pk_model_spec.md
+        section 11). When it does not apply, every number is null and reason says why.
+      additionalProperties: false
+      required: [auc24, kel_per_h, cmax_mg_l, cmin_mg_l, relative_difference, reason]
+      properties:
+        auc24: { type: ["number", "null"], description: "mg*h/L, for the current regimen" }
+        kel_per_h: { type: ["number", "null"], description: "Elimination rate constant from the two levels" }
+        cmax_mg_l: { type: ["number", "null"], description: "Level extrapolated back to the end of infusion" }
+        cmin_mg_l: { type: ["number", "null"], description: "Level extrapolated forward to the end of the interval" }
+        relative_difference: { type: ["number", "null"], description: "auc24 / current_regimen.auc24_ss.median - 1; an auc_method_disagreement warning is raised beyond +/-0.30" }
+        reason: { type: ["string", "null"], description: "Why the method does not apply; null when auc24 is given" }
 
     EstimateResponse:
       type: object
@@ -347,6 +364,7 @@ components:
           description: Sorted by pta, flags, closeness to target midpoint, interval. At most 12. Empty when the estimate is unreliable (critical numerical_issue warning).
           items: { $ref: "#/components/schemas/Recommendation" }
         loading_dose: { $ref: "#/components/schemas/LoadingDose" }
+        two_level_auc: { $ref: "#/components/schemas/TwoLevelAuc" }
         warnings:
           type: array
           items: { $ref: "#/components/schemas/Warning" }

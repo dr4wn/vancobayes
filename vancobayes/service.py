@@ -12,6 +12,7 @@ from scipy.integrate import trapezoid
 
 from .crcl import cockcroft_gault
 from .estimation import estimate
+from .loglinear import two_level_auc
 from .model import load_model, omega2
 from .pk import FloatArray, Params, conc_2cmt, conc_2cmt_grid, macro_constants, ss_conc_2cmt
 from .regimen import _interval, loading_dose, optimize
@@ -33,6 +34,7 @@ BMI_RANGE = (15.0, 50.0)
 DOSE_RATIO_CHECK = 4.0
 MIN_DOSE_GAP_H = 4.0
 TARGET_UNREACHABLE_PTA = 0.25
+AUC_METHOD_DISAGREEMENT = 0.30  # D-063: ~3% false alarms on simulated, correctly entered steady-state pairs
 
 
 def _parse(t: datetime | str) -> datetime:
@@ -168,6 +170,15 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
             f"No candidate regimen reaches AUC24/MIC {low:g}-{high:g} with probability >= "
             f"{TARGET_UNREACHABLE_PTA:.0%} (best {max(r['pta'] for r in recs):.0%}); review MIC, target and "
             "inputs, and consider specialist input.", "options"))
+    auc24_ss = _interval(dose_mg * 24.0 / tau / cl_s)
+    two_level = _two_level(doses, levels, (dose_mg, tau, tinf), auc24_ss["median"])
+    diff = two_level["relative_difference"]
+    if diff is not None and abs(diff) > AUC_METHOD_DISAGREEMENT:
+        warnings.append(_warning(
+            "auc_method_disagreement", "warning",
+            f"Two-level log-linear AUC24 {two_level['auc24']:.0f} mg*h/L differs from the Bayesian AUC24 "
+            f"{auc24_ss['median']:.0f} by {diff:+.0%} (limit {AUC_METHOD_DISAGREEMENT:.0%}); check level and "
+            "dose times, infusion duration, units and steady state before relying on either.", "levels"))
     out = {
         "disclaimer": DISCLAIMER,
         "method": post.method,
@@ -180,7 +191,7 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
             "dose_mg": dose_mg,
             "interval_h": tau,
             "infusion_duration_h": tinf,
-            "auc24_ss": _interval(dose_mg * 24.0 / tau / cl_s),
+            "auc24_ss": auc24_ss,
             "auc24_last_24h": auc_last,
             "trough_ss_mg_l": float(trough),
             "peak_ss_mg_l": float(peak),
@@ -200,10 +211,24 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
         "target_band_mg_l": {"low": low * mic / 24.0, "high": high * mic / 24.0},
         "recommendations": recs,
         "loading_dose": loading_dose(float(pat["weight_kg"]), model),
+        "two_level_auc": two_level,
         "warnings": warnings,
     }
     _assert_finite(out)
     return out
+
+
+def _two_level(doses: FloatArray, levels: FloatArray, current: tuple[float, float, float],
+               bayes_auc24: float) -> dict[str, Any]:
+    """Log-linear AUC24 for the response, compared only when the levels were drawn on the current regimen."""
+    r = two_level_auc(doses, levels)
+    if r["auc24"] is not None and not np.allclose(
+            (r["dose_mg"], r["interval_h"], r["infusion_duration_h"]), current, rtol=1e-9):
+        r = {k: None for k in r} | {
+            "reason": f"levels were drawn on {r['dose_mg']:g} mg q{r['interval_h']:g}h, not the current regimen"}
+    auc = r["auc24"]
+    return {"auc24": auc, "kel_per_h": r["kel_per_h"], "cmax_mg_l": r["cmax_mg_l"], "cmin_mg_l": r["cmin_mg_l"],
+            "relative_difference": None if auc is None else auc / bayes_auc24 - 1.0, "reason": r["reason"]}
 
 
 def _build_warnings(
