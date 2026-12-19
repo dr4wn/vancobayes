@@ -52,4 +52,4 @@ exact versions.
 ## Known limitations
 
 Neither SBOM covers the CPython interpreter or the container base images (`python:3.12-slim`,
-`node:22-alpine`, `nginx:alpine`, with floating tags), or the browser.
+`node:22-alpine`, `nginx:alpine`, pinned by digest since D-062), or the browser.
