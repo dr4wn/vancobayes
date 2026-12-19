@@ -91,7 +91,7 @@ describe('Landing', () => {
     expect(img).toHaveAttribute('width', '1440');
     expect(img).toHaveAttribute('height', '980');
     const faq = container.querySelectorAll('#faq details');
-    expect(faq).toHaveLength(6);
+    expect(faq).toHaveLength(5);
     faq.forEach((d) => expect(d.querySelector('summary')).not.toBeNull());
   });
 });
