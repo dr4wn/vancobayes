@@ -1,6 +1,8 @@
 # Accounts, contact and site pages: design contract
 
-Document ID: DHF-SDD-AUTH-001 · Version 0.4 · Date 2026-12-14 · Status: draft
+Document ID: DHF-SDD-AUTH-001 · Version 0.4 · Date 2026-12-14 · Status: retired 2026-12-19 (D-061)
+
+> Retired: user accounts were removed by D-061 in `DECISIONS.md`; the account sections below describe code that now exists only in git history at commit 9c0c34b, while the landing, calculator, contact and 404 routes remain current.
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 

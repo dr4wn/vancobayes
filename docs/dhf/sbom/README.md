@@ -14,6 +14,11 @@ them is DHF-SOUP-001 (`../soup.md`).
 
 Last generated 2026-12-12 with `bash scripts/sbom.sh` (after the dependency lock, D-032).
 
+On 2026-12-19 (D-061) argon2-cffi, argon2-cffi-bindings, cffi and pycparser were removed from
+`sbom-python.cdx.json` by hand, with their dependency entries, rather than by re-running the script;
+no other component changed. The counts above are after that edit. `sbom-npm.cdx.json` is unchanged
+(the removed web code added no npm packages).
+
 ## How they are generated
 
 `scripts/sbom.sh` (also available as `make sbom`):

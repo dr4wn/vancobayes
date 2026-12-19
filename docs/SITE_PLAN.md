@@ -2,6 +2,8 @@
 
 Educational demo. Not for clinical use.
 
+> Status: the signed-in home, auth and account pages planned below were built, then removed by D-061 (accounts add attack surface and no feature uses them). Those sections are kept as history; landing and contact remain current.
+
 Plan for the pages around the calculator: landing, contact, signed-in home, auth and account pages, and what to build after them.
 Routes and API are fixed by `docs/dhf/auth_design.md` (REQ-051 to REQ-064 in `docs/dhf/srs.md`). This file covers content,
 layout and wording only. All numbers quoted come from `validation/report.md` (2026-12-13 run, N = 2000 per scenario).
