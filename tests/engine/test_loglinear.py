@@ -46,6 +46,13 @@ def test_known_value_both_levels_extrapolated() -> None:
 
 
 @pytest.mark.req("REQ-065")
+def test_trough_charted_at_next_dose_start_belongs_to_previous_interval() -> None:
+    d = regimen(6)
+    r = two_level_auc(d, [[last(d) - 10, 20.0], [last(d), 10.0]])
+    assert r["auc24"] == pytest.approx(361.39336, rel=1e-6)
+
+
+@pytest.mark.req("REQ-065")
 def test_uses_latest_interval_with_two_levels() -> None:
     # extra level in an earlier interval and a third level in the sampled one: first post-distribution and last
     d = regimen(6)

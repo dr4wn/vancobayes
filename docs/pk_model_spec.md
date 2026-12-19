@@ -241,7 +241,7 @@ q24h daptomycin.
 
 Each failed condition returns a reason and no number:
 
-1. Two levels after the same dose. If several intervals hold two or more levels, the latest one is used, and in it the first level past distribution and the last level. A trough drawn before a dose and a peak after it are in different intervals and are not paired (Rybak: same interval).
+1. Two levels after the same dose. If several intervals hold two or more levels, the latest one is used, and in it the first level past distribution and the last level. A trough drawn before a dose and a peak after it are in different intervals and are not paired (Rybak: same interval). A level charted exactly at a dose start counts as the previous interval's trough.
 2. The earlier level at least 1 h after the end of infusion (Rybak: postdistributional peak 1-2 h after infusion).
 3. The later level within tau + 0.5 h of the dose start when no later dose was given (a later dose ends the interval anyway).
 4. Levels at least 4 h apart (design choice, D-063).

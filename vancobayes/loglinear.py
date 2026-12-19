@@ -67,8 +67,9 @@ def two_level_auc(doses: FloatArray, levels: FloatArray) -> dict[str, Any]:
     if len(levels) < 2:
         return _result("needs a peak and a trough drawn in the same dosing interval")
     starts = doses[:, 0]
-    # dose each level follows; levels before the first dose are rejected by the api
-    k_of = np.searchsorted(starts, levels[:, 0], side="right") - 1
+    # dose each level follows; a level charted at a dose start is that interval's trough, so it belongs to the
+    # previous dose; levels before the first dose are rejected by the api
+    k_of = np.searchsorted(starts, levels[:, 0], side="left") - 1
     # skipped: pairing a pre-dose trough with the next peak (valid at steady state by periodicity), add when
     # a pre-dose trough is the usual draw and rybak's same-interval wording is relaxed
     shared = [k for k in np.unique(k_of) if k >= 0 and np.sum(k_of == k) >= 2]
