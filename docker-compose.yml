@@ -5,15 +5,10 @@ services:
       dockerfile: api/Dockerfile
     environment:
       VANCOBAYES_DB: /data/vancobayes.db
-      # base for links in mail; never taken from the Host header
+      # public origin accepted by the contact form's same-origin check, besides the Host header's
       VANCOBAYES_PUBLIC_URL: ${VANCOBAYES_PUBLIC_URL:-http://localhost:8080}
       # only nginx (fixed address on the internal network) may set X-Real-IP
       VANCOBAYES_TRUSTED_PROXIES: 10.213.17.10/32
-      # Secure (__Host-) cookie works on http://localhost; set 0 only for plain-http demos on another host name
-      VANCOBAYES_COOKIE_SECURE: ${VANCOBAYES_COOKIE_SECURE:-1}
-      # demo mail lands as json in the data volume: scripts/demo_mail.sh prints the latest links.
-      # console delivery (VANCOBAYES_MAIL_CONSOLE=1, links in container logs) stays opt-in
-      VANCOBAYES_MAIL_OUTBOX: /data/outbox
     volumes:
       - vbdata:/data
     # internal only: no route to the internet; other containers reach it only via web. the docker host can

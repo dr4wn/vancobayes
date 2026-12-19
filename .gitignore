@@ -11,4 +11,3 @@ test-results/
 playwright-report/
 vancobayes*.zip
 /data/
-/mail-outbox/
