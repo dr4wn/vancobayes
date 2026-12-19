@@ -5,29 +5,10 @@ const PUBLIC: [path: string, title: string][] = [
   ['/', 'VancoBayes: Bayesian vancomycin dosing, educational demo'],
   ['/app', 'Calculator · VancoBayes'],
   ['/contact', 'Contact · VancoBayes'],
-  ['/login', 'Sign in · VancoBayes'],
-  ['/signup', 'Create account · VancoBayes'],
-  ['/verify-email', 'Verify email · VancoBayes'],
-  ['/forgot-password', 'Forgot password · VancoBayes'],
-  ['/reset-password', 'Reset password · VancoBayes'],
   ['/no-such-page', 'Page not found · VancoBayes'],
 ];
-const SIGNED_IN: [string, string][] = [
-  ['/home', 'Home · VancoBayes'],
-  ['/account', 'Account settings · VancoBayes'],
-];
-
-const USER = {
-  email: 'e2e-mock@example.com',
-  display_name: 'Mock User',
-  email_verified: true,
-  created_at: '2026-12-01T10:00:00Z',
-  last_login_at: '2026-12-13T09:30:00Z',
-  active_sessions: 2,
-};
-
-// stand-in session: only /me is faked, every other request hits the real api
-const fakeSession = (page: Page) => page.route('**/api/auth/me', (r) => r.fulfill({ json: { user: USER } }));
+// account pages removed (D-061): old links land on the not-found page
+const REMOVED = ['/login', '/signup', '/verify-email?token=x', '/forgot-password', '/reset-password?token=x', '/home', '/account'];
 
 async function expectPage(page: Page, path: string, title: string) {
   await page.goto(path);
@@ -43,16 +24,18 @@ async function expectPage(page: Page, path: string, title: string) {
 
 test.describe('[REQ-052] every route renders with layout, title and no axe or overflow issues', () => {
   for (const [path, title] of PUBLIC) test(`${path}`, ({ page }) => expectPage(page, path, title));
-  for (const [path, title] of SIGNED_IN) {
-    test(`${path} (signed in) [REQ-061]`, async ({ page }) => {
-      await fakeSession(page);
-      await expectPage(page, path, title);
-    });
+});
+
+test('[REQ-052] removed account routes show the not-found page', async ({ page }) => {
+  for (const path of REMOVED) {
+    await page.goto(path);
+    await expect(page).toHaveTitle('Page not found · VancoBayes');
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
   }
 });
 
 test('[REQ-052] titles are distinct per route', () => {
-  const titles = [...PUBLIC, ...SIGNED_IN].map(([, t]) => t);
+  const titles = PUBLIC.map(([, t]) => t);
   expect(new Set(titles).size).toBe(titles.length);
 });
 
@@ -77,8 +60,8 @@ test('[REQ-052] header navigation is client-side, moves focus to main, sets titl
   expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1);
 
   await openNav(page);
-  await mainNav(page).getByRole('link', { name: 'Sign in' }).click();
-  await expect(page).toHaveTitle('Sign in · VancoBayes');
+  await mainNav(page).getByRole('link', { name: 'Contact' }).click();
+  await expect(page).toHaveTitle('Contact · VancoBayes');
   await page.goBack();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page).toHaveTitle('Calculator · VancoBayes');
@@ -87,8 +70,8 @@ test('[REQ-052] header navigation is client-side, moves focus to main, sets titl
 });
 
 test('[REQ-052] skip link moves focus to main content', async ({ page }) => {
-  await page.goto('/login');
-  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+  await page.goto('/contact');
+  await expect(page.getByRole('heading', { level: 1, name: 'Contact' })).toBeVisible();
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Skip to main content' });
   await expect(skip).toBeFocused();
@@ -108,7 +91,6 @@ test.describe('390 px', () => {
     await menu.click();
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
     await expect(nav.getByRole('link', { name: 'Contact' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Create account' })).toBeVisible();
     await expectNoPageOverflow(page, 'with menu open');
     await expectNoSeriousAxe(page);
     await nav.getByRole('link', { name: 'Contact' }).click();
@@ -133,38 +115,10 @@ test.describe('390 px', () => {
 for (const width of [320, 390]) {
   test(`[REQ-050] no horizontal overflow at ${width} px on any page`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await fakeSession(page);
-    for (const [path] of [...PUBLIC.filter(([p]) => p !== '/login' && p !== '/signup'), ...SIGNED_IN]) {
-      await page.goto(path);
-      await expect(page.locator('main#main h1').first()).toBeVisible();
-      await expectNoPageOverflow(page, `on ${path} at ${width} px`);
-    }
-    await page.unroute('**/api/auth/me');
-    for (const path of ['/login', '/signup']) {
+    for (const [path] of PUBLIC) {
       await page.goto(path);
       await expect(page.locator('main#main h1').first()).toBeVisible();
       await expectNoPageOverflow(page, `on ${path} at ${width} px`);
     }
   });
 }
-
-test('[REQ-061] protected routes send anonymous users to sign in with next', async ({ page }) => {
-  for (const path of ['/home', '/account']) {
-    await page.goto(path);
-    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
-    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
-  }
-});
-
-test('[REQ-061] signed-in users visiting /login or /signup go to /home; unsafe next values stay on site', async ({ page, baseURL }) => {
-  await fakeSession(page);
-  const origin = new URL(baseURL!).origin;
-  for (const next of ['//evil.example', '/\\evil.example', 'https://evil.example/', 'javascript:alert(1)', '%2F%2Fevil.example', '/%2F%2Fevil.example', '/%5Cevil.example', '/\t/evil.example']) {
-    await page.goto(`/login?next=${encodeURIComponent(next)}`);
-    await expect(page).toHaveURL(`${origin}/home`);
-  }
-  await page.goto(`/login?next=${encodeURIComponent('/account')}`);
-  await expect(page).toHaveURL(`${origin}/account`);
-  await page.goto('/signup');
-  await expect(page).toHaveURL(`${origin}/home`);
-});

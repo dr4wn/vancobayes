@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import Contact, { LIMITS, validate } from './Contact';
+import Contact, { LIMITS, retryAfterSeconds, validate } from './Contact';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -122,6 +122,14 @@ describe('Contact', () => {
     await user.click(screen.getByRole('button', { name: 'Send message' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Too many messages from this connection. Please try again in 10 minutes.');
     expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
+  });
+
+  it('[REQ-053] Retry-After accepts delta-seconds or an http date', () => {
+    expect(retryAfterSeconds('1')).toBe(1);
+    expect(retryAfterSeconds('2.2')).toBe(3);
+    expect(retryAfterSeconds(null)).toBeNull();
+    expect(retryAfterSeconds('soon')).toBeNull();
+    expect(retryAfterSeconds(new Date(Date.now() + 90_000).toUTCString())).toBeGreaterThan(80);
   });
 
   it('[REQ-053] network failure keeps typed text and allows retry', async () => {

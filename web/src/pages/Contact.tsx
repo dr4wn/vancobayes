@@ -1,14 +1,22 @@
 import { CircleCheck, OctagonAlert, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { retryAfterSeconds } from '@/api/auth';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { controlClass } from '@/components/ui/field';
 import { Link } from '@/lib/router';
 import { cn } from '@/lib/utils';
 
-// limits from docs/dhf/auth_design.md (contact name <= 120, email <= 254, message 10-5000)
+// limits from api/openapi.yaml ContactRequest (name <= 120, email <= 254, message 10-5000)
 export const LIMITS = { name: 120, email: 254, messageMin: 10, messageMax: 5000 } as const;
+
+// Retry-After is delta-seconds or an http date
+export function retryAfterSeconds(h: string | null): number | null {
+  if (!h) return null;
+  const n = Number(h);
+  if (Number.isFinite(n)) return Math.max(0, Math.ceil(n));
+  const t = Date.parse(h);
+  return Number.isNaN(t) ? null : Math.max(0, Math.ceil((t - Date.now()) / 1000));
+}
 
 type Key = 'name' | 'email' | 'message';
 type Fields = Record<Key, string>;

@@ -1,33 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { Link, navigate, safeNext, takeQueryParam, useLocation } from './router';
-
-describe('safeNext [REQ-061]', () => {
-  it.each(['/home', '/account', '/app?sample=aki', '/a/b#c', '/a%2Fb'])('accepts same-origin path %s', (p) => expect(safeNext(p)).toBe(p));
-
-  it.each([
-    null,
-    '',
-    'home',
-    '//evil.example',
-    '///evil.example',
-    '/\\evil.example',
-    '\\\\evil.example',
-    'https://evil.example',
-    'javascript:alert(1)',
-    'data:text/html,x',
-    '%2F%2Fevil.example',
-    '/%2F%2Fevil.example',
-    '/%5Cevil.example',
-    '%252F%252Fevil.example',
-    '/%252F%252Fevil.example',
-    '/\t/evil.example',
-    '/\n/evil.example',
-    '/ /evil.example',
-    '/%E0%A4%A',
-  ])('rejects %j', (p) => expect(safeNext(p)).toBe('/home'));
-});
+import { Link, navigate, takeQueryParam, useLocation } from './router';
 
 function Where() {
   const { pathname, search } = useLocation();
@@ -38,8 +12,8 @@ describe('router', () => {
   it('navigate pushes history and re-renders subscribers; popstate updates too', async () => {
     window.history.replaceState(null, '', '/');
     render(<Where />);
-    act(() => navigate('/login?next=%2Fhome'));
-    expect(screen.getByTestId('where')).toHaveTextContent('/login?next=%2Fhome');
+    act(() => navigate('/app?sample=aki'));
+    expect(screen.getByTestId('where')).toHaveTextContent('/app?sample=aki');
     act(() => navigate('/x', { replace: true }));
     expect(window.location.pathname).toBe('/x');
     await act(async () => {
@@ -72,9 +46,9 @@ describe('router', () => {
   });
 
   it('takeQueryParam returns value and removes only that param', () => {
-    window.history.replaceState(null, '', '/verify-email?token=abc&x=1');
-    expect(takeQueryParam('token')).toBe('abc');
-    expect(window.location.pathname + window.location.search).toBe('/verify-email?x=1');
-    expect(takeQueryParam('token')).toBeNull();
+    window.history.replaceState(null, '', '/app?sample=aki&x=1');
+    expect(takeQueryParam('sample')).toBe('aki');
+    expect(window.location.pathname + window.location.search).toBe('/app?x=1');
+    expect(takeQueryParam('sample')).toBeNull();
   });
 });
