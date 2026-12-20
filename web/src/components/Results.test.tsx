@@ -74,4 +74,33 @@ describe('Results', () => {
     expect(screen.getByText(/No candidate regimen reaches the target/)).toBeInTheDocument();
     expect(screen.getByTestId('metric-auc')).toHaveTextContent(`PTA ${pct(fx.estimate.current_regimen.pta)}`);
   });
+  it('[REQ-065][REQ-066] two-level log-linear AUC sits beside the Bayesian AUC; disagreement uses the warning list', () => {
+    // injected: no sample has a same-interval peak and trough at steady state
+    const res = withOverrides(fx.estimate, {
+      two_level_auc: { auc24: 371.4, kel_per_h: 0.08, cmax_mg_l: 30.2, cmin_mg_l: 12.9, relative_difference: -0.36, reason: null },
+      warnings: [
+        {
+          code: 'auc_method_disagreement',
+          severity: 'warning',
+          message: 'Two-level log-linear AUC24 371 mg*h/L differs from the Bayesian AUC24 580 by -36% (limit 30%).',
+          field: 'levels',
+        },
+      ],
+    });
+    render(<Results res={res} loading={false} outdated={false} />);
+    expect(screen.getByTestId('two-level-auc')).toHaveTextContent('Two-level log-linear AUC24 (second opinion): 371 mg·h/L, −36% vs Bayesian');
+    const item = within(screen.getByRole('region', { name: 'Warnings' })).getByText(/differs from the Bayesian AUC24/).closest('li')!;
+    expect(item.dataset.severity).toBe('warning');
+    expect(item).toHaveTextContent('Warning:');
+  });
+
+  it('[REQ-065] two-level line gives the reason when the method does not apply, and is absent without the field', () => {
+    const res = fx.estimates.aki;
+    const { unmount } = render(<Results res={res} loading={false} outdated={false} />);
+    expect(screen.getByTestId('two-level-auc')).toHaveTextContent(`not computed, ${res.two_level_auc!.reason}.`);
+    expect(screen.getByTestId('two-level-auc')).toHaveTextContent(/not at steady state/);
+    unmount();
+    render(<Results res={withOverrides(res, { two_level_auc: undefined })} loading={false} outdated={false} />);
+    expect(screen.queryByTestId('two-level-auc')).not.toBeInTheDocument();
+  });
 });

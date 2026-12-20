@@ -2605,5 +2605,13 @@
     "high": 25.0,
     "low": 16.666666666666668
   },
+  "two_level_auc": {
+    "auc24": null,
+    "cmax_mg_l": null,
+    "cmin_mg_l": null,
+    "kel_per_h": null,
+    "reason": "not at steady state: 4 doses of 1000 mg q12h reach about 71% of steady state with the measured half-life 26.9 h (needs 90%)",
+    "relative_difference": null
+  },
   "warnings": []
 }

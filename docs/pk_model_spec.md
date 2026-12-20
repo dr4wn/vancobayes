@@ -203,3 +203,55 @@ I verified these through the authors' executive summary (JPIDS 2020;9:281-284, T
 | Primary page and table numbers; erratum content | Paywalled (journals.lww.com returned 402) | **No** |
 | Guideline Recs 1, 3, 8, 9, 12, 13, 14 | JPIDS executive summary (PMC7358040) Table 2 | Yes (authors' own summary) |
 | Guideline IHD mg/kg doses; adult AKI AUC threshold; AJHP page numbers | Full guideline not accessible (OUP returned 403) | **No** |
+
+## 11. Two-level log-linear AUC24 (second opinion, D-063)
+
+`vancobayes/loglinear.py::two_level_auc` computes steady-state AUC24 from a peak and a trough without the
+population model, so it can disagree with the Bayesian estimate when an input is wrong. The response carries it as
+`two_level_auc` (REQ-065), and `auc_method_disagreement` warns when it is more than 30% from the Bayesian AUC24
+median (REQ-066).
+
+### 11.1 Sources
+
+| Item | Source | How verified |
+|---|---|---|
+| Equations | Pai MP, Russo A, Novelli A, Venditti M, Falcone M. Simplified equations using two concentrations to calculate area under the curve for antimicrobials with concentration-dependent pharmacodynamics: daptomycin as a motivating example. *Antimicrob Agents Chemother.* 2014;58(6):3162-3167. doi:10.1128/AAC.02355-14, PMID 24663017, PMC4068499 | Full text read on PMC (2026-12-19): Materials and Methods, "Calculation of area under the curve", equations 1-5 and the text after them. Page number of that section UNVERIFIED (PMC HTML has no page breaks). |
+| Vancomycin application | Pai MP, Neely M, Rodvold KA, Lodise TP. Innovative approaches to optimizing the delivery of vancomycin in individual patients. *Adv Drug Deliv Rev.* 2014;77:50-57. doi:10.1016/j.addr.2014.05.016, PMID 24910345 | Metadata (Crossref, PubMed) and Rybak 2020 ref 57. **Full text not read**: open access (CC BY-NC-ND) but ScienceDirect returned 403 to every automated route. Its own equation numbers and pages are UNVERIFIED. |
+| Sampling conditions | Rybak 2020 (section 1), section "Therapeutic Monitoring", subsection "First-order PK analytic equations" | Article HTML on academic.oup.com read 2026-12-19: two timed steady-state concentrations, "a near steady-state, postdistributional peak (1 to 2 hours after end of infusion)", trough "within the same dosing interval (if possible)", equations "based in part on an original approach proposed by Begg, Barclay, and Duffull" and "modified by Pai and Rodvold" (ref 57 = Pai 2014 ADDR). No equations and no agreement threshold are given there. Page numbers UNVERIFIED. |
+
+### 11.2 Equations
+
+Times are hours from the start of the sampled dose: t_p peak, t_t trough, t_inf infusion duration, tau interval.
+
+```
+kel    = ln(C_p / C_t) / (t_t - t_p)                       Pai AAC 2014 eq 1 (Sawchuk-Zaske)
+C_max  = C_p * exp(kel * (t_p - t_inf))                    back-extrapolated to the end of infusion
+C_min  = C_t * exp(-kel * (tau - t_t))                     forward-extrapolated to the end of the interval
+AUCtau = t_inf * (C_max + C_min) / 2 + (C_max - C_min) / kel    eq 5 (multiple doses)
+AUC24  = AUCtau * 24 / tau
+```
+
+Eq 4 defines the first term as `0.5 * t' * (Cmax + Cmin)` with t' the infusion time, a linear trapezoid
+over the infusion. The second term is the log-linear area from the end of infusion to the end of the interval. The
+extrapolations are described in words after eq 5 ("extrapolated to the end of infusion using the Sawchuk-Zaske
+method"). The `* 24 / tau` step is the steady-state definition of daily AUC. It is not in Pai AAC 2014, which used
+q24h daptomycin.
+
+### 11.3 Applicability
+
+Each failed condition returns a reason and no number:
+
+1. Two levels after the same dose. If several intervals hold two or more levels, the latest one is used, and in it the first level past distribution and the last level. A trough drawn before a dose and a peak after it are in different intervals and are not paired (Rybak: same interval). A level charted exactly at a dose start counts as the previous interval's trough.
+2. The earlier level at least 1 h after the end of infusion (Rybak: postdistributional peak 1-2 h after infusion).
+3. The later level within tau + 0.5 h of the dose start when no later dose was given (a later dose ends the interval anyway).
+4. Levels at least 4 h apart (design choice, D-063).
+5. Peak above trough.
+6. Infusion shorter than the interval.
+7. Steady state: the regular run (same dose and infusion, starts within 0.5 h of tau) ending at the sampled dose must reach >= 90% of steady state, 1 - exp(-kel * n * tau) with kel from the two levels (about 3.3 half-lives; design choice, D-063). Earlier different doses, such as a load, are not credited.
+8. In the service only: the sampled regimen must equal the current regimen, so that both AUCs describe the same dosing.
+
+### 11.4 Measured behaviour (computed here, not from a source)
+
+- One-compartment data at true steady state: within 0.5% of dose * 24 / tau / CL (`tests/engine/test_loglinear.py`).
+- Goti two-compartment data, noiseless, 80 doses, peak 1 h after infusion, trough at tau: +0.2% to +7.7% on 15 covariate and eta cases (q8h and q12h). The monoexponential fit misses the distribution phase. With q24h and a 1.5 h infusion the bias reached about +10%.
+- 2000 simulated patients (`python -m validation.two_level_threshold`, macOS arm64): with residual error, log-linear vs true AUC24 MPE -6.0%, RMSE 25.1%; Bayesian MPE -0.4%, RMSE 22.7%.

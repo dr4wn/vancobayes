@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import yaml
 from fastapi.testclient import TestClient
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 
 from api.app import DISCLAIMER, app, model_info
 from api.core import MAX_BODY_BYTES, handle
@@ -318,6 +318,30 @@ def test_prior_only_without_levels() -> None:
     assert not r["observations"]
 
 
+# stable sample with both levels after the 5th dose (48 h): peak 1 h after infusion, trough before 60 h
+TWO_LEVEL = [{"time": "2026-03-04T10:30:00Z", "concentration_mg_l": 27.3},
+             {"time": "2026-03-04T19:30:00Z", "concentration_mg_l": 14.0}]
+
+
+@pytest.mark.req("REQ-065", "REQ-026")
+def test_two_level_auc_contract_and_round_trip() -> None:
+    b = body()
+    b["levels"] = TWO_LEVEL
+    r = post_ok(b)
+    validate(r, "EstimateResponse")
+    t = r["two_level_auc"]
+    assert t["reason"] is None and 300 < t["auc24"] < 900 and t["cmax_mg_l"] > 27.3 and t["cmin_mg_l"] < 14.0
+    assert t["relative_difference"] == pytest.approx(t["auc24"] / r["current_regimen"]["auc24_ss"]["median"] - 1)
+    assert json.loads(json.dumps(t)) == t
+    # contract rejects drift in the object
+    with pytest.raises(ValidationError):
+        validate({**t, "extra": 1}, "TwoLevelAuc")
+    with pytest.raises(ValidationError):
+        validate({k: v for k, v in t.items() if k != "reason"}, "TwoLevelAuc")
+    for sample in SAMPLE:
+        assert estimate(sample)["two_level_auc"]["reason"]  # no sample has a same-interval pair at steady state
+
+
 # in-browser demo: api/core.handle runs under pyodide and must answer exactly like the server
 
 def _same(path: str, raw: str) -> None:
@@ -333,6 +357,8 @@ PARITY = {
     "umol": _case(lambda b: b["patient"].update(scr_mg_dl=88)),
     "not_an_object": [],
     "valid": _case(lambda b: b.update(options={"n_samples": 200})),
+    # peak and trough after the same dose, so the two-level log-linear auc is computed (REQ-065)
+    "two_level": _case(lambda b: b.update(levels=TWO_LEVEL, options={"n_samples": 200})),
 }
 
 
@@ -340,6 +366,12 @@ PARITY = {
 @pytest.mark.parametrize("name", PARITY)
 def test_browser_handler_matches_server(name: str) -> None:
     _same("/api/estimate", json.dumps(PARITY[name]))
+
+
+@pytest.mark.req("REQ-065")
+def test_browser_handler_matches_server_on_two_level_auc() -> None:
+    assert json.loads(handle("/api/estimate", json.dumps(PARITY["two_level"]))[1])["two_level_auc"]["auc24"] > 0
+    _same("/api/estimate", json.dumps(PARITY["two_level"]))
 
 
 @pytest.mark.req("REQ-004")
