@@ -25,6 +25,7 @@ Assets are contact messages (sender name, email, text and IP) and service availa
 | IP spoofing to dodge throttles | `X-Real-IP` trusted only from configured proxies (default none); uvicorn `--no-proxy-headers` |
 | Secrets in logs | (*Retired*, D-061: no tokens, mail or audit log remain; nginx token redaction removed with them) |
 | Unbounded storage | age-based retention and row cap on the contact table (audit table dropped by D-061) |
+| Supply chain (vulnerable or tampered dependency, moved action tag or image tag) | `requirements.lock`, `requirements-dev.lock` and `web/package-lock.json`; CI `audit` job runs `pip-audit` and `npm audit` and fails on known vulnerabilities; GitHub Actions pinned by commit SHA; base images pinned by digest; Dependabot for pip, npm, github-actions and docker (D-062) |
 
 ## Red team rounds
 
@@ -55,5 +56,6 @@ Round 2 (browser) found no way in.
 - Distributed attackers with many IPs can still fill the contact table up to its 5000-row cap (5 messages per IP per hour), pushing out older messages.
 - Locally built images can contain the build machine's proxy CA when built with the sandbox shim Dockerfiles; CI images do not.
 - The nginx master process runs as root (standard image behaviour; workers drop privileges).
+- Supply chain: the audit job runs on push and pull request only, so an advisory published later shows at the next run; Dependabot covers pip, npm, actions and images, but its pip updater does not rewrite the two lock files, so those are bumped by hand; lock files carry no hashes (`pip install --require-hashes` not used); the digests pin the base image, not the packages the image's own OS ships.
 - No alerting on throttle spikes. Add it before any real deployment.
 - Retired with accounts (D-061): token URLs in Playwright traces, combining-mark passwords, and the lack of multi-factor authentication and breached-password checks no longer apply.

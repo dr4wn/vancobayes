@@ -19,7 +19,9 @@ SOUP item is treated as able to contribute to a hazardous situation unless state
 |---|---|---|
 | Python | `requirements.lock` (exact `==` pins for all 20 runtime packages, D-032), applied as pip constraints (`-c requirements.lock`) in `api/Dockerfile`, `.github/workflows/ci.yml`, `Makefile` (`install`) and `scripts/sbom.sh`; cross-checked against `docs/dhf/sbom/sbom-python.cdx.json` and `importlib.metadata` in the development environment on 2026-12-12 | `pyproject.toml` still declares minimum versions (`>=`); the lock is what Docker, CI and the SBOM install. |
 | npm | `web/package-lock.json` (lockfileVersion 3) | Exact versions locked; `npm ci` in `web/Dockerfile` and CI installs exactly these. |
-| Container base images | `api/Dockerfile` (`python:3.12-slim`), `web/Dockerfile` (`node:22-alpine` build stage, `nginx:alpine` runtime) | Tags float, not pinned by digest. |
+| Container base images | `api/Dockerfile` (`python:3.12-slim`), `web/Dockerfile` (`node:22-alpine` build stage, `nginx:alpine` runtime) | Pinned by `sha256` digest of the multi-arch index (D-062): `python:3.12-slim`, `node:22-alpine`, `nginx:alpine`. Dependabot (docker) proposes digest bumps. The digest fixes the image, not its contents' patch level: a new digest is a deliberate update. |
+| Development tools (Python) | `requirements-dev.lock` (exact `==` pins for pytest, mypy, ruff, httpx, matplotlib, PyYAML, jsonschema, cyclonedx-bom, pip-audit and their dependencies, 65 packages, D-062), applied as a second pip constraints file in `.github/workflows/ci.yml` and `Makefile` (`install`) | Resolved on 2026-12-19 for Python 3.12 and 3.13 on macOS; refresh with `pip install --dry-run --report` against `.[dev]` and the runtime lock. |
+| CI actions | `.github/workflows/*.yml`: every `uses:` pinned by full commit SHA with the version as a trailing comment (D-062) | Dependabot (github-actions) proposes bumps as a SHA plus new comment. |
 
 **Configuration status (closed for Python packages; DHF-HA-001 NI-13):** all 16 versions in
 `requirements.lock` match `sbom-python.cdx.json` exactly. In the development environment, 15 of 16
@@ -29,8 +31,8 @@ match. The exception is `idna`: 3.19 is installed, 3.22 is locked. It is a trans
 with the locked versions of NumPy, SciPy, Pydantic, FastAPI, Starlette and Uvicorn. The seeded
 posterior samples (REQ-019, `test_samples_reproducible_with_seed`) depend on the NumPy random stream,
 which NumPy does not guarantee to be identical across versions; the lock fixes it. Still open:
-CPython itself differs (3.13.18 in development, 3.12 in Docker and CI, D-029), and base-image tags
-are not digest-pinned.
+CPython itself differs (3.13.18 in development, 3.12 in Docker and CI, D-029). Base images are
+digest-pinned since D-062.
 
 ## 3. Runtime SOUP: Python (API service and engine)
 
@@ -89,7 +91,7 @@ All versions from `web/package-lock.json`.
 | @fontsource-variable/inter | 5.3.1 | Fontsource project (Inter typeface by Rasmus Andersson) | OFL-1.1 |
 | pyodide (static demo build only, D-060) | 314.0.8; fetched at run time from jsDelivr at the same version: CPython 3.14.2, numpy 2.4.6, scipy 1.18.0, pydantic 2.12.5, pydantic_core 2.41.5 | Pyodide project | MPL-2.0 |
 
-Shipped transitive packages (85 components in total in `sbom-npm.cdx.json`) include the d3 modules
+Shipped transitive packages (88 components in total in `sbom-npm.cdx.json`) include the d3 modules
 (e.g., d3-scale 4.0.3, d3-shape 3.2.1), @reduxjs/toolkit 2.16.0, immer 11.2.14, react-redux 9.3.1
 and victory-vendor 38.2.0 (via recharts); @floating-ui/dom 1.8.0 and react-remove-scroll 2.7.2 (via
 Radix); and scheduler 0.28.0 (via react-dom).
@@ -120,28 +122,30 @@ are from `pip show` (Python) and `web/package-lock.json` (npm).
 | tailwindcss, @tailwindcss/vite | 4.3.5 | Generates the CSS shipped to the browser | Warning or banner styling and contrast (REQ-001, REQ-037); checked by the axe scan |
 | vite, @vitejs/plugin-react | 8.4.2, 6.3.1 | Bundles the web client | Wrong bundle; covered by e2e against the built app in CI |
 | typescript | 5.9.3 | Type checking, transpilation | Type errors missed |
-| nginx (image `nginx:alpine`) | floating tag | Serves the built client and proxies `/api` in Docker (`web/nginx.conf`) | HZ-20 |
-| Node.js (`node:22-alpine`; dev 22.23.5) / npm 10.9.9 | 22.x | Build-time runtime | Build failure |
-| pytest | 9.1.1 | Python test runner, JUnit XML for traceability | False pass or fail; mitigated by independent verification (PLAN.md phase 5) |
+| nginx (image `nginx:alpine`) | pinned by digest (D-062) | Serves the built client and proxies `/api` in Docker (`web/nginx.conf`) | HZ-20 |
+| Node.js (`node:22-alpine`, digest-pinned, D-062; dev 22.23.5) / npm 10.9.9 | 22.x | Build-time runtime | Build failure |
+| pytest | 9.2.0 | Python test runner, JUnit XML for traceability | False pass or fail; mitigated by independent verification (PLAN.md phase 5) |
 | httpx | 0.29.0 | FastAPI TestClient transport | API tests |
-| jsonschema, PyYAML | 4.26.0, 6.0.3 | Response validation against `api/openapi.yaml` in tests | Contract violations missed |
+| jsonschema, PyYAML | 4.26.0, 6.0.5 | Response validation against `api/openapi.yaml` in tests | Contract violations missed |
 | matplotlib | 3.11.2 | Validation report figures | Report figures only |
-| mypy, ruff | 2.3.1, 0.17.7 | Static analysis | Defects missed |
+| mypy, ruff | 2.5.0, 0.17.8 | Static analysis | Defects missed |
 | vitest, jsdom, @testing-library/* | 5.1.2, 31.2.0, react 16.3.3 / dom 10.4.2 / user-event 14.6.15 / jest-dom 8.0.0 | Web unit and component tests | False pass or fail |
 | @playwright/test | 1.63.0 | End-to-end tests and screenshots | False pass or fail |
 | @axe-core/playwright | 4.14.1 | Accessibility scan (REQ-037) | Accessibility defects missed |
 | eslint, typescript-eslint, eslint-plugin-react-hooks | 10.17.0, 8.75.0, 7.1.1 | Linting (hooks rules protect `useMemo` dependency correctness, HZ-17) | Defects missed |
 | openapi-typescript | 7.13.0 | Generates `web/src/api/schema.d.ts` from the contract | Client and contract drift |
 | cyclonedx-bom (cyclonedx-py), @cyclonedx/cyclonedx-npm | 9.0.2, 7.0.1 | SBOM generation | Incomplete SBOM |
-| GitHub Actions (`actions/checkout@v4`, `setup-python@v5`, `setup-node@v4`, `upload-artifact@v4`) | major tags | CI execution | CI evidence unreliable |
+| GitHub Actions (checkout, setup-python, setup-node, upload-artifact, download-artifact, upload-pages-artifact, deploy-pages) | pinned by commit SHA, versions in `.github/workflows/*.yml` comments (D-062) | CI execution | CI evidence unreliable |
+| pip-audit | 2.10.1 | Known-vulnerability scan of `requirements.lock` and `requirements-dev.lock` in CI (D-062) | Vulnerable SOUP missed |
 
 ## 6. Known-anomaly review approach
 
 Planned, not yet performed for a release:
 
 1. **Trigger:** before each release, and whenever a SOUP version changes in the lock files.
-2. **Sources:** the SBOMs in `docs/dhf/sbom/` checked against OSV / GitHub Security Advisories (for
-   example `pip-audit` and `npm audit`, neither configured in CI yet), plus release notes and issue
+2. **Sources:** the SBOMs in `docs/dhf/sbom/` checked against OSV / GitHub Security Advisories (`pip-audit` and
+   `npm audit` run in the CI `audit` job and fail it on any known vulnerability, D-062; both were clean on
+   2026-12-19), plus release notes and issue
    trackers of the items in sections 3 and 4 for the versions in use.
 3. **Focus for numerical SOUP (NumPy, SciPy):** changes to `optimize.minimize` (L-BFGS-B,
    Nelder-Mead bounds handling), `linalg.eigh` and the random `Generator` streams. Any change is
@@ -159,5 +163,5 @@ Planned, not yet performed for a release:
 | Runtime SOUP, Python, directly used (incl. CPython and Starlette) | 8 |
 | Runtime SOUP, web, direct dependencies | 9 |
 | Runtime SOUP, total listed individually | 17 (Python versions locked in `requirements.lock`) |
-| SBOM components (all transitive, shipped) | Python 16, npm 85 (see `docs/dhf/sbom/README.md`) |
+| SBOM components (all transitive, shipped) | Python 16, npm 88 (see `docs/dhf/sbom/README.md`) |
 | Build, test and deployment tools | 17 rows (section 5) |
