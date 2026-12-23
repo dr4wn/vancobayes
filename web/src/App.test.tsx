@@ -98,7 +98,7 @@ describe('App', () => {
     expect(screen.queryByTestId('outdated')).not.toBeInTheDocument();
   });
 
-  it('requests V1 sensitivity on demand and retries a failed comparison', async () => {
+  it('[REQ-067] requests V1 sensitivity on demand and retries a failed comparison', async () => {
     const calls = mockApi();
     const user = userEvent.setup();
     render(<App />);
@@ -127,7 +127,7 @@ describe('App', () => {
     }
   });
 
-  it('discards a pending comparison when the inputs change', async () => {
+  it('[REQ-067] discards a pending comparison when the inputs change', async () => {
     mockApi();
     const user = userEvent.setup();
     render(<App />);

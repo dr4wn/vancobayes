@@ -382,6 +382,7 @@ def test_browser_handler_matches_server_on_raw_bodies() -> None:
         assert json.loads(handle(path)[1]) == client.get(path).json()
 
 
+@pytest.mark.req("REQ-067")
 def test_v1_sensitivity_is_opt_in_and_validated_on_both_transports() -> None:
     req = body()
     assert "v1_sensitivity" not in estimate("stable")

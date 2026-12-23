@@ -64,6 +64,7 @@ def test_current_regimen_and_parameters(base_request: dict) -> None:
     assert 200 < cr["auc24_last_24h"] < 1000
 
 
+@pytest.mark.req("REQ-067")
 def test_v1_sensitivity_matches_independent_refit(base_request: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     base_request["options"] = {"seed": 17, "n_samples": 200, "mic_mg_l": 2, "crcl_weight_basis": "ideal"}
     baseline = run_estimate(base_request)
@@ -81,6 +82,7 @@ def test_v1_sensitivity_matches_independent_refit(base_request: dict, monkeypatc
     assert comparison["alternative_auc24"] != comparison["baseline_auc24"]
 
 
+@pytest.mark.req("REQ-067")
 def test_v1_sensitivity_without_levels_preserves_prior_clearance(base_request: dict) -> None:
     base_request["options"] = {"include_v1_sensitivity": True}
     base_request["levels"] = []

@@ -25,10 +25,11 @@ and linked to their decision record; unmarked items remain proposals.
    Add "dose now or wait", AUC over the next 24-48 h, and a selected regimen drawn on the chart with its band.
    The engine already superposes arbitrary dose lists over posterior samples, so future doses are appended.
    Effort M. `service.py`, `pk.py`, `openapi.yaml` (`proposed_regimen`), `ConcChart.tsx`, `RegimenTable.tsx`.
-2. **Assumption sensitivity panel ("why this result").** Rerun the estimate under each UNVERIFIED alternative
-   already recorded in the model file (V1 55.9 vs 58.4, omega convention, CrCl weight basis, HD on/off) and
-   show prior vs posterior. Turns the provenance caveats into numbers a reader can see. Effort S-M.
-   `service.py` loop over model variants, new `Explain.tsx`.
+2. **Assumption sensitivity panel ("why this result").** **Done 2026-12-22 (D-064; REQ-067).** The results
+   view can rerun the current estimate on demand with population V1 = 55.9 L instead of 58.4 L, using the
+   same inputs and seed, and shows both median steady-state AUC24 values. This completes the concrete
+   alternative encoded in the model file. Omega convention, CrCl weight basis and HD handling remain
+   separate follow-ups because they are not represented as alternative parameter values.
 3. **Misspecification arms in the validation study.** Simulate with V1 = 55.9 L and with another published
    model, estimate with Goti. The current study uses one model for both, so it cannot show model error.
    Effort M (V1 arm alone S). `validation/run_study.py`, `validation/report.md`.
@@ -81,6 +82,6 @@ and linked to their decision record; unmarked items remain proposals.
 
 ## Suggested sequence
 
-Tier 0 and items 4, 6 and 8 are complete. Next, items 1, 2 and 3 fit together because they share forecasting
-and model-variant plumbing and together answer "how wrong could this be". Item 5 follows that work; item 7 is
-independent. Raw investigation notes are not committed; this file is the record.
+Tier 0 and items 2, 4, 6 and 8 are complete. Next, items 1 and 3 share forecasting and model-variant plumbing
+and together extend the answer to "how wrong could this be". Item 5 follows that work; item 7 is independent.
+Raw investigation notes are not committed; this file is the record.

@@ -1,6 +1,6 @@
 # Software Requirements Specification: VancoBayes
 
-Document ID: DHF-SRS-001 · Version 0.1 · Status: mock design history file for a portfolio project.
+Document ID: DHF-SRS-001 · Version 0.2 · Date 2026-12-23 · Status: mock design history file for a portfolio project.
 Educational demo. Not for clinical use.
 
 Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` parses the table rows below
@@ -97,6 +97,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | REQ-063 | Responses carry security headers (CSP without inline script, frame-ancestors 'none', nosniff, Referrer-Policy, Permissions-Policy); contact responses are not cacheable. Amended by D-061 (was: auth responses). | T |
 | REQ-065 | When a peak and a trough were drawn after the same dose of the current regimen at steady state, the response field `two_level_auc` gives the steady-state AUC24 from the two-level log-linear (Sawchuk-Zaske) equations with the Pai et al. 2014 infusion trapezoid, with kel, extrapolated Cmax and Cmin and its relative difference from the Bayesian AUC24 median; otherwise every number is null and `reason` states which condition failed (fewer than two levels after one dose, level within 1 h of the end of infusion, trough beyond one interval, levels < 4 h apart, peak not above trough, < 90% of steady state on a regular regimen, levels not on the current regimen). The results view shows it in one line beside the Bayesian AUC. The same output comes from the HTTP API and the in-browser engine. | T |
 | REQ-066 | An `auc_method_disagreement` warning is raised when the two-level log-linear AUC24 differs from the Bayesian AUC24 median by more than 30% in either direction (D-063). | T |
+| REQ-067 | When `options.include_v1_sensitivity` is true, `/api/estimate` returns `v1_sensitivity` with the baseline and alternative population V1 values and median steady-state AUC24 for the current regimen, recomputed from the same request and seed; the baseline AUC matches `current_regimen.auc24_ss.median`, and the field is absent by default. HTTP and in-browser engines return the same output. After an estimate, the results view can request the comparison on demand, labels both V1 values UNVERIFIED, and discards a pending or displayed comparison when inputs change. | T |
 | REQ-039 | A simulation-estimation study on >= 1000 virtual patients reports MPE and RMSE of estimated vs true AUC24 for prior-only, 1-level and 2-level scenarios in `validation/report.md`. | T |
 
 ## Retired requirements

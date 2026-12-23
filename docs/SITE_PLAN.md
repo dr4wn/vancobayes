@@ -97,7 +97,7 @@ reviewing how a SaMD-style project is documented." Plus: "Not for patients, and 
 | Uncertainty, not a single number | Every estimate carries a 90% interval: AUC24, CL, V1, half-life. The chart shades the band around the posterior median and shows the prior for comparison. | `Results.tsx`, `ConcChart.tsx`, REQ-021/030 |
 | Regimens ranked by PTA | Up to 12 intermittent regimens (250-3000 mg, q8h to q48h) with predicted AUC24, peak, trough and the probability AUC24/MIC lands in 400-600. | `RegimenTable.tsx`, REQ-022/023 |
 | Warnings when inputs look wrong | Flags out-of-population weight or CrCl, levels drawn during an infusion, stale creatinine, dialysis/creatinine mismatch, poor fit and prior-only estimates. | REQ-005 to REQ-010 |
-| Assumptions in the open | The model-info drawer lists every parameter with its source. Values that could not be confirmed against the original paper are marked UNVERIFIED. | `ModelDrawer.tsx`, REQ-027/033 |
+| Assumptions in the open | The model-info drawer lists every parameter with its source and marks unconfirmed values UNVERIFIED. Results can compare the documented 58.4 L and 55.9 L V1 assumptions on demand. | `ModelDrawer.tsx`, `V1Sensitivity.tsx`, REQ-027/033/067 |
 | Three synthetic cases | Stable renal function, acute kidney injury and intermittent hemodialysis, one click each. | `api/samples.py` |
 | Documented like a device | A mock design history file: intended use, IEC 62304 class, ISO 14971 hazard analysis, requirements traced to passing tests. | `docs/dhf/` |
 
@@ -287,7 +287,7 @@ Effort: S = hours, M = a day or two, L = several days. "ROADMAP" refers to item 
 
 | Item | Why | Effort | ROADMAP |
 |---|---|---|---|
-| "Why this result" page / panel | Shows the estimate under each UNVERIFIED alternative | S-M | 2 |
+| Broader assumption-sensitivity panel | Extends the shipped V1 comparison to omega convention, CrCl weight basis and HD handling | M | Follow-up to 2 |
 | External-data check page | Feasibility comparison on open real-world data, clearly labelled | L | 9 |
 | Design history file browser `/dhf` | Renders `docs/dhf/` with traceability links for reviewers | M | 13 |
 
