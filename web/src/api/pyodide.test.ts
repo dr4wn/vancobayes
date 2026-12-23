@@ -68,13 +68,14 @@ describe.skipIf(!RUN)('pyodide engine matches native python', () => {
 
   it.each(['stable', 'aki', 'hemodialysis'])('estimate for sample %s', (id) => {
     const sample = (JSON.parse(native('/api/samples').body) as { id: string; request: object }[]).find((s) => s.id === id)!;
-    const body = JSON.stringify({ ...sample.request, options: { seed: 20240101 } });
+    const body = JSON.stringify({ ...sample.request, options: { seed: 20240101, include_v1_sensitivity: true } });
     const t = performance.now();
     const got = call('/api/estimate', body);
     console.log(`pyodide estimate ${id}: ${(performance.now() - t).toFixed(0)} ms`);
     const want = native('/api/estimate', body);
     expect(got.status).toBe(200);
     expect(want.status).toBe(200);
+    expect(JSON.parse(got.body).v1_sensitivity.alternative_auc24).toBeGreaterThan(0);
     expect(diffs(JSON.parse(got.body), JSON.parse(want.body))).toEqual([]);
   });
 

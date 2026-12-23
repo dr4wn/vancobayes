@@ -1,6 +1,7 @@
 import json
 import math
 import time
+from copy import deepcopy
 from datetime import UTC
 from pathlib import Path
 from typing import Any
@@ -61,6 +62,30 @@ def test_current_regimen_and_parameters(base_request: dict) -> None:
     assert a["median"] == pytest.approx(2500 / params["CL"]["median"], rel=1e-6)
     # window 23.5-47.5 h ends at last level; plausible range for 2500 mg/day
     assert 200 < cr["auc24_last_24h"] < 1000
+
+
+def test_v1_sensitivity_matches_independent_refit(base_request: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    base_request["options"] = {"seed": 17, "n_samples": 200, "mic_mg_l": 2, "crcl_weight_basis": "ideal"}
+    baseline = run_estimate(base_request)
+    compared = run_estimate({**base_request, "options": {**base_request["options"], "include_v1_sensitivity": True}})
+    comparison = compared.pop("v1_sensitivity")
+    assert compared == baseline
+    model = deepcopy(service.load_model())
+    assert model["theta"]["V1"]["value"] == comparison["baseline_v1_l"] == 58.4
+    assert comparison["baseline_auc24"] == baseline["current_regimen"]["auc24_ss"]["median"]
+    model["theta"]["V1"]["value"] = 55.9
+    monkeypatch.setattr(service, "load_model", lambda: model)
+    independent = run_estimate(base_request)
+    assert comparison["alternative_v1_l"] == 55.9
+    assert comparison["alternative_auc24"] == independent["current_regimen"]["auc24_ss"]["median"]
+    assert comparison["alternative_auc24"] != comparison["baseline_auc24"]
+
+
+def test_v1_sensitivity_without_levels_preserves_prior_clearance(base_request: dict) -> None:
+    base_request["options"] = {"include_v1_sensitivity": True}
+    base_request["levels"] = []
+    comparison = run_estimate(base_request)["v1_sensitivity"]
+    assert comparison["alternative_auc24"] == comparison["baseline_auc24"]
 
 
 @pytest.mark.req("REQ-021", "REQ-040")
