@@ -43,6 +43,8 @@ source .venv/bin/activate
 make install
 ```
 
+The locked Pillow source build requires a C compiler and JPEG and zlib development headers.
+
 Start the API:
 
 ```bash
