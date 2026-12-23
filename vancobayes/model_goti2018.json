@@ -18,6 +18,7 @@
     },
     "V1": {
       "value": 58.4,
+      "alternative_value": 55.9,
       "unit": "L",
       "description": "Typical central volume, non-dialysis patient with weight 70 kg",
       "source": "Secondary: Mena 2023 Table 2; Oda 2023 Table 2; Relouw 2026 Table 2; PMC13338758 (2026) Methods (58.4). CONFLICT: Song 2026 attributes 55.9 to several software implementations (see conflict_note, docs/pk_model_spec.md section 4.1). Primary p./Table UNVERIFIED.",

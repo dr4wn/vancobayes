@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from copy import deepcopy
 from datetime import UTC, datetime
 from typing import Any
 
@@ -111,8 +112,8 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
     crcl = cockcroft_gault(float(pat["age_years"]), pat["sex"], float(pat["weight_kg"]),
                            float(pat["height_cm"]), scr, basis, model)
     crcl_model = crcl["crcl_model_ml_min"]
-    post = estimate(model, {"crcl_model": crcl_model, "weight_kg": float(pat["weight_kg"]), "dialysis": dialysis},
-                    doses, levels, n_samples, seed)
+    covariates = {"crcl_model": crcl_model, "weight_kg": float(pat["weight_kg"]), "dialysis": dialysis}
+    post = estimate(model, covariates, doses, levels, n_samples, seed)
     s = post.samples
     cl_s = s[:, 0]
     ps = Params(*(s[:, i : i + 1] for i in range(4)))
@@ -170,7 +171,8 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
             f"No candidate regimen reaches AUC24/MIC {low:g}-{high:g} with probability >= "
             f"{TARGET_UNREACHABLE_PTA:.0%} (best {max(r['pta'] for r in recs):.0%}); review MIC, target and "
             "inputs, and consider specialist input.", "options"))
-    auc24_ss = _interval(dose_mg * 24.0 / tau / cl_s)
+    daily_dose = dose_mg * 24.0 / tau
+    auc24_ss = _interval(daily_dose / cl_s)
     two_level = _two_level(doses, levels, (dose_mg, tau, tinf), auc24_ss["median"])
     diff = two_level["relative_difference"]
     if diff is not None and abs(diff) > AUC_METHOD_DISAGREEMENT:
@@ -214,6 +216,17 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
         "two_level_auc": two_level,
         "warnings": warnings,
     }
+    if opts.get("include_v1_sensitivity"):
+        variant = deepcopy(model)
+        v1 = variant["theta"]["V1"]
+        v1["value"] = v1["alternative_value"]
+        alt = estimate(variant, covariates, doses, levels, n_samples, seed)
+        out["v1_sensitivity"] = {
+            "baseline_v1_l": model["theta"]["V1"]["value"],
+            "alternative_v1_l": v1["value"],
+            "baseline_auc24": auc24_ss["median"],
+            "alternative_auc24": float(np.median(daily_dose / alt.samples[:, 0])),
+        }
     _assert_finite(out)
     return out
 
