@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { api } from './client';
 import { startEngine, type Reply } from './pyodide-engine';
 
 // opt-in (npm run test:pyodide): downloads ~25 MB of pyodide packages and needs a python with the repo deps
@@ -56,8 +57,13 @@ describe.skipIf(!RUN)('pyodide engine matches native python', () => {
     call = await startEngine(undefined, CANONICAL_SVD);
   }, 180_000);
 
-  it('model and samples are identical', () => {
-    for (const path of ['/api/model', '/api/samples']) expect(JSON.parse(call(path).body)).toEqual(JSON.parse(native(path).body));
+  it('build-time model and samples are identical to native Python and Pyodide', async () => {
+    const endpoints = [['/api/model', api.model], ['/api/samples', api.samples]] as const;
+    for (const [path, load] of endpoints) {
+      const expected = JSON.parse(native(path).body);
+      expect(await load()).toEqual(expected);
+      expect(JSON.parse(call(path).body)).toEqual(expected);
+    }
   });
 
   it.each(['stable', 'aki', 'hemodialysis'])('estimate for sample %s', (id) => {

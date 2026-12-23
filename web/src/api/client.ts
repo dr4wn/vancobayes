@@ -11,6 +11,8 @@ export type ValidationError = S['ValidationErrorResponse']['detail'][number];
 export type Warning = S['Warning'];
 export type Recommendation = S['Recommendation'];
 
+declare const __DEMO_DATA__: { model: ModelInfo; samples: SamplePatient[] } | null;
+
 export class ApiValidationError extends Error {
   constructor(public detail: ValidationError[]) {
     super('validation error');
@@ -24,21 +26,27 @@ let worker: Worker | undefined;
 let lastId = 0;
 const pending = new Map<number, { resolve: (r: Response) => void; reject: (e: Error) => void }>();
 
+function resetWorker(error: Error) {
+  worker?.terminate();
+  worker = undefined;
+  pending.forEach(({ reject }) => reject(error));
+  pending.clear();
+}
+
 // fetch stand-in: api/core.py answers in the worker with the server's status codes and json bodies
 function workerFetch(path: string, body?: string): Promise<Response> {
   if (!worker) {
     worker = new Worker(new URL('./pyodide.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }: MessageEvent<{ id: number; error?: string } & Reply>) => {
+      if (data.error !== undefined) {
+        resetWorker(new Error(`In-browser engine failed: ${data.error}`));
+        return;
+      }
       const p = pending.get(data.id);
       pending.delete(data.id);
-      if (data.error !== undefined) p?.reject(new Error(`In-browser engine failed: ${data.error}`));
-      else p?.resolve(new Response(data.body, { status: data.status, headers: { 'Content-Type': 'application/json' } }));
+      p?.resolve(new Response(data.body, { status: data.status, headers: { 'Content-Type': 'application/json' } }));
     };
-    // worker script itself failed to load: fail waiting calls instead of spinning forever
-    worker.onerror = (e) => {
-      pending.forEach((p) => p.reject(new Error(`In-browser engine failed to start: ${e.message}`)));
-      pending.clear();
-    };
+    worker.onerror = (e) => resetWorker(new Error(`In-browser engine failed to start: ${e.message}`));
   }
   const msg: WorkerRequest = { id: ++lastId, path, body };
   return new Promise((resolve, reject) => {
@@ -63,7 +71,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  model: () => request<ModelInfo>('/api/model'),
-  samples: () => request<SamplePatient[]>('/api/samples'),
+  model: async () => __DEMO_DATA__?.model ?? request<ModelInfo>('/api/model'),
+  samples: async () => __DEMO_DATA__?.samples ?? request<SamplePatient[]>('/api/samples'),
   estimate: (body: EstimateRequest) => request<EstimateResponse>('/api/estimate', { method: 'POST', body: JSON.stringify(body) }),
 };
