@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "httpx>=0.27", "mypy>=1.8", "ruff>=0.4", "matplotlib>=3.8", "pyyaml>=6", "jsonschema>=4", "cyclonedx-bom>=4", "pip-audit>=2.7"]
+dev = ["pytest>=8", "httpx>=0.27", "mypy>=1.8", "ruff>=0.4", "matplotlib>=3.8", "pandas>=2.2", "pyyaml>=6", "jsonschema>=4", "cyclonedx-bom>=4", "pip-audit>=2.7"]
 
 [tool.setuptools]
 packages = ["vancobayes", "api"]

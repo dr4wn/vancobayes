@@ -151,7 +151,7 @@ Planned, not yet performed for a release:
 3. **Focus for numerical SOUP (NumPy, SciPy):** changes to `optimize.minimize` (L-BFGS-B,
    Nelder-Mead bounds handling), `linalg.eigh` and the random `Generator` streams. Any change is
    followed by a re-run of the ODE cross-check, noiseless recovery and validation study (REQ-013 to
-   REQ-019, REQ-039).
+   REQ-019, REQ-039, REQ-068).
 4. **Focus for validation SOUP (Pydantic, FastAPI):** changes to strict-mode coercion, datetime
    parsing and float serialization, followed by a re-run of `tests/api/test_api.py`.
 5. **Record:** anomaly, affected hazard (DHF-HA-001), assessment (applicable or not, why) and

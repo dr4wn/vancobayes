@@ -30,9 +30,10 @@ and linked to their decision record; unmarked items remain proposals.
    same inputs and seed, and shows both median steady-state AUC24 values. This completes the concrete
    alternative encoded in the model file. Omega convention, CrCl weight basis and HD handling remain
    separate follow-ups because they are not represented as alternative parameter values.
-3. **Misspecification arms in the validation study.** Simulate with V1 = 55.9 L and with another published
-   model, estimate with Goti. The current study uses one model for both, so it cannot show model error.
-   Effort M (V1 arm alone S). `validation/run_study.py`, `validation/report.md`.
+3. **Misspecification arms in the validation study.** **V1 arm done 2026-12-23 (D-065; REQ-068).** A paired
+   2,000-patient arm simulates population V1 = 55.9 L and estimates with the deployed 58.4 L model, holding
+   every other input and random draw fixed. An arm using another published population model remains; its
+   parameter table has not been obtained. `validation/run_study.py`, `validation/report.md`.
 4. **Two-level log-linear AUC as a second opinion.** **Done 2026-12-20 (D-063).** Sawchuk-Zaske/Pai AUC is
    shown beside the Bayesian AUC for compatible steady-state peak/trough pairs, with a warning at 30%
    disagreement. Implemented in `loglinear.py`, `service.py` and the results UI.
@@ -82,6 +83,6 @@ and linked to their decision record; unmarked items remain proposals.
 
 ## Suggested sequence
 
-Tier 0 and items 2, 4, 6 and 8 are complete. Next, items 1 and 3 share forecasting and model-variant plumbing
-and together extend the answer to "how wrong could this be". Item 5 follows that work; item 7 is independent.
-Raw investigation notes are not committed; this file is the record.
+Tier 0 and items 2, 4, 6 and 8 are complete; item 3's V1 arm is complete. Next, item 1 adds forecasting, while
+item 3's external-model arm remains blocked on a sourced parameter table. Item 5 follows item 1; item 7 is
+independent. Raw investigation notes are not committed; this file is the record.

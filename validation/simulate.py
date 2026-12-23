@@ -3,7 +3,8 @@
 Educational demo. Not for clinical use.
 
 Covariates loosely resemble the Goti 2018 studied population; individual parameters and residual
-error come from vancobayes/model_goti2018.json, so simulation and estimation share one model.
+error come from vancobayes/model_goti2018.json. Correctly specified scenarios use the same model for
+simulation and estimation; run_study supplies a V1 variant for its paired misspecification arm.
 """
 
 from __future__ import annotations

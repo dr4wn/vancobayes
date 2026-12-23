@@ -12,6 +12,7 @@ import multiprocessing as mp
 import os
 import platform
 import time
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -44,8 +45,10 @@ SCENARIOS = {
     "d_time_plus60": "2 levels, drawn 60 min later than recorded",
     "d_time_minus60": "2 levels, drawn 60 min earlier than recorded",
     "e_dial_flipped": "2 levels, HD entered as non-HD (HD only)",
+    "f_v1_55_9": "2 levels, simulated V1 55.9 L; estimated V1 58.4 L",
 }
 MAIN = ("a_prior", "b_1level", "c_2levels")
+V1_MISSPEC = "f_v1_55_9"
 SUBGROUPS = {
     "HD": lambda d: d["hd"],
     "non-HD": lambda d: ~d["hd"],
@@ -83,41 +86,46 @@ def exact_posterior_auc(
     return q, float(1.0 / np.sum(w**2))
 
 
-def run_patient(args: tuple[VirtualPatient, int, int]) -> list[dict[str, Any]]:
+def run_patient(args: tuple[VirtualPatient, VirtualPatient, int, int]) -> list[dict[str, Any]]:
     """All scenarios for one virtual patient."""
-    p, n_samples, seed = args
+    p, v1_truth, n_samples, seed = args
     model = load_model()
+    baseline_v1 = float(model["theta"]["V1"]["value"])
+    alternative_v1 = float(model["theta"]["V1"]["alternative_value"])
     rec = np.array([p.t_peak, p.t_trough])
     y = observe(p, rec, model)
     two = _levels(rec, y)
-    cases: dict[str, tuple[np.ndarray, dict[str, Any]]] = {
-        "a_prior": (np.empty((0, 2)), p.covariates),
-        "b_1level": (_levels(rec[1:], y[1:]), p.covariates),
-        "c_2levels": (two, p.covariates),
+    v1_two = _levels(rec, observe(v1_truth, rec, model))
+    cases: dict[str, tuple[np.ndarray, dict[str, Any], VirtualPatient, float]] = {
+        "a_prior": (np.empty((0, 2)), p.covariates, p, baseline_v1),
+        "b_1level": (_levels(rec[1:], y[1:]), p.covariates, p, baseline_v1),
+        "c_2levels": (two, p.covariates, p, baseline_v1),
         # true draw shifted, recorded time unchanged, same residual draws
-        "d_time_plus60": (_levels(rec, observe(p, rec + TIME_ERROR_H, model)), p.covariates),
-        "d_time_minus60": (_levels(rec, observe(p, rec - TIME_ERROR_H, model)), p.covariates),
+        "d_time_plus60": (_levels(rec, observe(p, rec + TIME_ERROR_H, model)), p.covariates, p, baseline_v1),
+        "d_time_minus60": (_levels(rec, observe(p, rec - TIME_ERROR_H, model)), p.covariates, p, baseline_v1),
+        V1_MISSPEC: (v1_two, p.covariates, v1_truth, alternative_v1),
     }
     if p.dialysis:
-        cases["e_dial_flipped"] = (two, {**p.covariates, "dialysis": False})
+        cases["e_dial_flipped"] = (two, {**p.covariates, "dialysis": False}, p, baseline_v1)
 
     rows = []
-    for name, (levels, cov) in cases.items():
+    for name, (levels, cov, truth, simulated_v1) in cases.items():
         post = estimate(model, cov, p.doses, levels, n_samples=n_samples, seed=seed + p.pid)
         cl = post.samples[:, 0]
-        auc = p.daily_dose / cl
+        auc = truth.daily_dose / cl
         cl_q = np.percentile(cl, [5, 50, 95])
         auc_q = np.percentile(auc, [5, 50, 95])
         is_q, ess = np.full(3, np.nan), np.nan
         if name in IS_SCENARIOS and len(levels):
-            is_q, ess = exact_posterior_auc(p, levels, cov, np.random.default_rng(seed + p.pid + 10**6))
+            is_q, ess = exact_posterior_auc(truth, levels, cov, np.random.default_rng(seed + p.pid + 10**6))
         rows.append({
             "pid": p.pid, "scenario": name, "hd": p.dialysis, "age": p.age, "sex": p.sex,
             "weight_kg": p.weight_kg, "scr_mg_dl": p.scr_mg_dl, "crcl_model": p.crcl_model,
-            "maint_dose_mg": p.maint_dose, "tau_h": p.tau, "daily_dose_mg": p.daily_dose,
-            "n_levels": len(levels), "cl_true": float(p.true.CL), "auc_true": p.auc24_true,
+            "maint_dose_mg": p.maint_dose, "tau_h": p.tau, "daily_dose_mg": truth.daily_dose,
+            "sim_population_v1_l": simulated_v1, "est_population_v1_l": baseline_v1,
+            "n_levels": len(levels), "cl_true": float(truth.true.CL), "auc_true": truth.auc24_true,
             "cl_med": cl_q[1], "cl_map": float(post.map_params.CL), "cl_p05": cl_q[0], "cl_p95": cl_q[2],
-            "auc_med": auc_q[1], "auc_map": p.daily_dose / float(post.map_params.CL),
+            "auc_med": auc_q[1], "auc_map": truth.daily_dose / float(post.map_params.CL),
             "auc_p05": auc_q[0], "auc_p95": auc_q[2],
             "auc_is_med": is_q[1], "auc_is_p05": is_q[0], "auc_is_p95": is_q[2], "is_ess": ess,
         })
@@ -283,6 +291,8 @@ def build_report(df: pd.DataFrame, cfg: dict[str, Any]) -> str:
     model = load_model()
     om2 = omega2(model)
     prop, add = residual(model)
+    baseline_v1 = float(model["theta"]["V1"]["value"])
+    alternative_v1 = float(model["theta"]["V1"]["alternative_value"])
     base = df[df.scenario == "a_prior"]
     n = base.pid.nunique()
     hd_n = int(base.hd.sum())
@@ -297,6 +307,7 @@ def build_report(df: pd.DataFrame, cfg: dict[str, Any]) -> str:
 
     lloq_b = int((sc("b_1level").n_levels < 1).sum())
     lloq_c = int((sc("c_2levels").n_levels < 2).sum())
+    lloq_v1 = int((sc(V1_MISSPEC).n_levels < 2).sum())
     q = base[["age", "weight_kg", "crcl_model"]].quantile([0.0, 0.5, 1.0])
     taus = base.tau_h.value_counts().sort_index()
     hd_rows = df[df.hd]
@@ -313,6 +324,15 @@ def build_report(df: pd.DataFrame, cfg: dict[str, Any]) -> str:
         ("2 levels, HD entered correctly (HD only)", m(sc("c_2levels", hd_rows))),
         ("2 levels, HD entered as non-HD (HD only)", m(sc("e_dial_flipped"))),
     ]
+    v1_rows = [
+        (f"correctly specified: simulated and estimated V1 {baseline_v1:g} L", m(sc("c_2levels"))),
+        (f"misspecified: simulated V1 {alternative_v1:g} L; estimated V1 {baseline_v1:g} L", m(sc(V1_MISSPEC))),
+    ]
+    v1_pair = sc("c_2levels")[["pid", "auc_med"]].merge(
+        sc(V1_MISSPEC)[["pid", "auc_med"]], on="pid", suffixes=("_correct", "_misspec"),
+        validate="one_to_one",
+    )
+    v1_delta_q = np.percentile((v1_pair.auc_med_misspec / v1_pair.auc_med_correct - 1.0) * 100.0, [5, 50, 95])
     width_rows = [(SCENARIOS[s], m(sc(s))) for s in MAIN]
     is_df = df[df.scenario.isin(IS_SCENARIOS)].dropna(subset=["auc_is_med"])
     ess = is_df.is_ess
@@ -326,7 +346,7 @@ def build_report(df: pd.DataFrame, cfg: dict[str, Any]) -> str:
 
 **Educational demo. Not for clinical use.**
 
-Generated by `validation/run_study.py` (rerun to regenerate). Requirement: REQ-039.
+Generated by `validation/run_study.py` (rerun to regenerate). Requirements: REQ-039, REQ-068.
 Run: N = {n} virtual patients, simulation seed {cfg['seed']}, estimation seed {cfg['seed'] + 2} + patient id,
 bootstrap seed {bseed}, {cfg['workers']} worker processes, wall time {cfg['runtime_s']:.0f} s
 (Python {platform.python_version()}, numpy {np.__version__}).
@@ -336,7 +356,8 @@ bootstrap seed {bseed}, {cfg['workers']} worker processes, wall time {cfg['runti
 **Model.** Goti 2018 two-compartment model from `vancobayes/model_goti2018.json`: CL = 4.5 (CrCl/120)^0.8 0.7^DIAL,
 V1 = 58.4 (WT/70) 0.5^DIAL, Q = 6.5, V2 = 38.4; log-normal IIV with omega² CL {om2[0]:.4f}, V1 {om2[1]:.4f},
 V2 {om2[2]:.4f}; residual error Y = f (1 + eps_prop) + eps_add, proportional SD {prop}, additive SD {add} mg/L.
-The same model and parameter values are used to simulate and to estimate.
+The correctly specified scenarios use the same model and parameters to simulate and estimate. The paired V1
+misspecification arm simulates population V1 = {alternative_v1:g} L and estimates with V1 = {baseline_v1:g} L.
 
 **Virtual patients** (`validation/simulate.py`). Sex male with p = 0.535; HD with p = 0.185 (here {hd_n}/{n},
 {hd_n / n * 100:.1f}%). Age normal(57, 18) truncated to 18-101 y. Height normal by sex (male 176 ± 7.5 cm,
@@ -363,7 +384,7 @@ above {hi:.0f}: {(auc > hi).mean() * 100:.1f}%.
 the end of maintenance dose {N_MAINT - 1} (same interval). Observed = true concentration with residual error as
 above. LLOQ {LLOQ_MG_L:g} mg/L: observations below are dropped (not imputed, no censoring likelihood);
 {lloq_b} patients lost their trough in scenario b (estimated from prior only), {lloq_c} lost >= 1 level in
-scenario c.
+scenario c, and {lloq_v1} lost >= 1 level in the paired V1 arm.
 
 **Estimation.** `vancobayes.estimation.estimate` (the function the app's `service.run_estimate` calls): MAP, then
 Laplace approximation used as an inflated proposal for sampling-importance-resampling (SIR) against the exact
@@ -374,7 +395,9 @@ posterior, {cfg['n_samples']} posterior samples per fit. Dose history passed = l
 (d+) or earlier (d-) than recorded, both levels shifted, same residual draws (in d+ every trough was
 actually drawn 0-60 min after the next dose started, during its infusion; in d- the peak falls 0-1 h after
 infusion end); (e) as (c) with DIAL entered as 0
-for HD patients (HD subset only).
+for HD patients (HD subset only); (f) as (c), but concentrations simulated with population V1 =
+{alternative_v1:g} L and estimated with the deployed V1 = {baseline_v1:g} L. Scenario f uses the same patients,
+covariates, doses, sampling times, eta values and residual draws as scenario c; only population V1 differs.
 
 **Metrics** (est = posterior median unless stated; PE = (est - true) / true × 100). MPE = mean PE;
 RMSE = sqrt(mean PE²); median APE = median |PE|; within ±15/20% = share with |PE| <= 15/20;
@@ -425,11 +448,24 @@ the engine's SIR samples.
 
 ![Stress scenarios](figures/stress.png)
 
+## V1 parameter-misspecification arm
+
+This paired arm tests the documented V1 conflict in `vancobayes/model_goti2018.json`. It does not identify
+which value is correct. True AUC24 is unchanged because clearance and dose are held fixed.
+
+{table(v1_rows, MAIN_COLS)}
+
+Changing only simulated population V1 from {baseline_v1:g} L to {alternative_v1:g} L changes AUC24 MPE from
+{v1_rows[0][1]['mpe']:.1f}% to {v1_rows[1][1]['mpe']:.1f}%, RMSE from {v1_rows[0][1]['rmse']:.1f}% to
+{v1_rows[1][1]['rmse']:.1f}%, and 90% coverage from {v1_rows[0][1]['cov90']:.1f}% to
+{v1_rows[1][1]['cov90']:.1f}%. The paired relative change in the posterior-median AUC24 is
+{v1_delta_q[1]:.1f}% (median; 5th-95th percentile {v1_delta_q[0]:.1f}% to {v1_delta_q[2]:.1f}%).
+
 ## Limitations
 
-- Same model, parameter values, covariate equations and residual model used to simulate and estimate: no
-  structural or parameter misspecification. Results measure estimator behaviour (MAP + Laplace + SIR) and the
-  information content of the sampling designs, not real-world predictive accuracy, which will be worse.
+- Only the documented population-V1 conflict is tested as parameter misspecification. All other scenarios use
+  the same model, parameter values, covariate equations and residual model to simulate and estimate. No
+  structural or external-model misspecification is tested, so real-world predictive accuracy will be worse.
 - Model parameters themselves are secondary-verified only (see `docs/pk_model_spec.md`); CrCl handling in HD
   is unverified and is simulated exactly as the engine computes it.
 - Covariate distributions are synthetic approximations of reported summaries (no SCr distribution was
@@ -458,7 +494,7 @@ the engine's SIR samples.
   {stress_rows[2][1]['cov90']:.1f}%. HD entered as non-HD changes HD-subset MPE from
   {stress_rows[3][1]['mpe']:.1f}% to {stress_rows[4][1]['mpe']:.1f}% and coverage from
   {stress_rows[3][1]['cov90']:.1f}% to {stress_rows[4][1]['cov90']:.1f}%. Only these two hazards were
-  quantified.
+  quantified as input errors; the separate paired arm quantifies only the V1 parameter conflict.
 """
 
 
@@ -473,8 +509,12 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
 
     t0 = time.perf_counter()
-    pats = simulate_population(a.n, a.seed)
-    jobs = [(p, a.n_samples, a.seed + 2) for p in pats]
+    model = load_model()
+    v1_model = deepcopy(model)
+    v1_model["theta"]["V1"]["value"] = v1_model["theta"]["V1"]["alternative_value"]
+    pats = simulate_population(a.n, a.seed, model)
+    v1_pats = simulate_population(a.n, a.seed, v1_model)
+    jobs = [(p, v1_p, a.n_samples, a.seed + 2) for p, v1_p in zip(pats, v1_pats, strict=True)]
     with mp.Pool(a.workers) as pool:
         rows = [r for rs in pool.imap(run_patient, jobs, chunksize=16) for r in rs]
     df = pd.DataFrame(rows)

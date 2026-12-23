@@ -110,8 +110,10 @@ Simulation-estimation, 2000 virtual patients per scenario, AUC24 from the poster
 | Prior only | 8.9 [7.0, 10.7] | 45.8 [42.8, 49.3] | 90.0% |
 | 1 level (trough) | 3.9 [2.4, 5.2] | 32.7 [30.8, 34.9] | 88.2% |
 | 2 levels (peak + trough) | 2.9 [1.6, 4.2] | 30.7 [29.1, 32.6] | 87.5% |
+| 2 levels, simulated V1 55.9 L and estimated V1 58.4 L | 3.2 [1.9, 4.5] | 30.6 [29.0, 32.4] | 87.8% |
 
-The same model simulates and estimates, so these numbers describe estimator behavior, not real-world accuracy.
+The first three scenarios use the same model to simulate and estimate. The paired V1 arm changes one population
+parameter only; it does not test structural misspecification, determine which V1 is correct or provide clinical validation.
 
 ## Model provenance
 

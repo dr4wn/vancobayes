@@ -3,6 +3,7 @@
 import csv
 import re
 from collections import Counter
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 
@@ -18,6 +19,7 @@ REPORT = ROOT / "validation" / "report.md"
 RESULTS = ROOT / "validation" / "results.csv"
 MAIN = ("prior only", "1 level (trough)", "2 levels (peak + trough)")
 MAIN_IDS = ("a_prior", "b_1level", "c_2levels")
+V1_MISSPEC = "f_v1_55_9"
 
 
 def _fingerprint(seed: int) -> np.ndarray:
@@ -30,6 +32,32 @@ def _fingerprint(seed: int) -> np.ndarray:
 def test_simulator_reproducible_with_seed() -> None:
     np.testing.assert_array_equal(_fingerprint(7), _fingerprint(7))
     assert not np.array_equal(_fingerprint(7), _fingerprint(8))
+
+
+@pytest.mark.req("REQ-038", "REQ-068")
+def test_v1_misspecification_population_is_paired() -> None:
+    model = load_model()
+    alternative = deepcopy(model)
+    baseline_v1 = float(model["theta"]["V1"]["value"])
+    alternative_v1 = float(model["theta"]["V1"]["alternative_value"])
+    alternative["theta"]["V1"]["value"] = alternative_v1
+    baseline = simulate_population(20, 17, model)
+    misspecified = simulate_population(20, 17, alternative)
+    for base, alt in zip(baseline, misspecified, strict=True):
+        assert alt.covariates == base.covariates
+        assert (alt.pid, alt.age, alt.sex, alt.height_cm, alt.scr_mg_dl) == (
+            base.pid, base.age, base.sex, base.height_cm, base.scr_mg_dl
+        )
+        assert (alt.maint_dose, alt.tau, alt.tinf, alt.t_peak, alt.t_trough) == (
+            base.maint_dose, base.tau, base.tinf, base.t_peak, base.t_trough
+        )
+        np.testing.assert_array_equal(alt.eta, base.eta)
+        np.testing.assert_array_equal(alt.doses, base.doses)
+        np.testing.assert_array_equal(alt.z, base.z)
+        assert alt.true.CL == base.true.CL
+        assert alt.true.Q == base.true.Q
+        assert alt.true.V2 == base.true.V2
+        assert alt.true.V1 == pytest.approx(base.true.V1 * alternative_v1 / baseline_v1)
 
 
 @pytest.mark.req("REQ-038")
@@ -98,3 +126,34 @@ def test_results_csv_has_1000_patients_per_main_scenario() -> None:
         counts = Counter(r["scenario"] for r in csv.DictReader(fh))
     for sc in MAIN_IDS:
         assert counts[sc] >= 1000
+
+
+@pytest.mark.req("REQ-068")
+def test_report_states_v1_misspecification_metrics() -> None:
+    text = REPORT.read_text(encoding="utf-8")
+    section = text.split("## V1 parameter-misspecification arm", 1)[1].split("\n##", 1)[0]
+    prose = " ".join(section.split())
+    assert "simulated V1 55.9 L; estimated V1 58.4 L" in prose
+    assert "does not identify which value is correct" in prose
+    row = next(ln for ln in section.splitlines() if ln.startswith("| misspecified:"))
+    cells = [c.strip() for c in row.strip("|").split("|")]
+    assert int(cells[1]) >= 1000
+    assert re.fullmatch(r"-?\d+(\.\d+)? \[-?\d+(\.\d+)?, -?\d+(\.\d+)?\]", cells[2])
+    assert float(cells[3].split()[0]) > 0
+
+
+@pytest.mark.req("REQ-068")
+def test_results_csv_v1_arm_is_paired_and_uses_baseline_estimator() -> None:
+    with RESULTS.open(newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    baseline = {r["pid"]: r for r in rows if r["scenario"] == "c_2levels"}
+    misspecified = {r["pid"]: r for r in rows if r["scenario"] == V1_MISSPEC}
+    assert len(baseline) == len(misspecified) >= 1000
+    for pid, alt in misspecified.items():
+        base = baseline[pid]
+        for field in ("hd", "age", "sex", "weight_kg", "scr_mg_dl", "crcl_model", "daily_dose_mg",
+                      "cl_true", "auc_true"):
+            assert alt[field] == base[field]
+        assert float(base["sim_population_v1_l"]) == 58.4
+        assert float(alt["sim_population_v1_l"]) == 55.9
+        assert float(alt["est_population_v1_l"]) == 58.4

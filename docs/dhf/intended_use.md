@@ -131,5 +131,5 @@ receiving intermittent intravenous vancomycin infusions.
    predicted AUC24.
 
 **Limitations:** single published population model; no clinical validation of this implementation
-has been performed (validation in this repository is simulation-estimation only, REQ-039);
+has been performed (validation in this repository is simulation-estimation only, REQ-039 and REQ-068);
 performance in subpopulations underrepresented in the model development cohort is unknown.

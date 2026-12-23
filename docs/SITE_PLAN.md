@@ -6,7 +6,7 @@ Educational demo. Not for clinical use.
 
 Current plan for the pages around the calculator: landing, contact and what to build after them. Current requirements are in
 `docs/dhf/srs.md`; `docs/dhf/auth_design.md` and its retired requirements describe the removed account system. This file covers
-content, layout and wording only. All numbers quoted come from `validation/report.md` (2026-12-13 run, N = 2000 per scenario).
+content, layout and wording only. All numbers quoted come from `validation/report.md` (2026-12-23 run, N = 2000 per scenario).
 
 ## 0. What the research suggested (patterns, not looks)
 
@@ -120,10 +120,10 @@ Three callouts under the table (short):
   coverage to 67%." (stress scenario, report)
 - "Entering a dialysis patient as not on dialysis shifts bias to -10.6% in that subgroup."
 
-Caveat box (info tone, not small print): "**Read this before trusting the numbers.** The same model generated and estimated
-the patients, so these figures describe how the estimator behaves when the model is exactly right. Real-world error will be
-larger. Model parameters were checked against secondary publications only, and some are marked UNVERIFIED. No clinical
-validation has been done."
+Caveat box (info tone, not small print): "**Read this before trusting the numbers.** The main figures use the same model to
+generate and estimate the patients. A paired arm changed only population V1 from 58.4 L to 55.9 L and found a median AUC24
+change of +0.3% (5th-95th percentile -1.4% to +2.4%). It does not test structural model error or establish which V1 is
+correct. Real-world error will be larger. Some parameters remain UNVERIFIED, and no clinical validation has been done."
 
 Link: "Full report with subgroups and figures" → `validation/report.md` in the repo (later: the methods page).
 Optional figure: `validation/figures/auc_scatter.png` with descriptive alt text.
