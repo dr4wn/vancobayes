@@ -2,11 +2,11 @@
 
 Educational demo. Not for clinical use.
 
-> Status: the signed-in home, auth and account pages planned below were built, then removed by D-061 (accounts add attack surface and no feature uses them). Those sections are kept as history; landing and contact remain current.
+> Status: the landing page, calculator, contact page and 404 are current. The signed-in home, auth and account pages were built, then removed by D-061 because no feature used accounts. Sections 4 and 5 are retained only as design history.
 
-Plan for the pages around the calculator: landing, contact, signed-in home, auth and account pages, and what to build after them.
-Routes and API are fixed by `docs/dhf/auth_design.md` (REQ-051 to REQ-064 in `docs/dhf/srs.md`). This file covers content,
-layout and wording only. All numbers quoted come from `validation/report.md` (2026-12-13 run, N = 2000 per scenario).
+Current plan for the pages around the calculator: landing, contact and what to build after them. Current requirements are in
+`docs/dhf/srs.md`; `docs/dhf/auth_design.md` and its retired requirements describe the removed account system. This file covers
+content, layout and wording only. All numbers quoted come from `validation/report.md` (2026-12-13 run, N = 2000 per scenario).
 
 ## 0. What the research suggested (patterns, not looks)
 
@@ -15,7 +15,7 @@ layout and wording only. All numbers quoted come from `validation/report.md` (20
 | Commercial precision-dosing vendors | Hero + "request demo" CTA, four benefit tiles, testimonials, customer counts, awards, regulatory status in the footer, publications on a separate science page | Benefit tiles grounded in real features; a separate methods/evidence page; regulatory status stated plainly | Testimonials, logos, usage counters, outcome claims (we have none, and inventing them is off-limits) |
 | Clinical calculator sites | Every tool has fixed tabs: when to use, how to use, pearls/pitfalls, evidence, who made it | Same skeleton for the landing FAQ and a later methods page: when to use, pitfalls, evidence, provenance | Ads, email capture |
 | Developer/product landing pages | Specific hero ("what it does" in a few plain words), two CTAs (try it now + learn more), a real screenshot or working example, visible source link | Real screenshot of `/app`, "Open the calculator" + "See the validation", source link in header/footer | Star counts, "revolutionary" copy |
-| Security guidance (NIST SP 800-63B rev. 4, OWASP cheat sheets) | Length over composition rules (15+ for password-only accounts), allow paste and password managers, generic responses for login/signup/reset | Password and error wording in section 5 | Composition rules, forced rotation, security questions |
+| Security guidance (historical account plan; NIST SP 800-63B rev. 4, OWASP cheat sheets) | Length over composition rules (15+ for password-only accounts), allow paste and password managers, generic responses for login/signup/reset | Password and error wording retained in section 5 as history | Composition rules, forced rotation, security questions |
 
 Sources: OWASP Authentication and Forgot Password cheat sheets (cheatsheetseries.owasp.org), NIST SP 800-63B
 (pages.nist.gov/800-63-4), RFC 9116 (security.txt), public homepages of two MIPD vendors, a calculator site's FAQ, Evil Martians'
@@ -26,12 +26,13 @@ study of 100 devtool landing pages. No brand names, visuals or copy are reused.
 ```
 /                 Landing (public)
 /app              Calculator (existing App.tsx)
-/contact          Contact
-/login /signup /verify-email /forgot-password /reset-password
-/home             Signed-in home
-/account          Account settings
+/contact          Contact (container deployment)
 *                 Not found
 ```
+
+The Pyodide Pages build hides contact because it has no server-side message handler (D-060).
+The former account routes (`/login`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password`, `/home` and
+`/account`) now resolve to the not-found page (D-061).
 
 **Visual language to keep.** Inter, zinc neutrals, a single teal accent (`--accent`), 13-15 px UI text, bordered cards with
 `rounded-lg`, small uppercase-free section titles, lucide icons, light/dark via `useTheme`. The amber disclaimer banner
@@ -41,15 +42,13 @@ study of 100 devtool landing pages. No brand names, visuals or copy are reused.
 **Header (desktop, >= 900 px)**, one row, sticky as today:
 - Left: logo mark + "VancoBayes" (links to `/`).
 - Center/right nav: `Calculator` (`/app`), `How it works` (`/#how`), `Validation` (`/#evidence`), `Contact`.
-- Right: anonymous: `Sign in` (ghost) + `Create account` (outline, not accent: the accent CTA belongs to the calculator).
-  Signed in: `Home` link + account menu (existing `dropdown-menu.tsx`): display name or email, `Account settings`, `Sign out`.
-- Theme toggle (existing button).
+- Right: theme toggle (existing button).
 - On `/app` only, the existing toolbar (`Load sample patient`, `Model info`) stays, placed in a second row or right of the nav.
 - Current page: `aria-current="page"` and an underline in `--accent`.
 
-**Header (mobile, < 900 px):** logo, theme toggle, `Menu` button opening the existing `sheet.tsx` with the same links stacked
-(account links last, `Sign out` as a button). On `/app` the sample/model buttons remain visible outside the menu, since they are
-the main actions there. Must pass REQ-050 (no horizontal overflow at 390 px).
+**Header (mobile, < 900 px):** logo, theme toggle, `Menu` button opening the existing `sheet.tsx` with the same links stacked.
+On `/app` the sample/model buttons remain visible outside the menu, since they are the main actions there. Must pass REQ-050
+(no horizontal overflow at 390 px).
 
 **Footer** (all pages, small muted text, two or three short columns):
 - Product: Calculator, How it works, Validation, Contact.
@@ -73,7 +72,6 @@ Each section is a `<section aria-labelledby>`; one `<h1>`.
   AUC24 400-600. Built to learn and teach the method. Not for clinical use."
 - Primary CTA (accent): **Open the calculator** → `/app`
 - Secondary CTA (outline): **See how it was validated** → `#evidence`
-- Text link under the buttons (REQ-051): "Want an account? **Create one**. The calculator works without it."
 - Visual: `docs/screenshots/results-stable-light.png` / `-dark.png` swapped with the theme (copy into `web/public/` or import),
   `alt="Calculator results for a synthetic patient: AUC24 579 mg·h/L with 90% interval 408-933, concentration-time chart and
   ranked regimen table"`. Mobile: crop to the KPI row + chart or use `mobile-results.png`.
@@ -161,10 +159,9 @@ Link: "Read the source".
    conversion could not be confirmed; the model-info drawer marks them UNVERIFIED.
 4. **How accurate is it?** In simulation with the model assumed correct, typical AUC24 error is about 31-33% (RMSE) with one or
    two levels and about 46% with none. Real-world accuracy is unknown and will be worse. See the evidence section.
-5. **Do I need an account?** No. The calculator runs without one and never saves what you enter. Accounts exist to show a
-   secure sign-up and sign-in implementation; they hold only your email, optional display name and sign-in records.
-6. **Where does my data go?** Calculator inputs are sent to the server to compute the estimate and are not stored. Do not enter
-   real patient information anywhere on this site. (Wording to be checked against actual server logging before publishing.)
+5. **Do I need an account?** No. VancoBayes has no accounts. The calculator never saves what you enter.
+6. **Where does my data go?** The container deployment sends calculator inputs to the API; the public demo computes in the
+   browser. Neither stores calculator inputs or results. Do not enter real patient information anywhere on this site.
 
 ### 2.9 Closing CTA
 
@@ -195,9 +192,11 @@ Plus link "Back to the calculator". Same panel for honeypot hits (server returns
 Please try again later." Network failure → keep all typed text, "Could not send. Check your connection and try again."
 Submitted text is never rendered as HTML (REQ-053).
 
-**Open question for the owner:** retention period for contact messages (needed for the privacy notice). No SLA anywhere.
+Contact messages are retained for 180 days and capped at 5000 rows (D-058). No SLA is promised.
 
-## 4. Signed-in home (`/home`)
+## 4. Signed-in home (`/home`) (historical; removed by D-061)
+
+This page no longer exists. The content below records the retired design.
 
 Heading: "Welcome, {display_name || email}". Subline: "Your account is for this educational demo only."
 
@@ -220,7 +219,9 @@ Heading: "Welcome, {display_name || email}". Subline: "Your account is for this 
 notes, no uploaded files, no IP addresses or user agents shown to the user (audit log stays server-side). If saved scenarios are
 added later, they are synthetic only (section 6).
 
-## 5. Auth pages UX
+## 5. Auth pages UX (historical; removed by D-061)
+
+These pages and account settings no longer exist. The content below records the retired design.
 
 **Shared rules**
 - Single centered card (max-w ~400 px) under the shared header; page title in `document.title`, e.g. "Sign in · VancoBayes".
@@ -263,16 +264,15 @@ Live counter "12 / 15 characters minimum" that turns to a check at 15. Server-si
 
 Effort: S = hours, M = a day or two, L = several days. "ROADMAP" refers to item numbers in `docs/ROADMAP.md`.
 
-### Now (needed for the pages above to be honest and complete)
+### Now
 
 | Item | Why | Effort | ROADMAP |
 |---|---|---|---|
-| Privacy notice `/privacy` | Accounts and contact now collect email, sign-in records and messages; users need to know what, why, retention and deletion | S | 13 (DHF, cybersecurity) |
+| Privacy notice `/privacy` | Contact collects sender details, message text and IP; users need to know what, why, retention and deletion | S | 13 (DHF, cybersecurity) |
 | Terms of use `/terms` | Plain-language version of `intended_use.md` section 0: educational only, no warranty, no clinical use | S | 13 |
-| `/app?sample=<id>` deep link | Landing, home and FAQ CTAs can open a synthetic case directly | S | 11 (teaching mode reuses it) |
-| `/.well-known/security.txt` | RFC 9116 `Contact` + `Expires`; cheap signal that a security contact exists now that there are accounts | S | 6, 13 |
+| `/.well-known/security.txt` | RFC 9116 `Contact` + `Expires`; gives the public service a security-reporting path | S | 6, 13 |
 | Accessibility statement `/accessibility` | Records what is tested (axe, keyboard, 390 px) and known gaps; how to report a barrier via contact | S | Tier 0 phone-width fix, REQ-050 |
-| LICENSE file decision | Needed before the footer can say "source available" or "open source" | S | none |
+| LICENSE file decision | Needed before the footer can call the project "open source"; source links may still be shown | S | none |
 
 ### Next
 
@@ -281,20 +281,15 @@ Effort: S = hours, M = a day or two, L = several days. "ROADMAP" refers to item 
 | Methods page `/methods` | Renders model spec, estimation method and the validation summary on-site, using the calculator-site skeleton: when to use, pitfalls, evidence, provenance | M | 2, 3, 4 |
 | Changelog / version page `/changelog` | Shows what changed and which engine/model version produced a result | S-M | 5, Tier 3 release workflow |
 | Printable dosing note | Most requested shape of output; watermark keeps the disclaimer on paper | S | 7 |
-| Teaching mode `/learn` | "Spot the error" synthetic cases built from undetected hazards; best reason for a signed-in learner to come back | M | 11 |
-| Saved synthetic scenarios (signed in) | Lets learners return to cases; allow only cloned/edited samples, no names, no free text, labelled synthetic, to avoid patient data | M | 11 |
-| Display name update, `previous_login_at` | Small API additions the home and account pages already have slots for | S | none |
-| Account data export (JSON) | Pairs with the privacy notice; trivial given how little is stored | S | 13 |
+| Teaching mode `/learn` | "Spot the error" synthetic cases built from undetected hazards | M | 11 |
 
 ### Later
 
 | Item | Why | Effort | ROADMAP |
 |---|---|---|---|
-| MFA (TOTP + recovery codes), then passkeys | Strengthens accounts; low priority while accounts hold almost nothing | M (TOTP), L (passkeys) | 13 |
 | "Why this result" page / panel | Shows the estimate under each UNVERIFIED alternative | S-M | 2 |
 | External-data check page | Feasibility comparison on open real-world data, clearly labelled | L | 9 |
 | Design history file browser `/dhf` | Renders `docs/dhf/` with traceability links for reviewers | M | 13 |
-| Static in-browser demo | No server to abuse; landing then needs a "calculator only, no accounts" mode | M-L | 8 |
 
-**Not recommended:** testimonials, user counts, newsletter, blog, analytics trackers (with only essential session cookies no
-cookie banner is needed; adding trackers would change that), chat widgets, "book a demo".
+**Not recommended:** testimonials, user counts, newsletter, blog, analytics trackers (none are used; adding them would change
+the privacy scope), chat widgets, "book a demo".

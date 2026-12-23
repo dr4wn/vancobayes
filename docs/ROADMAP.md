@@ -4,7 +4,8 @@ Educational demo. Not for clinical use.
 
 Synthesized from four parallel investigations (clinical PK, product/UX, engineering, regulatory/validation),
 each grounded in the current code. Effort: S = hours, M = a day or two, L = several days. Citations marked
-"verified" were checked on PubMed or fda.gov by the investigating agent; nothing here has been implemented.
+"verified" were checked on PubMed or fda.gov by the investigating agent. Completed items are marked inline
+and linked to their decision record; unmarked items remain proposals.
 
 ## Tier 0: defects found during the investigation (done 2026-12-13, D-039 to D-046)
 
@@ -31,24 +32,23 @@ each grounded in the current code. Effort: S = hours, M = a day or two, L = seve
 3. **Misspecification arms in the validation study.** Simulate with V1 = 55.9 L and with another published
    model, estimate with Goti. The current study uses one model for both, so it cannot show model error.
    Effort M (V1 arm alone S). `validation/run_study.py`, `validation/report.md`.
-4. **Two-level log-linear AUC as a second opinion.** Sawchuk-Zaske/Pai equations beside the Bayesian AUC
-   when a peak and trough are available; a large disagreement is a useful warning. Effort S. New pure function,
-   `service.py`, one UI line.
+4. **Two-level log-linear AUC as a second opinion.** **Done 2026-12-20 (D-063).** Sawchuk-Zaske/Pai AUC is
+   shown beside the Bayesian AUC for compatible steady-state peak/trough pairs, with a warning at 30%
+   disagreement. Implemented in `loglinear.py`, `service.py` and the results UI.
 5. **Per-estimate provenance record.** App version, git SHA, model-file hash, request hash and seed in every
    response. Output is deterministic, so this reproduces any result exactly; reads as a SaMD audit trail.
    Effort S-M. `service.py`, `app.py`, `openapi.yaml`, model drawer.
-6. **CI supply-chain hardening.** pip-audit and npm audit in CI (both clean today), Dependabot, actions pinned
-   by SHA, locked dev tools (`requirements-dev.lock`; ruff/mypy/pytest float today), base images by digest.
-   Effort S. `ci.yml`, `.github/dependabot.yml`, Dockerfiles.
+6. **CI supply-chain hardening.** **Done 2026-12-19 (D-062).** CI runs pip-audit and npm audit; Dependabot
+   covers four ecosystems; actions, dev tools and base images are pinned. Implemented in `ci.yml`,
+   `.github/dependabot.yml`, `requirements-dev.lock` and the Dockerfiles.
 7. **Printable dosing note.** One page with inputs, assumptions, citation, every warning and the disclaimer as
    a watermark. Data is already in `App.tsx` state. Effort S. `DosingNote.tsx`, `@media print`.
 
 ## Tier 2: strong portfolio additions
 
-8. **Public demo running entirely in the browser (Pyodide).** The engine needs only numpy and scipy, which
-   Pyodide ships; one estimate takes ~0.14-0.5 s natively. Hosts free on GitHub Pages with no server to abuse.
-   Needs a prominent misuse guard. Effort M-L. Web worker, transport switch in `web/src/api/client.ts`, Pages
-   workflow. Fallback: container host (Fly.io/Render) with cold starts.
+8. **Public demo running entirely in the browser (Pyodide).** **Done (D-060).** A module worker runs the shared
+   engine and checks under Pyodide, the transport switches at build time, and the Pages build includes a
+   session-scoped misuse guard. Runtime assets load from jsDelivr; D-060 records the parity test and trade-offs.
 9. **External check on open real-world data.** The MIMIC-IV clinical database demo (open licence, downloaded and
    inspected) has 62 usable vancomycin levels in 25 patients: forecast each next level from prior levels and
    compare bias/precision with published Goti external-validation figures (Duong 2024, Pharmacotherapy,
@@ -81,6 +81,6 @@ each grounded in the current code. Effort: S = hours, M = a day or two, L = seve
 
 ## Suggested sequence
 
-Tier 0 (one sitting), then items 1, 2 and 3 together (they share the forecasting and model-variant plumbing and
-together answer "how wrong could this be"), then 5 and 6, then the Pyodide demo so the result is shareable by
-link. Raw investigation notes are not committed; this file is the record.
+Tier 0 and items 4, 6 and 8 are complete. Next, items 1, 2 and 3 fit together because they share forecasting
+and model-variant plumbing and together answer "how wrong could this be". Item 5 follows that work; item 7 is
+independent. Raw investigation notes are not committed; this file is the record.
