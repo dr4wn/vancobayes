@@ -16,7 +16,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -c requirements.lock -c requirements-dev.lock -e '.[dev]'
+      - name: Install Pillow build headers
+        run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev
+      - run: pip install -c requirements.lock -c requirements-dev.lock -r requirements-pillow.lock -e '.[dev]'
       - run: python scripts/gen_fixtures.py --check
       - run: ruff check .
       - run: mypy
@@ -158,8 +160,9 @@ jobs:
         with:
           node-version: "22"
       - run: pip install -c requirements-dev.lock pip-audit
-      # the locks list every package, so no resolver run or venv is needed
-      - run: pip-audit --no-deps --disable-pip -r requirements.lock -r requirements-dev.lock
+      - name: Install Pillow build headers
+        run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev
+      - run: make audit-python
       # all dependencies, dev included: the build toolchain runs in CI
       - run: npm audit --audit-level=low
         working-directory: web

@@ -3,6 +3,7 @@ import { CloudOff } from 'lucide-react';
 import {
   api,
   ApiValidationError,
+  STATIC_DEMO,
   type EstimateRequest,
   type EstimateResponse,
   type SamplePatient,
@@ -121,6 +122,11 @@ export default function App() {
           summary={errors.length > 0 && <ErrorSummary ref={summaryRef} errors={errors} />}
         />
         <section aria-labelledby="results-h" className="min-w-0">
+          {STATIC_DEMO && loading && (
+            <p role="status" className="mb-5 text-sm text-muted-foreground">
+              Running the estimate in your browser. The first estimate downloads about 25 MB and may take a moment.
+            </p>
+          )}
           {failure && (
             <div
               role="alert"
@@ -129,6 +135,7 @@ export default function App() {
               <CloudOff className="mt-px size-4 shrink-0 text-danger" aria-hidden />
               <p>
                 <span className="font-semibold text-danger">Estimation service unavailable.</span> {failure}
+                {STATIC_DEMO && ' Select Estimate to retry.'}
               </p>
             </div>
           )}

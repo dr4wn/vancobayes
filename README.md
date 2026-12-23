@@ -43,6 +43,8 @@ source .venv/bin/activate
 make install
 ```
 
+The locked Pillow source build requires a C compiler and JPEG and zlib development headers.
+
 Start the API:
 
 ```bash
@@ -65,10 +67,13 @@ Open http://localhost:5173 (the Vite dev server proxies `/api` to port 8000).
 The same app can run with no server: the engine and the API's input checks (`api/core.py`) run under
 [Pyodide](https://pyodide.org) in a web worker, and the contact form is hidden. A first-load
 dialog must be acknowledged. `.github/workflows/pages.yml` builds it for GitHub Pages (D-060).
+The demo build bundles model info and synthetic samples from the local Python environment. The browser
+downloads the Pyodide runtime when the first estimate runs.
 
 ```bash
-cd web && VITE_TRANSPORT=pyodide npm run dev   # or: npm run build:demo
-PYTHON=python3 npm run test:pyodide             # pyodide output vs native python, downloads ~25 MB once
+cd web && PYTHON=../.venv/bin/python VITE_TRANSPORT=pyodide npm run dev
+PYTHON=../.venv/bin/python npm run build:demo
+PYTHON=../.venv/bin/python npm run test:pyodide  # Pyodide output vs native Python
 ```
 
 ### Checks

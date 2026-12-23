@@ -13,7 +13,7 @@
     "test:ci": "vitest run --reporter=default --reporter=junit --outputFile.junit=../reports/vitest-junit.xml",
     "e2e": "playwright test",
     "gen:api": "openapi-typescript ../api/openapi.yaml --default-non-nullable=false -o src/api/schema.d.ts",
-    "test:pyodide": "PYODIDE_TEST=1 vitest run src/api/pyodide.test.ts",
+    "test:pyodide": "VITE_TRANSPORT=pyodide PYODIDE_TEST=1 vitest run src/api/pyodide.test.ts",
     "build:demo": "VITE_TRANSPORT=pyodide npm run build --"
   },
   "dependencies": {

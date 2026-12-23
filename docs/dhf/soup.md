@@ -20,7 +20,7 @@ SOUP item is treated as able to contribute to a hazardous situation unless state
 | Python | `requirements.lock` (exact `==` pins for all 20 runtime packages, D-032), applied as pip constraints (`-c requirements.lock`) in `api/Dockerfile`, `.github/workflows/ci.yml`, `Makefile` (`install`) and `scripts/sbom.sh`; cross-checked against `docs/dhf/sbom/sbom-python.cdx.json` and `importlib.metadata` in the development environment on 2026-12-12 | `pyproject.toml` still declares minimum versions (`>=`); the lock is what Docker, CI and the SBOM install. |
 | npm | `web/package-lock.json` (lockfileVersion 3) | Exact versions locked; `npm ci` in `web/Dockerfile` and CI installs exactly these. |
 | Container base images | `api/Dockerfile` (`python:3.12-slim`), `web/Dockerfile` (`node:22-alpine` build stage, `nginx:alpine` runtime) | Pinned by `sha256` digest of the multi-arch index (D-062): `python:3.12-slim`, `node:22-alpine`, `nginx:alpine`. Dependabot (docker) proposes digest bumps. The digest fixes the image, not its contents' patch level: a new digest is a deliberate update. |
-| Development tools (Python) | `requirements-dev.lock` (exact `==` pins for pytest, mypy, ruff, httpx, matplotlib, PyYAML, jsonschema, cyclonedx-bom, pip-audit and their dependencies, 65 packages, D-062), applied as a second pip constraints file in `.github/workflows/ci.yml` and `Makefile` (`install`) | Resolved on 2026-12-19 for Python 3.12 and 3.13 on macOS; refresh with `pip install --dry-run --report` against `.[dev]` and the runtime lock. |
+| Development tools (Python) | `requirements-dev.lock` for PyPI version pins and `requirements-pillow.lock` for the patched Pillow source | They apply to `make install` and the Python CI job. `make audit-python` scans the PyPI pins and checks the installed Pillow version against OSV. |
 | CI actions | `.github/workflows/*.yml`: every `uses:` pinned by full commit SHA with the version as a trailing comment (D-062) | Dependabot (github-actions) proposes bumps as a SHA plus new comment. |
 
 **Configuration status (closed for Python packages; DHF-HA-001 NI-13):** all 16 versions in
@@ -128,6 +128,7 @@ are from `pip show` (Python) and `web/package-lock.json` (npm).
 | httpx | 0.29.0 | FastAPI TestClient transport | API tests |
 | jsonschema, PyYAML | 4.26.0, 6.0.5 | Response validation against `api/openapi.yaml` in tests | Contract violations missed |
 | matplotlib | 3.11.2 | Validation report figures | Report figures only |
+| Pillow | 13.1.0.dev0, source commit and archive checksum in `requirements-pillow.lock` | Matplotlib dependency for validation report figures | The pinned commit fixes [CVE-2026-137940](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9). |
 | mypy, ruff | 2.5.0, 0.17.8 | Static analysis | Defects missed |
 | vitest, jsdom, @testing-library/* | 5.1.2, 31.2.0, react 16.3.3 / dom 10.4.2 / user-event 14.6.15 / jest-dom 8.0.0 | Web unit and component tests | False pass or fail |
 | @playwright/test | 1.63.0 | End-to-end tests and screenshots | False pass or fail |
@@ -136,7 +137,7 @@ are from `pip show` (Python) and `web/package-lock.json` (npm).
 | openapi-typescript | 7.13.0 | Generates `web/src/api/schema.d.ts` from the contract | Client and contract drift |
 | cyclonedx-bom (cyclonedx-py), @cyclonedx/cyclonedx-npm | 9.0.2, 7.0.1 | SBOM generation | Incomplete SBOM |
 | GitHub Actions (checkout, setup-python, setup-node, upload-artifact, download-artifact, upload-pages-artifact, deploy-pages) | pinned by commit SHA, versions in `.github/workflows/*.yml` comments (D-062) | CI execution | CI evidence unreliable |
-| pip-audit | 2.10.1 | Known-vulnerability scan of `requirements.lock` and `requirements-dev.lock` in CI (D-062) | Vulnerable SOUP missed |
+| pip-audit | 2.10.1 | Known-vulnerability scan of the Python locks in CI (D-062) | Vulnerable SOUP missed |
 
 ## 6. Known-anomaly review approach
 
