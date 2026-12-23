@@ -88,6 +88,7 @@ class Level(_Strict):
 
 
 class EstimateOptions(_Strict):
+    include_v1_sensitivity: StrictBool = False
     crcl_weight_basis: Literal["actual", "ideal", "adjusted"] = "actual"
     target_auc_low: Annotated[Num, rng("target_auc_low", 200, 800, "mg*h/L")] = 400.0
     target_auc_high: Annotated[Num, rng("target_auc_high", 200, 1000, "mg*h/L")] = 600.0

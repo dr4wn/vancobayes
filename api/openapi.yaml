@@ -171,6 +171,7 @@ components:
       type: object
       additionalProperties: false
       properties:
+        include_v1_sensitivity: { type: boolean, default: false, description: "Compare the two documented population V1 assumptions using the same inputs and seed." }
         crcl_weight_basis: { $ref: "#/components/schemas/WeightBasis" }
         target_auc_low: { type: number, minimum: 200, maximum: 800, default: 400 }
         target_auc_high: { type: number, minimum: 200, maximum: 1000, default: 600 }
@@ -328,6 +329,17 @@ components:
         relative_difference: { type: ["number", "null"], description: "auc24 / current_regimen.auc24_ss.median - 1; an auc_method_disagreement warning is raised beyond +/-0.30" }
         reason: { type: ["string", "null"], description: "Why the method does not apply; null when auc24 is given" }
 
+    V1Sensitivity:
+      type: object
+      additionalProperties: false
+      description: Median steady-state AUC24 (mg*h/L) for the current regimen under each population V1 assumption.
+      required: [baseline_v1_l, alternative_v1_l, baseline_auc24, alternative_auc24]
+      properties:
+        baseline_v1_l: { type: number }
+        alternative_v1_l: { type: number }
+        baseline_auc24: { type: number }
+        alternative_auc24: { type: number }
+
     EstimateResponse:
       type: object
       required: [disclaimer, method, model_id, on_hemodialysis, crcl, parameters, current_regimen, curve, observations, target, target_band_mg_l, recommendations, loading_dose, warnings]
@@ -364,6 +376,7 @@ components:
           description: Sorted by pta, flags, closeness to target midpoint, interval. At most 12. Empty when the estimate is unreliable (critical numerical_issue warning).
           items: { $ref: "#/components/schemas/Recommendation" }
         loading_dose: { $ref: "#/components/schemas/LoadingDose" }
+        v1_sensitivity: { $ref: "#/components/schemas/V1Sensitivity" }
         two_level_auc: { $ref: "#/components/schemas/TwoLevelAuc" }
         warnings:
           type: array

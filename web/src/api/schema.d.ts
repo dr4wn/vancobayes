@@ -140,6 +140,11 @@ export interface components {
             concentration_mg_l: number;
         };
         EstimateOptions: {
+            /**
+             * @description Compare the two documented population V1 assumptions using the same inputs and seed.
+             * @default false
+             */
+            include_v1_sensitivity?: boolean;
             crcl_weight_basis?: components["schemas"]["WeightBasis"];
             /** @default 400 */
             target_auc_low?: number;
@@ -261,6 +266,13 @@ export interface components {
             /** @description Why the method does not apply; null when auc24 is given */
             reason: string | null;
         };
+        /** @description Median steady-state AUC24 (mg*h/L) for the current regimen under each population V1 assumption. */
+        V1Sensitivity: {
+            baseline_v1_l: number;
+            alternative_v1_l: number;
+            baseline_auc24: number;
+            alternative_auc24: number;
+        };
         EstimateResponse: {
             disclaimer: string;
             /**
@@ -289,6 +301,7 @@ export interface components {
             /** @description Sorted by pta, flags, closeness to target midpoint, interval. At most 12. Empty when the estimate is unreliable (critical numerical_issue warning). */
             recommendations: components["schemas"]["Recommendation"][];
             loading_dose: components["schemas"]["LoadingDose"];
+            v1_sensitivity?: components["schemas"]["V1Sensitivity"];
             two_level_auc?: components["schemas"]["TwoLevelAuc"];
             warnings: components["schemas"]["Warning"][];
         };
