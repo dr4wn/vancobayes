@@ -380,3 +380,20 @@ def test_browser_handler_matches_server_on_raw_bodies() -> None:
     _same("/api/estimate", " " * (MAX_BODY_BYTES + 1))
     for path in ("/api/model", "/api/samples"):
         assert json.loads(handle(path)[1]) == client.get(path).json()
+
+
+def test_v1_sensitivity_is_opt_in_and_validated_on_both_transports() -> None:
+    req = body()
+    assert "v1_sensitivity" not in estimate("stable")
+    options = req.setdefault("options", {})
+    options["include_v1_sensitivity"] = True
+    response = client.post("/api/estimate", json=req)
+    assert response.status_code == 200
+    data = response.json()
+    validate(data, "EstimateResponse")
+    status, raw = handle("/api/estimate", json.dumps(req))
+    assert status == 200 and json.loads(raw) == data
+    assert data["v1_sensitivity"]["baseline_auc24"] == data["current_regimen"]["auc24_ss"]["median"]
+    options["include_v1_sensitivity"] = "true"
+    assert client.post("/api/estimate", json=req).status_code == 422
+    assert handle("/api/estimate", json.dumps(req))[0] == 422
