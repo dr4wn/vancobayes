@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { api } from './api/client';
 import Site from './Site';
 import { THEME_KEY } from './hooks/useTheme';
 import { fx, mockApi, withOverrides } from './test/fixtures';
@@ -95,6 +96,58 @@ describe('App', () => {
     // round trip through datetime-local keeps the instant
     expect(Date.parse(sent.doses[0]!.start_time)).toBe(Date.parse(s.doses[0]!.start_time));
     expect(screen.queryByTestId('outdated')).not.toBeInTheDocument();
+  });
+
+  it('requests V1 sensitivity on demand and retries a failed comparison', async () => {
+    const calls = mockApi();
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.queryByRole('button', { name: 'Compare V1 assumptions' })).toBeNull();
+    await loadSample(user, 'stable');
+    const compare = await screen.findByRole('button', { name: 'Compare V1 assumptions' });
+    const estimates = calls.filter((call) => call.url.endsWith('/api/estimate'));
+    expect(estimates).toHaveLength(1);
+    const original = estimates[0]!.body as typeof fx.samples[number]['request'];
+    const response = { ...fx.estimate, v1_sensitivity: {
+      baseline_v1_l: 58.4, alternative_v1_l: 55.9, baseline_auc24: 580, alternative_auc24: 584,
+    } };
+    const estimate = vi.spyOn(api, 'estimate').mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(response);
+    try {
+      await user.click(compare);
+      expect(await screen.findByRole('alert')).toHaveTextContent('comparison is unavailable');
+      await user.click(compare);
+      const panel = screen.getByRole('region', { name: 'V1 sensitivity' });
+      expect(await within(panel).findByRole('status')).toHaveTextContent('+4.0 mg·h/L from baseline');
+      expect(panel).toHaveTextContent('Both V1 values are unverified');
+      expect(estimate).toHaveBeenLastCalledWith({ ...original, options: { ...original.options, include_v1_sensitivity: true } });
+      await user.clear(screen.getByLabelText(/^age/i));
+      expect(screen.queryByRole('region', { name: 'V1 sensitivity' })).toBeNull();
+    } finally {
+      estimate.mockRestore();
+    }
+  });
+
+  it('discards a pending comparison when the inputs change', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    render(<App />);
+    await loadSample(user, 'stable');
+    const compare = await screen.findByRole('button', { name: 'Compare V1 assumptions' });
+    let finish!: (value: typeof fx.estimate) => void;
+    const estimate = vi.spyOn(api, 'estimate').mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    try {
+      await user.click(compare);
+      expect(compare).toBeDisabled();
+      await user.clear(screen.getByLabelText(/^age/i));
+      await user.type(screen.getByLabelText(/^age/i), '70');
+      await user.click(screen.getByRole('button', { name: /^estimate$/i }));
+      expect(await screen.findByRole('button', { name: 'Compare V1 assumptions' })).toBeEnabled();
+      finish(fx.estimate);
+      await waitFor(() => expect(screen.queryByText(/comparison is unavailable/i)).toBeNull());
+      expect(screen.getByRole('button', { name: 'Compare V1 assumptions' })).toBeEnabled();
+    } finally {
+      estimate.mockRestore();
+    }
   });
 
   it('[REQ-045] shows the inputs-changed notice after an edit and clears it on re-estimate', async () => {

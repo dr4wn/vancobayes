@@ -14,6 +14,7 @@ import { ErrorSummary } from './components/ErrorSummary';
 import { InputsPanel } from './components/InputsPanel';
 import { ModelDrawer } from './components/ModelDrawer';
 import { Results } from './components/Results';
+import { V1Sensitivity } from './components/V1Sensitivity';
 import { SampleMenu } from './components/SampleMenu';
 import { fromRequest, initialForm, locKey, toRequest, type FormState } from './lib/form';
 import { takeQueryParam } from './lib/router';
@@ -138,6 +139,9 @@ export default function App() {
                 {STATIC_DEMO && ' Select Estimate to retry.'}
               </p>
             </div>
+          )}
+          {result && !outdated && !loading && !failure && errors.length === 0 && (
+            <V1Sensitivity key={JSON.stringify(result.req)} request={result.req} />
           )}
           {result ? (
             <Results res={result.res} loading={loading} outdated={outdated} />
