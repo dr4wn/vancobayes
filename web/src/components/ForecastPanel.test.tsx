@@ -31,7 +31,7 @@ describe('ForecastPanel', () => {
     expect(result).toHaveTextContent('User-proposed regimen');
     expect(result).toHaveTextContent('180');
     expect(result).toHaveTextContent('1,050');
-    expect(onForecast).toHaveBeenLastCalledWith(forecastFixture);
+    expect(onForecast).toHaveBeenLastCalledWith(forecastFixture, response.provenance);
     const sent = calls.find((call) => call.url.endsWith('/api/estimate'))!.body as typeof request & {
       forecast: { start_time: string; proposed_regimen: { first_dose_time: string; number_of_doses: number } };
     };
@@ -55,15 +55,24 @@ describe('ForecastPanel', () => {
     let finish!: (response: EstimateResponse) => void;
     vi.spyOn(api, 'estimate').mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
     const onForecast = vi.fn();
+    const onPendingChange = vi.fn();
     const user = userEvent.setup();
-    render(<ForecastPanel request={fx.samples[0]!.request} onForecast={onForecast} />);
+    render(
+      <ForecastPanel
+        request={fx.samples[0]!.request}
+        onForecast={onForecast}
+        onPendingChange={onPendingChange}
+      />,
+    );
     await user.click(screen.getByRole('button', { name: 'Compare scenarios' }));
     expect(screen.getByRole('button', { name: 'Comparing scenarios…' })).toBeDisabled();
+    expect(onPendingChange).toHaveBeenLastCalledWith(true);
     await user.clear(screen.getByLabelText('Proposed dose (mg)'));
     await user.type(screen.getByLabelText('Proposed dose (mg)'), '1000');
     finish(withOverrides(fx.estimate, { forecast: forecastFixture }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Compare scenarios' })).toBeEnabled());
     expect(screen.queryByTestId('forecast-exposure')).not.toBeInTheDocument();
-    expect(onForecast).not.toHaveBeenCalledWith(forecastFixture);
+    expect(onForecast.mock.calls.some(([value]) => value === forecastFixture)).toBe(false);
+    expect(onPendingChange).toHaveBeenLastCalledWith(false);
   });
 });

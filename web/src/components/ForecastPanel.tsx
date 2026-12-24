@@ -54,9 +54,11 @@ const exposure = (label: string, x: { median: number; p05: number; p95: number }
 export function ForecastPanel({
   request,
   onForecast,
+  onPendingChange,
 }: {
   request: EstimateRequest;
-  onForecast: (forecast: Forecast | null) => void;
+  onForecast: (forecast: Forecast | null, provenance?: EstimateResponse['provenance']) => void;
+  onPendingChange?: (pending: boolean) => void;
 }) {
   const [values, setValues] = useState<Values>(() => defaults(request));
   const [forecast, setForecast] = useState<Forecast | null>(null);
@@ -75,6 +77,7 @@ export function ForecastPanel({
     onForecast(null);
     setFailure(null);
     setLoading(false);
+    onPendingChange?.(false);
   }
 
   async function run() {
@@ -84,6 +87,7 @@ export function ForecastPanel({
     }
     const id = ++generation.current;
     setLoading(true);
+    onPendingChange?.(true);
     setFailure(null);
     setForecast(null);
     onForecast(null);
@@ -105,7 +109,7 @@ export function ForecastPanel({
         return;
       }
       setForecast(response.forecast);
-      onForecast(response.forecast);
+      onForecast(response.forecast, response.provenance);
     } catch (error) {
       if (id !== generation.current) return;
       setFailure(
@@ -114,7 +118,10 @@ export function ForecastPanel({
           : 'The forecast is unavailable. Select Compare scenarios to retry.',
       );
     } finally {
-      if (id === generation.current) setLoading(false);
+      if (id === generation.current) {
+        setLoading(false);
+        onPendingChange?.(false);
+      }
     }
   }
 

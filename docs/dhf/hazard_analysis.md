@@ -1,6 +1,6 @@
 # Hazard Analysis and Risk Evaluation: VancoBayes
 
-Document ID: DHF-HA-001 · Version 0.9 · Date 2026-12-23 · Status: draft
+Document ID: DHF-HA-001 · Version 1.0 · Date 2026-12-24 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -8,9 +8,11 @@ Mock design history file for an educational portfolio project. Educational demo.
 
 ISO 14971:2019-style risk analysis, risk evaluation and risk control record for the hypothetical
 SaMD defined in DHF-IU-001 (software safety class C, DHF-SWC-001). Each risk control is mapped to the
-code that implements it and to the test that verifies it. The code was read at the date above. In CI for
-commit `1f3d6c3`, 436 pytest tests, 58 Vitest tests and 72 Playwright tests passed; 6 Pyodide tests were
-skipped in the normal web job and passed in the separate Pages parity job. Probe figures ("Probe:") were
+code that implements it and to the test that verifies it. The code was read at the date above. For this
+revision, 461 Python functional tests passed locally; the single-core CPU threshold was excluded because the
+local interpreter is Python 3.14 rather than the required CI Python 3.12. The last green main CI report had all
+462 pytest tests passing. All 66 active Vitest tests and 74 Playwright tests passed locally; 7 Pyodide tests
+remain assigned to the separate Pages parity job. Probe figures ("Probe:") were
 produced in v0.4 by calling `vancobayes.service.run_estimate` directly on the current code, starting
 from the `stable` sample in `api/samples.py` (baseline AUC24 579 mg·h/L, no warnings). Validation figures are quoted from
 `validation/report.md` (simulation-estimation, N = 2000 virtual patients). Correctly specified arms use the
@@ -91,6 +93,7 @@ Playwright). Initial and residual ratings are written S/P/Risk.
 | HZ-18 | Poor fit or atypical estimate present but not recognized by the user | Warning overlooked, or the error is below detection thresholds | Biased estimate acted on | Over- or underdose | S4/P3/U | (2) `poor_fit` (REQ-009) and `atypical_estimate` (REQ-042) warnings, sorted with other warnings by severity (`Results.tsx::Warnings`, REQ-034). The engine now emits severity critical (overlapping doses, REQ-046; degenerate fit, REQ-044), which the UI lists first; before v0.4 no engine path produced it. (3) Observed vs predicted shown on the chart (REQ-030); `observations[].predicted_map_mg_l` returned. Detection covers gross errors only (see HZ-06, HZ-07; NI-02), and whether users act on warnings is untested (NI-09). | S4/P3/U | `tests/engine/test_service.py::test_poor_fit`; `tests/api/test_safety_http.py::test_level_entered_5x_flags_atypical_estimate`; `web/src/App.test.tsx::"[REQ-034][REQ-005] renders API warnings with severity text and icon, critical first, and the dialysis status used"` |
 | HZ-19 | Wrong target or MIC entered | MIC 2 entered by mistake; target range altered | Regimens chosen for the wrong exposure target | Overdose (MIC too high) or underdose | S4/P2/R | (2) Target ranges 200-800 and 200-1000 mg·h/L, MIC 0.25-4 mg/L (`api/schemas.py::EstimateOptions`, REQ-002); low < high (`cross_field_errors`, `target_range_order`; REQ-004). (1) Defaults 400/600/1 (`web/src/lib/form.ts::initialForm`; model file `targets`). (2) `vancobayes/service.py::run_estimate` raises a `target_unreachable` warning when the best recommended regimen reaches the target with probability below 25% (`TARGET_UNREACHABLE_PTA`), asking the user to review MIC and target (REQ-047, D-037). Probe: MIC 4 on the `stable` sample raises it. This flags an MIC entered too high only when it makes the target unreachable; MIC 2 entered for 1 is not flagged. (3) Target echoed in the response (`target`, `target_band_mg_l`) and drawn as the band on the chart (REQ-030). | S4/P2/R | `tests/api/test_api.py::test_out_of_range_rejected_with_field_and_range[mic_mg_l=0.24]`, `[mic_mg_l=4.01]`, `[target_auc_low=199.99]`; `tests/api/test_api.py::test_invalid_requests_rejected[auc_low_ge_high]`; `tests/api/test_safety_http.py::test_unreachable_target_warned` (MIC 4 warns; default MIC does not) |
 | HZ-20 | Service unavailable or internal error | Server down, engine exception, or overload from oversized or repeated requests | No result; delayed dosing decision | Delay of dose adjustment | S2/P3/R | (2) Generic 500 without internals (`api/app.py::estimate`); UI alert "Estimation service unavailable" (`App.tsx`); 1 MiB body cap in API and nginx, rate limit on `/api/estimate`, bounded worst-case CPU (REQ-048, REQ-049). (3) Labeling: fall back to standard institutional dosing. No UI test of the alert (NI-10). | S2/P3/R | `tests/api/test_api.py::test_engine_failure_is_generic_500` |
+| HZ-21 | Printed educational output mistaken for a current prescription or separated from its warnings and provenance | User prints or shares a result, then inputs or clinical status change; paper formatting omits context | A stale or incomplete note is treated as an authorized medication order | Over- or underdose | S4/P3/U | (2) `web/src/components/DosingNote.tsx` builds the print payload only from the accepted request and response and includes every dose, level, returned warning, the model citation and full provenance (REQ-071). The payload is removed while inputs are stale, an estimate has failed or is pending, or a forecast comparison is pending, so browser-initiated printing cannot expose those states. (3) The disclaimer appears in the header, footer and a large watermark; the footer states that the note is not a prescription, medication order or clinical recommendation. A completed user-entered forecast is labelled non-directive. (3) Long histories paginate rather than truncate inputs or warnings. Paper can still outlive the clinical data, and misuse of a current printout cannot be prevented. | S4/P2/R | `web/src/components/DosingNote.test.tsx::"[REQ-071] builds a deterministic note with accepted inputs, assumptions, every warning, citation and provenance"`; `::"[REQ-071] prints only a current note and removes the print payload while inputs or a forecast are pending"`; `web/e2e/print.spec.ts::"[REQ-071] prints a current monochrome dosing note and withholds stale or pending content"` |
 
 ### 3.1 Forecast control addendum (v0.9, REQ-070)
 
@@ -111,12 +114,26 @@ Verification: `tests/engine/test_service.py::test_forecast_is_paired_determinist
 and resets it after re-estimation"`; `web/src/components/ConcChart.test.tsx::"[REQ-070] overlays both forecast scenarios,
 uncertainty bands and the explicit start marker"`; and `web/e2e/forecast.spec.ts`.
 
+
+### 3.2 Printable-note control addendum (v1.0, REQ-071)
+
+The printable note adds a persistent copy of an educational result but does not change the engine or
+the candidate-regimen logic. HZ-21 records the new paper-output risk. The same control also strengthens
+HZ-15 by keeping the educational disclaimer and every warning beside the estimate, and HZ-17 by
+removing the print payload when inputs no longer match the accepted request. It cannot make paper
+expire or prevent a reader from ignoring the watermark, so residual risk remains R.
+
+Verification is split between the pure TypeScript note-model and component tests in
+`web/src/components/DosingNote.test.tsx` and a Chromium print-media/PDF workflow in
+`web/e2e/print.spec.ts`. The latter verifies that application chrome is hidden, the watermark is
+present, the bundled stable case fits one A4 page, and stale or pending content is absent.
+
 ## 4. Residual risk evaluation
 
 | Residual risk | Count | Hazards |
 |---|---|---|
 | A | 1 | HZ-02 |
-| R | 12 | HZ-01, HZ-04, HZ-05, HZ-08, HZ-10, HZ-11, HZ-12, HZ-14, HZ-16, HZ-17, HZ-19, HZ-20 |
+| R | 13 | HZ-01, HZ-04, HZ-05, HZ-08, HZ-10, HZ-11, HZ-12, HZ-14, HZ-16, HZ-17, HZ-19, HZ-20, HZ-21 |
 | U | 7 | HZ-03, HZ-06, HZ-07, HZ-09, HZ-13, HZ-15, HZ-18 |
 
 Changes from version 0.1, after the controls in REQ-042 to REQ-045 (v0.2), the SIR posterior and dependency lock (v0.3), and the verifier findings (v0.4, `VERIFICATION.md`):
@@ -134,6 +151,7 @@ Changes from version 0.1, after the controls in REQ-042 to REQ-045 (v0.2), the S
 | HZ-13 (v0.7) | U | U | V1 impact is quantified per estimate and in a paired synthetic study (D-064, D-065; REQ-067, REQ-068), but the source conflict is unresolved and other unverified assumptions remain disclosure only |
 | HZ-14 (v0.4) | S4/P2/R | S4/P2/R | ESS fallback now tested; degenerate fits withhold recommendations with a critical warning (REQ-044); non-finite inputs give 422. Kept at R: coverage 87.5%, fits that are wrong but not degenerate are not gated |
 | HZ-19 (v0.4) | S4/P2/R | S4/P2/R | `target_unreachable` (REQ-047) added; an MIC wrong within the reachable range is not detectable |
+| HZ-21 (v1.0) | S4/P3/U | S4/P2/R | The note preserves accepted inputs, all warnings, citation, provenance and repeated disclaimer; stale and pending print payloads are removed (REQ-071). Paper cannot expire, so residual risk remains R |
 
 Overall residual risk is **not acceptable for clinical use**. Only HZ-02 is broadly acceptable. Seven hazards remain unacceptable,
 because either the controls rely on disclosure alone (HZ-13, HZ-15), detection covers only gross

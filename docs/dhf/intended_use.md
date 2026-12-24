@@ -1,6 +1,6 @@
 # Intended Use and Indications for Use: VancoBayes
 
-Document ID: DHF-IU-001 · Version 0.4 · Date 2026-12-23 · Status: draft
+Document ID: DHF-IU-001 · Version 0.5 · Date 2026-12-24 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -116,6 +116,9 @@ receiving intermittent intravenous vancomycin infusions.
   it also requires the same locked numerical environment (D-060, D-066).
 - When requested, paired no-additional-dose and user-proposed-regimen projections over 24 and 48
   hours, with posterior median and 90% intervals for concentration and interval AUC (REQ-070).
+- A printable educational note containing the accepted inputs, assumptions, key estimate, every warning,
+  model citation and provenance, plus a completed forecast when present (REQ-071). It repeats the disclaimer
+  in the body and as a watermark and is not a prescription, medication order or clinical recommendation.
 
 ## 8. Contraindications, warnings and limitations
 
@@ -140,6 +143,9 @@ receiving intermittent intravenous vancomycin infusions.
    predicted AUC24.
 8. The what-if regimen is entered by the user. The application does not direct the user to give or
    withhold a dose, and the forecast has not been validated against independent observed outcomes.
+9. Printing does not turn an educational estimate into an authorized order or patient record. Verify the
+   source data and use validated institutional systems. Printing is unavailable while inputs are stale or
+   a calculation is pending; long histories may use more than one page rather than omit safety information.
 
 **Limitations:** single published population model; no clinical validation of this implementation
 has been performed (validation in this repository is simulation-estimation only, REQ-039 and REQ-068);

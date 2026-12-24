@@ -46,8 +46,12 @@ and linked to their decision record; unmarked items remain proposals.
 6. **CI supply-chain hardening.** **Done 2026-12-19 (D-062).** CI runs pip-audit and npm audit; Dependabot
    covers four ecosystems; actions, dev tools and base images are pinned. Implemented in `ci.yml`,
    `.github/dependabot.yml`, `requirements-dev.lock` and the Dockerfiles.
-7. **Printable dosing note.** One page with inputs, assumptions, citation, every warning and the disclaimer as
-   a watermark. Data is already in `App.tsx` state. Effort S. `DosingNote.tsx`, `@media print`.
+7. **Printable dosing note.** **Done 2026-12-24 (D-068; REQ-071).** The results view builds a
+   deterministic note from the accepted request and estimate, plus a completed forecast when present. It prints
+   patient inputs, recorded doses and levels, assumptions, key estimates, every warning, model citation and full
+   provenance in a monochrome A4 layout with the educational disclaimer repeated as a watermark. Stale and
+   pending content has no print payload. The bundled stable case fits one page; long histories paginate instead
+   of dropping safety information. Implemented in `DosingNote.tsx` and `@media print` without a PDF dependency.
 
 ## Tier 2: strong portfolio additions
 
@@ -86,6 +90,7 @@ and linked to their decision record; unmarked items remain proposals.
 
 ## Suggested sequence
 
-Tier 0 and items 1, 2, 4, 5, 6 and 8 are complete; item 3's V1 arm is complete. Item 7 is the next independent
-Tier 1 feature, while item 3's external-model arm remains blocked on a sourced parameter table. Raw investigation
+Tier 0 and items 1, 2, 4, 5, 6, 7 and 8 are complete; item 3's V1 arm is complete. Item 3's
+external-model arm remains blocked on a sourced parameter table; item 9 is the next validation-heavy feature,
+while items 10 to 12 are independent product and engine work. Raw investigation
 notes are not committed; this file is the record.

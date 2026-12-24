@@ -16,6 +16,7 @@ import { ModelDrawer } from './components/ModelDrawer';
 import { Results } from './components/Results';
 import { V1Sensitivity } from './components/V1Sensitivity';
 import { ForecastPanel } from './components/ForecastPanel';
+import { DosingNote } from './components/DosingNote';
 import { SampleMenu } from './components/SampleMenu';
 import { fromRequest, initialForm, locKey, toRequest, type FormState } from './lib/form';
 import { takeQueryParam } from './lib/router';
@@ -29,6 +30,8 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [forecast, setForecast] = useState<NonNullable<EstimateResponse['forecast']> | null>(null);
+  const [forecastProvenance, setForecastProvenance] = useState<EstimateResponse['provenance'] | null>(null);
+  const [forecastPending, setForecastPending] = useState(false);
   const [samples, setSamples] = useState<SamplePatient[] | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
 
@@ -56,6 +59,8 @@ export default function App() {
       return;
     }
     setForecast(null);
+    setForecastProvenance(null);
+    setForecastPending(false);
     setLoading(true);
     try {
       const res = await api.estimate(built.request);
@@ -67,6 +72,14 @@ export default function App() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function acceptForecast(
+    value: NonNullable<EstimateResponse['forecast']> | null,
+    provenance?: EstimateResponse['provenance'],
+  ) {
+    setForecast(value);
+    setForecastProvenance(value ? provenance ?? null : null);
   }
 
   const loadSample = (s: SamplePatient) => {
@@ -145,12 +158,27 @@ export default function App() {
           )}
           {result && !outdated && !loading && !failure && errors.length === 0 && (
             <>
-              <ForecastPanel key={`forecast-${JSON.stringify(result.req)}`} request={result.req} onForecast={setForecast} />
+              <ForecastPanel
+                key={`forecast-${JSON.stringify(result.req)}`}
+                request={result.req}
+                onForecast={acceptForecast}
+                onPendingChange={setForecastPending}
+              />
               <V1Sensitivity key={`v1-${JSON.stringify(result.req)}`} request={result.req} />
             </>
           )}
           {result ? (
-            <Results res={result.res} forecast={!outdated && !loading ? forecast : null} loading={loading} outdated={outdated} />
+            <>
+              <Results res={result.res} forecast={!outdated && !loading ? forecast : null} loading={loading} outdated={outdated} />
+              <DosingNote
+                request={result.req}
+                result={result.res}
+                forecast={!outdated && !loading ? forecast : null}
+                forecastProvenance={!outdated && !loading ? forecastProvenance : null}
+                disabled={outdated || loading || failure != null || errors.length > 0}
+                forecastPending={forecastPending}
+              />
+            </>
           ) : (
             <EmptyState samples={samples} onSample={loadSample} />
           )}

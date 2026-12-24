@@ -2,7 +2,7 @@
 
 Educational demo. Not for clinical use.
 
-> Status: the landing page, calculator, contact page and 404 are current. The signed-in home, auth and account pages were built, then removed by D-061 because no feature used accounts. Sections 4 and 5 are retained only as design history.
+> Status: the landing page, calculator, printable dosing note, contact page and 404 are current. The signed-in home, auth and account pages were built, then removed by D-061 because no feature used accounts. Sections 4 and 5 are retained only as design history.
 
 Current plan for the pages around the calculator: landing, contact and what to build after them. Current requirements are in
 `docs/dhf/srs.md`; `docs/dhf/auth_design.md` and its retired requirements describe the removed account system. This file covers
@@ -103,6 +103,7 @@ reviewing how a SaMD-style project is documented." Plus: "Not for patients, and 
 | Documented like a device | A mock design history file: intended use, IEC 62304 class, ISO 14971 hazard analysis, requirements traced to passing tests. | `docs/dhf/` |
 | Traceable estimates | Every result shows the app version, build commit, canonical model-text and normalized-request hashes, and seed needed to identify the calculation. | `Results.tsx`, REQ-069 |
 | Explicit what-if forecast | From a user-visible start time, compare no additional doses with a user-entered regimen. Both concentration curves and 24/48-hour interval AUCs carry 90% intervals; neither scenario is a dosing directive. | `ForecastPanel.tsx`, `ConcChart.tsx`, REQ-070 |
+| Printable calculation record | Print the accepted patient inputs, dose and level history, assumptions, estimate, warnings, model citation and provenance with a permanent educational-use watermark. Stale or pending values are withheld. | `DosingNote.tsx`, REQ-071 |
 
 ### 2.5 Evidence (`id="evidence"`)
 
@@ -285,8 +286,9 @@ Effort: S = hours, M = a day or two, L = several days. "ROADMAP" refers to item 
 |---|---|---|---|
 | Methods page `/methods` | Renders model spec, estimation method and the validation summary on-site, using the calculator-site skeleton: when to use, pitfalls, evidence, provenance | M | 2, 3, 4 |
 | Changelog / version page `/changelog` | Shows what changed and which engine/model version produced a result | S-M | 5, Tier 3 release workflow |
-| Printable dosing note | Most requested shape of output; watermark keeps the disclaimer on paper | S | 7 |
 | Teaching mode `/learn` | "Spot the error" synthetic cases built from undetected hazards | M | 11 |
+
+**Completed 2026-12-24:** the printable dosing note from this list shipped under D-068 and REQ-071. The bundled stable case fits one A4 page; longer histories paginate rather than omit inputs or warnings.
 
 ### Later
 

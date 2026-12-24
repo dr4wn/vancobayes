@@ -118,3 +118,174 @@
 .recharts-wrapper:focus {
   outline: none;
 }
+
+
+.dosing-note {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    color-scheme: light;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  body > *:not(.dosing-note) {
+    display: none !important;
+  }
+
+  .dosing-note,
+  .dosing-note * {
+    visibility: visible !important;
+  }
+
+  .dosing-note {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 2147483647;
+    display: block;
+    width: 100%;
+    padding: 0;
+    background: #fff;
+    color: #000;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8pt;
+    line-height: 1.25;
+  }
+
+  .dosing-note::before {
+    position: fixed;
+    top: 43%;
+    left: 8%;
+    z-index: -1;
+    width: 84%;
+    color: rgba(0, 0, 0, 0.08);
+    content: 'EDUCATIONAL DEMO · NOT FOR CLINICAL USE';
+    font-size: 27pt;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-align: center;
+    transform: rotate(-28deg);
+  }
+
+  .dosing-note > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .dosing-note__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8mm;
+    padding-bottom: 2mm;
+    border-bottom: 1.5pt solid #000;
+  }
+
+  .dosing-note__header h1 {
+    margin: 0;
+    font-size: 15pt;
+    line-height: 1;
+  }
+
+  .dosing-note__header p,
+  .dosing-note__header strong {
+    margin: 1mm 0 0;
+  }
+
+  .dosing-note__header strong {
+    max-width: 62mm;
+    font-size: 8pt;
+    text-align: right;
+  }
+
+  .dosing-note section {
+    margin-top: 2.5mm;
+    break-inside: avoid;
+  }
+
+  .dosing-note h2 {
+    margin: 0 0 1mm;
+    padding-bottom: 0.5mm;
+    border-bottom: 0.5pt solid #555;
+    font-size: 9pt;
+  }
+
+  .dosing-note p {
+    margin: 0.7mm 0;
+  }
+
+  .dosing-note__columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5mm;
+  }
+
+  .dosing-note__list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7mm 4mm;
+    margin: 0;
+  }
+
+  .dosing-note__list > div {
+    min-width: 0;
+  }
+
+  .dosing-note dt {
+    color: #333;
+    font-weight: 700;
+  }
+
+  .dosing-note dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .dosing-note table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.5pt;
+  }
+
+  .dosing-note th,
+  .dosing-note td {
+    padding: 0.5mm 1mm;
+    border: 0.4pt solid #777;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .dosing-note th {
+    background: #eee !important;
+    font-weight: 700;
+    print-color-adjust: exact;
+  }
+
+  .dosing-note__warnings {
+    margin: 0;
+    padding-left: 4mm;
+  }
+
+  .dosing-note__warnings li {
+    margin: 0 0 0.7mm;
+  }
+
+  .dosing-note footer {
+    margin-top: 2.5mm;
+    padding-top: 1.5mm;
+    border-top: 1.5pt solid #000;
+    font-size: 7.5pt;
+  }
+}
