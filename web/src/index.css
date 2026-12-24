@@ -20,6 +20,12 @@
   --chart-target: rgba(113, 113, 122, 0.09);
   --chart-grid: #ececee;
   --chart-obs: #18181b;
+  --chart-forecast-none: #52525b;
+  --chart-forecast-none-band: rgba(82, 82, 91, 0.12);
+  --chart-forecast-proposed: #0f766e;
+  --chart-forecast-proposed-band: rgba(15, 118, 110, 0.16);
+  --chart-dose-history: rgba(71, 85, 105, 0.65);
+  --chart-dose-proposed: rgba(15, 118, 110, 0.85);
   --danger: #b91c1c;
   --danger-soft: #fef2f2;
   --danger-border: #fecaca;
@@ -48,6 +54,12 @@
   --chart-target: rgba(161, 161, 170, 0.1);
   --chart-grid: #1f1f23;
   --chart-obs: #fafafa;
+  --chart-forecast-none: #d4d4d8;
+  --chart-forecast-none-band: rgba(212, 212, 216, 0.12);
+  --chart-forecast-proposed: #2dd4bf;
+  --chart-forecast-proposed-band: rgba(45, 212, 191, 0.18);
+  --chart-dose-history: rgba(148, 163, 184, 0.7);
+  --chart-dose-proposed: rgba(45, 212, 191, 0.9);
   --danger: #fca5a5;
   --danger-soft: rgba(239, 68, 68, 0.1);
   --danger-border: rgba(239, 68, 68, 0.35);

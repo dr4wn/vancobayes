@@ -1,6 +1,6 @@
 # Intended Use and Indications for Use: VancoBayes
 
-Document ID: DHF-IU-001 · Version 0.3 · Date 2026-12-23 · Status: draft
+Document ID: DHF-IU-001 · Version 0.4 · Date 2026-12-23 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -27,6 +27,9 @@ concentration-time curve (AUC24), using a published population pharmacokinetic m
 covariates, dosing history and measured vancomycin serum concentrations, and to display candidate
 intravenous maintenance regimens with their predicted probability of attaining a user-selected AUC24
 target. The output is intended to inform, not replace, the clinician's dosing decision.
+After an estimate, the application can also compare a user-entered future intermittent regimen with
+no additional doses over an explicit 24- and 48-hour horizon. This educational what-if projection
+is not a recommendation to administer or withhold a dose.
 
 ## 2. Indications for use
 
@@ -92,6 +95,7 @@ receiving intermittent intravenous vancomycin infusions.
 | Dosing history | Actual administration start times, doses in mg (doses < 100 mg rejected as probable gram entries, REQ-003), infusion durations as given, not as ordered |
 | Measured vancomycin levels (0-10) | mg/L from a legally marketed vancomycin assay, with actual draw times; levels drawn during an infusion are flagged (REQ-007) |
 | Target | AUC24 range (default 400-600 mg·h/L) and MIC (default 1 mg/L) |
+| Optional what-if forecast | Explicit forecast start at or after the recorded history; user-entered proposed dose, first-dose time, interval, infusion duration and count (REQ-070) |
 
 ## 7. Outputs
 
@@ -110,6 +114,8 @@ receiving intermittent intravenous vancomycin infusions.
 - A per-estimate provenance record with application version, build commit, canonical model-text and normalized-request
   SHA-256 digests, and the sampling seed (REQ-069). The record identifies the calculation; reproducing
   it also requires the same locked numerical environment (D-060, D-066).
+- When requested, paired no-additional-dose and user-proposed-regimen projections over 24 and 48
+  hours, with posterior median and 90% intervals for concentration and interval AUC (REQ-070).
 
 ## 8. Contraindications, warnings and limitations
 
@@ -124,15 +130,18 @@ receiving intermittent intravenous vancomycin infusions.
    `poor_fit` warning (REQ-009) is not raised for every such error.
 3. With no levels, results reflect the population prior only (REQ-010, REQ-020) and individual
    variability is large; obtain levels.
-4. Renal function changes after the SCr used invalidate the prediction; re-run with new SCr and
-   levels.
+4. Renal function changes after the SCr used invalidate the prediction. Forecasts assume the same
+   pharmacokinetics and renal function for 48 hours; re-run with new SCr and levels.
 5. Do not rely on the software for loading doses in time-critical situations (e.g., septic shock);
    follow institutional protocol.
 6. Recommended regimens are limited to 250-3000 mg doses at q8h/q12h/q24h/q48h with practicality
    limits (D-011, REQ-023); an appropriate regimen may lie outside this set.
 7. Monitor serum creatinine and repeat levels per institutional protocol regardless of the
    predicted AUC24.
+8. The what-if regimen is entered by the user. The application does not direct the user to give or
+   withhold a dose, and the forecast has not been validated against independent observed outcomes.
 
 **Limitations:** single published population model; no clinical validation of this implementation
 has been performed (validation in this repository is simulation-estimation only, REQ-039 and REQ-068);
-performance in subpopulations underrepresented in the model development cohort is unknown.
+the simulation study does not evaluate 24/48-hour forecast accuracy or proposed regimens; performance
+in subpopulations underrepresented in the model development cohort is unknown.

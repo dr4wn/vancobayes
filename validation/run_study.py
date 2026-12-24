@@ -466,6 +466,11 @@ Changing only simulated population V1 from {baseline_v1:g} L to {alternative_v1:
 - Only the documented population-V1 conflict is tested as parameter misspecification. All other scenarios use
   the same model, parameter values, covariate equations and residual model to simulate and estimate. No
   structural or external-model misspecification is tested, so real-world predictive accuracy will be worse.
+- This study evaluates steady-state AUC24 estimation from synthetic dose and level histories. It does not
+  evaluate the accuracy of 24- or 48-hour concentration or interval-AUC forecasts, the no-additional-dose
+  scenario, or user-entered proposed regimens against independent outcomes. Forecasts reuse the fitted
+  posterior and assume unchanged pharmacokinetics and renal function throughout the horizon; they are not
+  clinical validation.
 - Model parameters themselves are secondary-verified only (see `docs/pk_model_spec.md`); CrCl handling in HD
   is unverified and is simulated exactly as the engine computes it.
 - Covariate distributions are synthetic approximations of reported summaries (no SCr distribution was

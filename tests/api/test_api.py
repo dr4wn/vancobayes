@@ -17,6 +17,16 @@ from api.schemas import EstimateRequest, cross_field_errors
 client = TestClient(app)
 SPEC = yaml.safe_load((Path(__file__).parents[2] / "api" / "openapi.yaml").read_text())
 SAMPLE = {s["id"]: s["request"] for s in SAMPLES}
+FORECAST = {
+    "start_time": "2026-03-04T11:00:00Z",
+    "proposed_regimen": {
+        "dose_mg": 1000.0,
+        "first_dose_time": "2026-03-04T11:00:00Z",
+        "interval_h": 12.0,
+        "infusion_duration_h": 1.0,
+        "number_of_doses": 4,
+    },
+}
 
 
 def body(sample: str = "stable") -> dict[str, Any]:
@@ -359,6 +369,7 @@ PARITY = {
     "valid": _case(lambda b: b.update(options={"n_samples": 200})),
     # peak and trough after the same dose, so the two-level log-linear auc is computed (REQ-065)
     "two_level": _case(lambda b: b.update(levels=TWO_LEVEL, options={"n_samples": 200})),
+    "forecast": _case(lambda b: b.update(forecast=FORECAST, options={"n_samples": 200})),
 }
 
 
@@ -398,3 +409,69 @@ def test_v1_sensitivity_is_opt_in_and_validated_on_both_transports() -> None:
     options["include_v1_sensitivity"] = "true"
     assert client.post("/api/estimate", json=req).status_code == 422
     assert handle("/api/estimate", json.dumps(req))[0] == 422
+
+
+@pytest.mark.req("REQ-070")
+def test_forecast_is_optional_validated_and_equal_on_both_transports() -> None:
+    req = body()
+    assert "forecast" not in estimate("stable")
+    req["forecast"] = copy.deepcopy(FORECAST)
+    response = client.post("/api/estimate", json=req)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    validate(data, "EstimateResponse")
+    forecast = data["forecast"]
+    assert forecast["start_time"] == "2026-03-04T11:00:00+00:00"
+    assert forecast["time_h"][0] == 0 and forecast["time_h"][-1] == 48
+    assert forecast["proposed_regimen"]["auc_0_24"]["median"] > forecast["no_additional_doses"]["auc_0_24"]["median"]
+    status, raw = handle("/api/estimate", json.dumps(req))
+    assert status == 200 and json.loads(raw) == data
+
+
+@pytest.mark.req("REQ-070")
+@pytest.mark.parametrize(("mutate", "loc"), [
+    (lambda f: f.update(start_time="2026-03-04T09:00:00Z"), ["body", "forecast", "start_time"]),
+    (lambda f: f["proposed_regimen"].update(first_dose_time="2026-03-04T10:00:00Z"),
+     ["body", "forecast", "proposed_regimen", "first_dose_time"]),
+    (lambda f: f["proposed_regimen"].update(interval_h=4, infusion_duration_h=5),
+     ["body", "forecast", "proposed_regimen", "infusion_duration_h"]),
+])
+def test_forecast_cross_field_errors_are_precise(mutate: Any, loc: list[Any]) -> None:
+    req = body()
+    req["forecast"] = copy.deepcopy(FORECAST)
+    mutate(req["forecast"])
+    got = errors(client.post("/api/estimate", json=req))
+    assert loc in [e["loc"] for e in got]
+
+
+@pytest.mark.req("REQ-070")
+@pytest.mark.parametrize(("field", "value"), [
+    ("dose_mg", 99.99),
+    ("dose_mg", 4000.01),
+    ("interval_h", 3.99),
+    ("interval_h", 48.01),
+    ("infusion_duration_h", 0.24),
+    ("infusion_duration_h", 24.01),
+    ("number_of_doses", 0),
+    ("number_of_doses", 61),
+    ("number_of_doses", 4.0),
+])
+def test_forecast_regimen_boundaries_are_rejected(field: str, value: float) -> None:
+    req = body()
+    req["forecast"] = copy.deepcopy(FORECAST)
+    req["forecast"]["proposed_regimen"][field] = value
+    got = errors(client.post("/api/estimate", json=req))
+    assert ["body", "forecast", "proposed_regimen", field] in [e["loc"] for e in got]
+
+
+@pytest.mark.req("REQ-070")
+@pytest.mark.parametrize("proposal", [
+    {"dose_mg": 100, "interval_h": 4, "infusion_duration_h": 0.25, "number_of_doses": 1},
+    {"dose_mg": 4000, "interval_h": 48, "infusion_duration_h": 24, "number_of_doses": 60},
+])
+def test_forecast_regimen_exact_boundaries_are_accepted(proposal: dict[str, float]) -> None:
+    req = body()
+    req["forecast"] = copy.deepcopy(FORECAST)
+    req["forecast"]["proposed_regimen"].update(proposal)
+    parsed = EstimateRequest.model_validate(req)
+    assert cross_field_errors(parsed) == []

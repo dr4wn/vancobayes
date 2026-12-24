@@ -1,6 +1,6 @@
 # Device Determination Memo: VancoBayes
 
-Document ID: DHF-DD-001 · Version 0.2 · Date 2026-12-12 · Status: draft
+Document ID: DHF-DD-001 · Version 0.3 · Date 2026-12-23 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -47,7 +47,7 @@ function device products (p. 5).
 |---|---|---|
 | F1 | Cockcroft-Gault CrCl, IBW, AdjBW from entered covariates | REQ-011, REQ-012 |
 | F2 | MAP Bayesian estimation of individual PK parameters from a population model, dosing history and 0-10 measured vancomycin levels, with uncertainty from sampling-importance-resampling of the exact posterior, using an inflated Laplace approximation as the proposal | REQ-016 to REQ-021 |
-| F3 | Steady-state AUC24, peak, trough and PTA for the current regimen; concentration-time curve | REQ-015, REQ-021, REQ-030 |
+| F3 | Steady-state AUC24, peak, trough and PTA for the current regimen; concentration-time curve; paired 24/48-hour no-additional-dose and user-proposed-regimen forecast | REQ-015, REQ-021, REQ-030, REQ-070 |
 | F4 | Ranked list of up to 12 candidate maintenance regimens with PTA | REQ-022 to REQ-024 |
 | F5 | Single weight-based loading-dose suggestion with rationale | REQ-025 |
 | F6 | Data-quality and population warnings | REQ-005 to REQ-010 |
@@ -116,7 +116,7 @@ examples.
 | Function | Assessment |
 |---|---|
 | F1 CrCl | Patient-specific information that informs a decision; resembles a routine clinical calculation. Meets. |
-| F2, F3 PK estimates, AUC24, curve | Patient-specific quantitative estimates presented for the HCP to interpret, analogous to the risk-estimate examples (p. 12). Probably meets. |
+| F2, F3 PK estimates, AUC24, curve and forecast | Patient-specific quantitative estimates presented for the HCP to interpret, analogous to the risk-estimate examples (p. 12). The forecast compares no additional doses with a regimen entered by the user and gives no administer/withhold directive. Probably meets. |
 | F4 Ranked regimens | Matches "prioritized list of ... treatment options" (p. 13). Meets as designed, provided the UI does not present the top row as the dose to give. Ranking by PTA with a numeric probability invites selection of row 1; this is a human-factors question rather than a Criterion 3 failure on the text. |
 | F5 Loading dose | Produces one specific dose (mg) for a specific patient: a "specific ... treatment output" (p. 10). Fails Criterion 3 on its face. The enforcement-discretion statement for a single clinically appropriate option applies only if the function "otherwise meets all criteria", including Criterion 4. |
 | F6 Warnings | Data-quality notifications to the HCP, comparable to the flagging examples (p. 18, example 6.b). Meets. |
@@ -143,8 +143,8 @@ time to independently review the basis of the recommendations." (p. 14)
 | (b) Inputs and data quality | Inputs and units named in UI and contract; range checks and warnings (REQ-002 to REQ-009) | Largely met; plain-language instructions on obtaining inputs are planned labeling. |
 | (c)(i) Approach | Model-info drawer shows citation, parameter table, IIV and residual error (REQ-027, REQ-033) | Partially met. No plain-language explanation of MAP estimation, the Laplace and importance-resampling steps or how PTA is computed is planned in the SRS. |
 | (c)(ii) Data relied upon | Studied population ranges shown via model file | Partially met; cohort demographics (sex, ethnicity, sites) not presented. |
-| (c)(iii) Clinical validation results | Simulation-estimation study only (REQ-039), including one paired V1 parameter-misspecification arm (REQ-068); some parameters remain UNVERIFIED | **Not met.** No clinical validation of the algorithm or this implementation exists. |
-| (d) Patient-specific knowns/unknowns | Observed vs predicted levels, prior vs posterior curve, 90% intervals, warnings | Largely met; this is a strength of the Bayesian presentation. |
+| (c)(iii) Clinical validation results | Simulation-estimation study only (REQ-039), including one paired V1 parameter-misspecification arm (REQ-068); it does not validate 24/48-hour forecasts or proposed regimens; some parameters remain UNVERIFIED | **Not met.** No clinical validation of the algorithm or this implementation exists. |
+| (d) Patient-specific knowns/unknowns | Observed vs predicted levels, prior vs posterior curve, 90% intervals, warnings, and explicitly labeled no-dose versus user-proposed forecast scenarios | Largely met; the forecast assumes unchanged PK and renal function and is labeled as a projection, not a directive. |
 | Level of automation | The pharmacist can check CrCl, the curve fit and AUC = daily dose / CL by hand, but cannot reproduce the posterior mode, its uncertainty or PTA without equivalent software | The basis (model, priors, data) is reviewable; the computation is not independently reproducible at the point of care. The guidance asks for understanding of the basis, not reproduction, so this weighs against but does not by itself fail Criterion 4. |
 
 **Assessment:** not met as currently designed, principally because of (c)(iii) and the incomplete

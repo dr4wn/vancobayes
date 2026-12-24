@@ -130,6 +130,27 @@ export interface components {
             dose_mg: number;
             infusion_duration_h: number;
         };
+        ProposedRegimen: {
+            /** @description User-entered amount in milligrams; not a recommendation. */
+            dose_mg: number;
+            /**
+             * Format: date-time
+             * @description First proposed dose start, at or after forecast.start_time.
+             */
+            first_dose_time: string;
+            interval_h: number;
+            /** @description Must not exceed interval_h. */
+            infusion_duration_h: number;
+            number_of_doses: number;
+        };
+        ForecastRequest: {
+            /**
+             * Format: date-time
+             * @description Explicit forecast origin; must be at or after every recorded dose end, level and SCr time. No system clock is read.
+             */
+            start_time: string;
+            proposed_regimen: components["schemas"]["ProposedRegimen"];
+        };
         Level: {
             /**
              * Format: date-time
@@ -163,6 +184,7 @@ export interface components {
             /** @default [] */
             levels?: components["schemas"]["Level"][];
             options?: components["schemas"]["EstimateOptions"];
+            forecast?: components["schemas"]["ForecastRequest"] | null;
         };
         Interval: {
             median: number;
@@ -273,6 +295,49 @@ export interface components {
             baseline_auc24: number;
             alternative_auc24: number;
         };
+        ForecastScenario: {
+            /** @description Posterior median concentration (mg/L) at forecast.time_h. */
+            concentration_median: number[];
+            concentration_p05: number[];
+            concentration_p95: number[];
+            /** @description Posterior interval for AUC from forecast start through 24 h (mg*h/L). */
+            auc_0_24: components["schemas"]["Interval"];
+            /** @description Posterior interval for AUC from forecast start through 48 h (mg*h/L). */
+            auc_0_48: components["schemas"]["Interval"];
+        };
+        ForecastDose: {
+            dose_mg: number;
+            /** Format: date-time */
+            start_time: string;
+            infusion_duration_h: number;
+        };
+        ForecastProposedRegimen: {
+            dose_mg: number;
+            /** Format: date-time */
+            first_dose_time: string;
+            interval_h: number;
+            infusion_duration_h: number;
+            number_of_doses: number;
+            /** @description All starts requested by the user; only doses starting before the 48 h endpoint affect the projection. */
+            dose_start_times: string[];
+            /** @description Posterior median concentration (mg/L) at forecast.time_h. */
+            concentration_median: number[];
+            concentration_p05: number[];
+            concentration_p95: number[];
+            auc_0_24: components["schemas"]["Interval"];
+            auc_0_48: components["schemas"]["Interval"];
+        };
+        /** @description Educational paired 48 h projection from the fitted posterior and recorded dose history; not a dosing recommendation. */
+        ForecastResult: {
+            /** Format: date-time */
+            start_time: string;
+            /** @description Hours from the explicit forecast start, including exact 0, 24 and 48 h points. */
+            time_h: number[];
+            /** @description Recorded dose history used to fit and project the estimate, for chart display. */
+            recorded_doses: components["schemas"]["ForecastDose"][];
+            no_additional_doses: components["schemas"]["ForecastScenario"];
+            proposed_regimen: components["schemas"]["ForecastProposedRegimen"];
+        };
         /** @description Identifiers for auditing this estimate and reproducing it in the same numerical environment. */
         EstimateProvenance: {
             /** @description VancoBayes application version */
@@ -316,6 +381,8 @@ export interface components {
             recommendations: components["schemas"]["Recommendation"][];
             loading_dose: components["schemas"]["LoadingDose"];
             v1_sensitivity?: components["schemas"]["V1Sensitivity"];
+            /** @description Present only when forecast was requested and the posterior was not marked degenerate. */
+            forecast?: components["schemas"]["ForecastResult"];
             two_level_auc?: components["schemas"]["TwoLevelAuc"];
             warnings: components["schemas"]["Warning"][];
         };

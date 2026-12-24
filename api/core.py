@@ -77,7 +77,7 @@ def handle(path: str, body: str = "") -> tuple[int, str]:
     if errs := cross_field_errors(req):
         return error(422, [{**e, "loc": list(e["loc"])} for e in errs])
     try:
-        return reply(200, run_estimate(req.model_dump()))
+        return reply(200, run_estimate(req.model_dump(exclude_none=True)))
     except Exception:
         log.exception("estimate failed")
         return error(500, "Internal error while computing the estimate")

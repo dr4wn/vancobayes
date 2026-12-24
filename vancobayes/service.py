@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from copy import deepcopy
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import numpy as np
@@ -24,6 +24,8 @@ DEFAULT_SEED = 20240101
 DEFAULT_SAMPLES = 1000
 MAX_GRID_BASE = 450  # plus dose/level/window points, stays under ~600
 MIN_GRID_STEP_H = 0.1
+FORECAST_HORIZON_H = 48.0
+FORECAST_GRID_STEP_H = 0.1
 STALE_SCR_BEFORE_H = 48.0
 STALE_SCR_AFTER_H = 24.0
 EXTRAPOLATION_H = 96.0
@@ -72,6 +74,85 @@ def _population_warnings(model: dict[str, Any], pat: dict[str, Any], crcl_model:
                 f"{label} {value:.4g} {unit} is outside the studied population range "
                 f"({rng['min']}-{rng['max']} {unit}); predictions are extrapolated.", field))
     return out
+
+
+def _forecast_scenario(grid: FloatArray, doses: FloatArray, ps: Params, start_h: float) -> dict[str, Any]:
+    """Posterior concentration and interval-AUC summaries on one shared forecast grid."""
+    c_s = conc_2cmt_grid(grid, doses, *ps)
+    med, p05, p95 = np.percentile(c_s, [50, 5, 95], axis=0)
+    rel = grid - start_h
+
+    def auc(horizon_h: float) -> dict[str, float]:
+        window = rel <= horizon_h + 1e-12
+        return _interval(trapezoid(c_s[:, window], grid[window], axis=1))
+
+    return {
+        "concentration_median": med.tolist(),
+        "concentration_p05": p05.tolist(),
+        "concentration_p95": p95.tolist(),
+        "auc_0_24": auc(24.0),
+        "auc_0_48": auc(48.0),
+    }
+
+
+def _build_forecast(
+    forecast: dict[str, Any], t0: datetime, doses: FloatArray, post: Any,
+) -> dict[str, Any]:
+    """Paired no-additional-dose and proposed-regimen projections from the fitted posterior."""
+    start_dt = _utc_naive(forecast["start_time"])
+    start_h = (start_dt - t0).total_seconds() / 3600.0
+    proposed = forecast["proposed_regimen"]
+    first_dt = _utc_naive(proposed["first_dose_time"])
+    first_h = (first_dt - t0).total_seconds() / 3600.0
+    interval_h = float(proposed["interval_h"])
+    count = int(proposed["number_of_doses"])
+    starts = first_h + interval_h * np.arange(count, dtype=float)
+    end_h = start_h + FORECAST_HORIZON_H
+    active_starts = starts[starts < end_h]
+    proposed_doses = np.column_stack([
+        active_starts,
+        np.full(len(active_starts), float(proposed["dose_mg"])),
+        np.full(len(active_starts), float(proposed["infusion_duration_h"])),
+    ])
+    rel_boundaries = [0.0, 24.0, FORECAST_HORIZON_H]
+    for s in active_starts:
+        rel_boundaries.extend((s - start_h, s - start_h + float(proposed["infusion_duration_h"])))
+    rel_grid = np.unique(np.concatenate([
+        np.arange(0.0, FORECAST_HORIZON_H, FORECAST_GRID_STEP_H),
+        np.asarray(rel_boundaries),
+    ]))
+    rel_grid = rel_grid[(rel_grid >= 0.0) & (rel_grid <= FORECAST_HORIZON_H)]
+    grid = start_h + rel_grid
+    ps = Params(*(post.samples[:, i : i + 1] for i in range(4)))
+    proposed_history = np.vstack([doses, proposed_doses]) if len(proposed_doses) else doses
+    no_dose = _forecast_scenario(grid, doses, ps, start_h)
+    with_proposal = _forecast_scenario(grid, proposed_history, ps, start_h)
+
+    def iso(dt: datetime) -> str:
+        return dt.replace(tzinfo=UTC).isoformat()
+
+    return {
+        "start_time": iso(start_dt),
+        "time_h": rel_grid.tolist(),
+        "recorded_doses": [
+            {
+                "dose_mg": float(dose_mg),
+                "start_time": iso(t0 + timedelta(hours=float(start))),
+                "infusion_duration_h": float(duration),
+            }
+            for start, dose_mg, duration in doses
+        ],
+        "no_additional_doses": no_dose,
+        "proposed_regimen": {
+            "dose_mg": float(proposed["dose_mg"]),
+            "first_dose_time": iso(first_dt),
+            "interval_h": interval_h,
+            "infusion_duration_h": float(proposed["infusion_duration_h"]),
+            "number_of_doses": count,
+            "dose_start_times": [iso(t0 + timedelta(hours=float(start))) for start in starts],
+            **with_proposal,
+        },
+    }
 
 
 def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
@@ -218,6 +299,8 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
         "two_level_auc": two_level,
         "warnings": warnings,
     }
+    if req.get("forecast") is not None and not post.degenerate:
+        out["forecast"] = _build_forecast(req["forecast"], t0, doses, post)
     if opts.get("include_v1_sensitivity"):
         variant = deepcopy(model)
         v1 = variant["theta"]["V1"]

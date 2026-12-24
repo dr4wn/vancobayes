@@ -20,11 +20,12 @@ and linked to their decision record; unmarked items remain proposals.
 
 ## Tier 1: highest value for the effort
 
-1. **Forecast from the actual dose history, plus a what-if projection.** Today the chart keeps the current
-   regimen running and reports only steady state; in the AKI sample that heads toward a trough of ~52 mg/L.
-   Add "dose now or wait", AUC over the next 24-48 h, and a selected regimen drawn on the chart with its band.
-   The engine already superposes arbitrary dose lists over posterior samples, so future doses are appended.
-   Effort M. `service.py`, `pk.py`, `openapi.yaml` (`proposed_regimen`), `ConcChart.tsx`, `RegimenTable.tsx`.
+1. **Forecast from the actual dose history, plus a what-if projection.** **Done 2026-12-23 (D-067;
+   REQ-070).** An on-demand panel uses an explicit forecast start to compare no additional doses with a
+   user-entered intermittent regimen over 24 and 48 hours. Both scenarios reuse the fitted posterior and
+   recorded dose history and return concentration and interval-AUC medians with 90% intervals. The chart
+   marks recorded and proposed dose infusions and distinguishes both scenarios and their bands. The UI labels
+   the comparison educational and gives no dose-now or wait directive; forecasts are withheld for a degenerate fit.
 2. **Assumption sensitivity panel ("why this result").** **Done 2026-12-22 (D-064; REQ-067).** The results
    view can rerun the current estimate on demand with population V1 = 55.9 L instead of 58.4 L, using the
    same inputs and seed, and shows both median steady-state AUC24 values. This completes the concrete
@@ -85,6 +86,6 @@ and linked to their decision record; unmarked items remain proposals.
 
 ## Suggested sequence
 
-Tier 0 and items 2, 4, 5, 6 and 8 are complete; item 3's V1 arm is complete. Next, item 1 adds forecasting,
-while item 3's external-model arm remains blocked on a sourced parameter table. Item 7 is independent. Raw
-investigation notes are not committed; this file is the record.
+Tier 0 and items 1, 2, 4, 5, 6 and 8 are complete; item 3's V1 arm is complete. Item 7 is the next independent
+Tier 1 feature, while item 3's external-model arm remains blocked on a sourced parameter table. Raw investigation
+notes are not committed; this file is the record.

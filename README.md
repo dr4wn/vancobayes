@@ -5,7 +5,9 @@
 Bayesian (MAP) estimation of individual vancomycin pharmacokinetics from patient covariates and measured levels,
 using the Goti et al. 2018 two-compartment population model. Predicts steady-state AUC24, plots the
 concentration-time curve with uncertainty, and ranks candidate regimens by probability of reaching AUC24/MIC
-400-600. Built as a portfolio project, with a mock design history file written as if it were Software as a
+400-600. An optional educational what-if panel compares no additional doses with a user-entered intermittent
+regimen over the next 24 and 48 hours, with concentration and interval-AUC uncertainty. Built as a portfolio
+project, with a mock design history file written as if it were Software as a
 Medical Device.
 
 ![Results, light theme](docs/screenshots/results-stable-light.png)
@@ -100,6 +102,14 @@ With the dev stack running, `make e2e` runs Playwright (screenshots to `docs/scr
 | `docs/SITE_PLAN.md` | Site map, page content and feature backlog |
 | `PLAN.md`, `DECISIONS.md` | Build plan and decision log |
 
+## What-if forecast
+
+After an estimate, enter an explicit forecast start and a proposed dose, first-dose time, interval, infusion
+duration and count. The engine reuses the same fitted posterior and recorded dose history for two paired
+scenarios: no additional doses and the user proposal. It reports concentration bands and interval AUC over
+0-24 and 0-48 hours. It never reads the system clock or tells the user to administer or withhold a dose.
+Forecasts assume unchanged pharmacokinetics and renal function for 48 hours and are withheld for a degenerate fit.
+
 ## Validation headline
 
 Simulation-estimation, 2000 virtual patients per scenario, AUC24 from the posterior median
@@ -114,6 +124,7 @@ Simulation-estimation, 2000 virtual patients per scenario, AUC24 from the poster
 
 The first three scenarios use the same model to simulate and estimate. The paired V1 arm changes one population
 parameter only; it does not test structural misspecification, determine which V1 is correct or provide clinical validation.
+The study also does not test 24/48-hour forecast accuracy or proposed regimens against observed outcomes.
 
 ## Model provenance
 

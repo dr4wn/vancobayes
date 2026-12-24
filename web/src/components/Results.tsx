@@ -60,10 +60,12 @@ const BASIS = { actual: 'actual', ideal: 'ideal', adjusted: 'adjusted' } as cons
 
 export function Results({
   res,
+  forecast = null,
   loading,
   outdated,
 }: {
   res: EstimateResponse;
+  forecast?: NonNullable<EstimateResponse['forecast']> | null;
   loading: boolean;
   outdated: boolean;
 }) {
@@ -157,10 +159,10 @@ export function Results({
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-5 py-3">
           <h3 className="text-[13px] font-semibold">Concentration–time</h3>
-          <ChartLegend />
+          <ChartLegend forecast={forecast != null} />
         </div>
         <div className="px-3 pt-4 pb-2">
-          <ConcChart res={res} />
+          <ConcChart res={res} forecast={forecast} />
         </div>
       </Card>
 

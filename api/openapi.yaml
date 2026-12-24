@@ -159,6 +159,28 @@ components:
         dose_mg: { type: number, minimum: 100, maximum: 4000, description: "Milligrams. Values below 100 are rejected (likely grams entered)." }
         infusion_duration_h: { type: number, minimum: 0.25, maximum: 24 }
 
+    ProposedRegimen:
+      type: object
+      additionalProperties: false
+      required: [dose_mg, first_dose_time, interval_h, infusion_duration_h, number_of_doses]
+      properties:
+        dose_mg: { type: number, minimum: 100, maximum: 4000, description: "User-entered amount in milligrams; not a recommendation." }
+        first_dose_time: { type: string, format: date-time, description: "First proposed dose start, at or after forecast.start_time." }
+        interval_h: { type: number, minimum: 4, maximum: 48 }
+        infusion_duration_h: { type: number, minimum: 0.25, maximum: 24, description: "Must not exceed interval_h." }
+        number_of_doses: { type: integer, minimum: 1, maximum: 60 }
+
+    ForecastRequest:
+      type: object
+      additionalProperties: false
+      required: [start_time, proposed_regimen]
+      properties:
+        start_time:
+          type: string
+          format: date-time
+          description: Explicit forecast origin; must be at or after every recorded dose end, level and SCr time. No system clock is read.
+        proposed_regimen: { $ref: "#/components/schemas/ProposedRegimen" }
+
     Level:
       type: object
       additionalProperties: false
@@ -196,6 +218,10 @@ components:
           default: []
           items: { $ref: "#/components/schemas/Level" }
         options: { $ref: "#/components/schemas/EstimateOptions" }
+        forecast:
+          oneOf:
+            - $ref: "#/components/schemas/ForecastRequest"
+            - type: "null"
 
     Interval:
       type: object
@@ -340,6 +366,61 @@ components:
         baseline_auc24: { type: number }
         alternative_auc24: { type: number }
 
+    ForecastScenario:
+      type: object
+      additionalProperties: false
+      required: [concentration_median, concentration_p05, concentration_p95, auc_0_24, auc_0_48]
+      properties:
+        concentration_median: { type: array, items: { type: number }, description: "Posterior median concentration (mg/L) at forecast.time_h." }
+        concentration_p05: { type: array, items: { type: number } }
+        concentration_p95: { type: array, items: { type: number } }
+        auc_0_24: { $ref: "#/components/schemas/Interval", description: "Posterior interval for AUC from forecast start through 24 h (mg*h/L)." }
+        auc_0_48: { $ref: "#/components/schemas/Interval", description: "Posterior interval for AUC from forecast start through 48 h (mg*h/L)." }
+
+    ForecastDose:
+      type: object
+      additionalProperties: false
+      required: [dose_mg, start_time, infusion_duration_h]
+      properties:
+        dose_mg: { type: number }
+        start_time: { type: string, format: date-time }
+        infusion_duration_h: { type: number }
+
+    ForecastProposedRegimen:
+      type: object
+      additionalProperties: false
+      required: [dose_mg, first_dose_time, interval_h, infusion_duration_h, number_of_doses, dose_start_times, concentration_median, concentration_p05, concentration_p95, auc_0_24, auc_0_48]
+      properties:
+        dose_mg: { type: number }
+        first_dose_time: { type: string, format: date-time }
+        interval_h: { type: number }
+        infusion_duration_h: { type: number }
+        number_of_doses: { type: integer }
+        dose_start_times:
+          type: array
+          items: { type: string, format: date-time }
+          description: All starts requested by the user; only doses starting before the 48 h endpoint affect the projection.
+        concentration_median: { type: array, items: { type: number }, description: "Posterior median concentration (mg/L) at forecast.time_h." }
+        concentration_p05: { type: array, items: { type: number } }
+        concentration_p95: { type: array, items: { type: number } }
+        auc_0_24: { $ref: "#/components/schemas/Interval" }
+        auc_0_48: { $ref: "#/components/schemas/Interval" }
+
+    ForecastResult:
+      type: object
+      additionalProperties: false
+      description: Educational paired 48 h projection from the fitted posterior and recorded dose history; not a dosing recommendation.
+      required: [start_time, time_h, recorded_doses, no_additional_doses, proposed_regimen]
+      properties:
+        start_time: { type: string, format: date-time }
+        time_h: { type: array, items: { type: number }, description: "Hours from the explicit forecast start, including exact 0, 24 and 48 h points." }
+        recorded_doses:
+          type: array
+          items: { $ref: "#/components/schemas/ForecastDose" }
+          description: Recorded dose history used to fit and project the estimate, for chart display.
+        no_additional_doses: { $ref: "#/components/schemas/ForecastScenario" }
+        proposed_regimen: { $ref: "#/components/schemas/ForecastProposedRegimen" }
+
     EstimateProvenance:
       type: object
       additionalProperties: false
@@ -390,6 +471,9 @@ components:
           items: { $ref: "#/components/schemas/Recommendation" }
         loading_dose: { $ref: "#/components/schemas/LoadingDose" }
         v1_sensitivity: { $ref: "#/components/schemas/V1Sensitivity" }
+        forecast:
+          $ref: "#/components/schemas/ForecastResult"
+          description: Present only when forecast was requested and the posterior was not marked degenerate.
         two_level_auc: { $ref: "#/components/schemas/TwoLevelAuc" }
         warnings:
           type: array

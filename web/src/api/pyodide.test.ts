@@ -77,7 +77,7 @@ describe.skipIf(!RUN)('pyodide engine matches native python', () => {
     expect(want.status).toBe(200);
     expect(JSON.parse(got.body).v1_sensitivity.alternative_auc24).toBeGreaterThan(0);
     expect(diffs(JSON.parse(got.body), JSON.parse(want.body))).toEqual([]);
-  });
+  }, 15_000);
 
   it('[REQ-065] two-level log-linear AUC from a same-interval peak and trough', () => {
     const sample = (JSON.parse(native('/api/samples').body) as { id: string; request: object }[]).find((s) => s.id === 'stable')!;
@@ -90,7 +90,30 @@ describe.skipIf(!RUN)('pyodide engine matches native python', () => {
     const got = JSON.parse(call('/api/estimate', body).body) as { two_level_auc: { auc24: number | null } };
     expect(got.two_level_auc.auc24).toBeGreaterThan(0);
     expect(diffs(got, JSON.parse(native('/api/estimate', body).body))).toEqual([]);
-  });
+  }, 15_000);
+
+  it('[REQ-070] explicit 48-hour no-dose and proposed-regimen forecast', () => {
+    const sample = (JSON.parse(native('/api/samples').body) as { id: string; request: object }[]).find((s) => s.id === 'stable')!;
+    const forecast = {
+      start_time: '2026-03-04T11:00:00Z',
+      proposed_regimen: {
+        dose_mg: 1250,
+        first_dose_time: '2026-03-04T11:00:00Z',
+        interval_h: 12,
+        infusion_duration_h: 1.5,
+        number_of_doses: 4,
+      },
+    };
+    const body = JSON.stringify({ ...sample.request, forecast, options: { seed: 20240101, n_samples: 200 } });
+    const got = call('/api/estimate', body);
+    const want = native('/api/estimate', body);
+    expect(got.status).toBe(200);
+    expect(want.status).toBe(200);
+    const result = JSON.parse(got.body).forecast;
+    expect(result.time_h.at(-1)).toBe(48);
+    expect(result.proposed_regimen.auc_0_24.median).toBeGreaterThan(result.no_additional_doses.auc_0_24.median);
+    expect(diffs(JSON.parse(got.body), JSON.parse(want.body))).toEqual([]);
+  }, 15_000);
 
   it('rejects invalid input with the same 422 body', () => {
     const sample = (JSON.parse(native('/api/samples').body) as { request: { doses: { dose_mg: number }[] } }[])[0]!;
@@ -106,5 +129,5 @@ describe.skipIf(!RUN)('pyodide engine matches native python', () => {
       expect(got.status).toBe(422);
       expect(JSON.parse(got.body)).toEqual(JSON.parse(native('/api/estimate', body).body));
     }
-  });
+  }, 15_000);
 });

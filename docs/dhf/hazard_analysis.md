@@ -1,6 +1,6 @@
 # Hazard Analysis and Risk Evaluation: VancoBayes
 
-Document ID: DHF-HA-001 · Version 0.8 · Date 2026-12-23 · Status: draft
+Document ID: DHF-HA-001 · Version 0.9 · Date 2026-12-23 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -91,6 +91,25 @@ Playwright). Initial and residual ratings are written S/P/Risk.
 | HZ-18 | Poor fit or atypical estimate present but not recognized by the user | Warning overlooked, or the error is below detection thresholds | Biased estimate acted on | Over- or underdose | S4/P3/U | (2) `poor_fit` (REQ-009) and `atypical_estimate` (REQ-042) warnings, sorted with other warnings by severity (`Results.tsx::Warnings`, REQ-034). The engine now emits severity critical (overlapping doses, REQ-046; degenerate fit, REQ-044), which the UI lists first; before v0.4 no engine path produced it. (3) Observed vs predicted shown on the chart (REQ-030); `observations[].predicted_map_mg_l` returned. Detection covers gross errors only (see HZ-06, HZ-07; NI-02), and whether users act on warnings is untested (NI-09). | S4/P3/U | `tests/engine/test_service.py::test_poor_fit`; `tests/api/test_safety_http.py::test_level_entered_5x_flags_atypical_estimate`; `web/src/App.test.tsx::"[REQ-034][REQ-005] renders API warnings with severity text and icon, critical first, and the dialysis status used"` |
 | HZ-19 | Wrong target or MIC entered | MIC 2 entered by mistake; target range altered | Regimens chosen for the wrong exposure target | Overdose (MIC too high) or underdose | S4/P2/R | (2) Target ranges 200-800 and 200-1000 mg·h/L, MIC 0.25-4 mg/L (`api/schemas.py::EstimateOptions`, REQ-002); low < high (`cross_field_errors`, `target_range_order`; REQ-004). (1) Defaults 400/600/1 (`web/src/lib/form.ts::initialForm`; model file `targets`). (2) `vancobayes/service.py::run_estimate` raises a `target_unreachable` warning when the best recommended regimen reaches the target with probability below 25% (`TARGET_UNREACHABLE_PTA`), asking the user to review MIC and target (REQ-047, D-037). Probe: MIC 4 on the `stable` sample raises it. This flags an MIC entered too high only when it makes the target unreachable; MIC 2 entered for 1 is not flagged. (3) Target echoed in the response (`target`, `target_band_mg_l`) and drawn as the band on the chart (REQ-030). | S4/P2/R | `tests/api/test_api.py::test_out_of_range_rejected_with_field_and_range[mic_mg_l=0.24]`, `[mic_mg_l=4.01]`, `[target_auc_low=199.99]`; `tests/api/test_api.py::test_invalid_requests_rejected[auc_low_ge_high]`; `tests/api/test_safety_http.py::test_unreachable_target_warned` (MIC 4 warns; default MIC does not) |
 | HZ-20 | Service unavailable or internal error | Server down, engine exception, or overload from oversized or repeated requests | No result; delayed dosing decision | Delay of dose adjustment | S2/P3/R | (2) Generic 500 without internals (`api/app.py::estimate`); UI alert "Estimation service unavailable" (`App.tsx`); 1 MiB body cap in API and nginx, rate limit on `/api/estimate`, bounded worst-case CPU (REQ-048, REQ-049). (3) Labeling: fall back to standard institutional dosing. No UI test of the alert (NI-10). | S2/P3/R | `tests/api/test_api.py::test_engine_failure_is_generic_500` |
+
+### 3.1 Forecast control addendum (v0.9, REQ-070)
+
+The optional what-if forecast extends the controls in the hazard table as follows:
+
+| Hazard | Forecast-specific control and residual limitation |
+|---|---|
+| HZ-03 | The start must be explicit and at or after the recorded dose ends, levels and SCr time. The panel states that PK and renal function are assumed unchanged for 48 hours. This prevents future-data leakage but cannot detect renal change during the horizon; NI-05 remains open. |
+| HZ-10 | The proposal is entered by the user, not selected by the optimizer. The API limits it to 100-4000 mg, q4-q48h, 0.25-24 h infusion and 1-60 doses and rejects an infusion longer than its interval. The UI calls it a user-proposed educational projection, not a recommendation. |
+| HZ-14 | `service.py` omits a requested forecast when `Posterior.degenerate` is true; the panel states that the forecast was withheld. Current-regimen metrics and the loading dose remain visible under the critical warning (NI-15). |
+| HZ-15 | The two scenarios are named "No additional doses" and "User-proposed regimen", both show 90% intervals, and the panel explicitly says it is not a dosing recommendation. It gives no dose-now or wait directive. Usability evaluation remains open (NI-09). |
+| HZ-16 | Forecast start and first proposed dose are explicit ISO 8601 inputs normalized to UTC. A proposal before the start is rejected, and neither engine nor browser reads the system clock. Cross-zone copy errors and ambiguous fall-back times remain possible. |
+| HZ-17 | Base-input edits unmount the panel and hide the chart overlay; forecast-input edits clear its output. A generation guard ignores late HTTP or worker responses after either kind of change. Previous base results remain visible under the existing stale-results notice. |
+
+Verification: `tests/engine/test_service.py::test_forecast_is_paired_deterministic_and_preserves_base_estimate`,
+`::test_forecast_is_omitted_for_degenerate_fit`; `tests/api/test_api.py::test_forecast_cross_field_errors_are_precise`;
+`web/src/components/ForecastPanel.test.tsx`; `web/src/App.test.tsx::"[REQ-070] discards a pending forecast when base inputs change
+and resets it after re-estimation"`; `web/src/components/ConcChart.test.tsx::"[REQ-070] overlays both forecast scenarios,
+uncertainty bands and the explicit start marker"`; and `web/e2e/forecast.spec.ts`.
 
 ## 4. Residual risk evaluation
 

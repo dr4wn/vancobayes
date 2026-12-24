@@ -2,7 +2,7 @@
 
 import re
 import unicodedata
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool
@@ -87,6 +87,19 @@ class Level(_Strict):
     concentration_mg_l: Annotated[Num, rng("concentration_mg_l", 0, 150, "mg/L", lo_excl=True)]
 
 
+class ProposedRegimen(_Strict):
+    dose_mg: Annotated[Num, AfterValidator(_check_dose)]
+    first_dose_time: Timestamp
+    interval_h: Annotated[Num, rng("interval_h", 4, 48, "h")]
+    infusion_duration_h: Annotated[Num, rng("infusion_duration_h", 0.25, 24, "h")]
+    number_of_doses: Annotated[Int, rng("number_of_doses", 1, 60)]
+
+
+class ForecastRequest(_Strict):
+    start_time: Timestamp
+    proposed_regimen: ProposedRegimen
+
+
 class EstimateOptions(_Strict):
     include_v1_sensitivity: StrictBool = False
     crcl_weight_basis: Literal["actual", "ideal", "adjusted"] = "actual"
@@ -102,6 +115,7 @@ class EstimateRequest(_Strict):
     doses: list[Dose] = Field(min_length=1, max_length=60)
     levels: list[Level] = Field(default_factory=list, max_length=10)
     options: EstimateOptions = Field(default_factory=EstimateOptions)
+    forecast: ForecastRequest | None = None
 
 
 def cross_field_errors(req: EstimateRequest) -> list[dict[str, Any]]:
@@ -131,6 +145,29 @@ def cross_field_errors(req: EstimateRequest) -> list[dict[str, Any]]:
         err(("options", "target_auc_low"),
             f"target_auc_low ({o.target_auc_low:g}) must be less than target_auc_high "
             f"({o.target_auc_high:g}) mg*h/L", "target_range_order")
+    if req.forecast is not None:
+        f = req.forecast
+        latest_dose_end = max(
+            d.start_time + timedelta(hours=d.infusion_duration_h) for d in req.doses
+        )
+        latest_known = max(
+            latest_dose_end,
+            req.patient.scr_measured_at,
+            *(lv.time for lv in req.levels),
+        )
+        if f.start_time < latest_known:
+            err(("forecast", "start_time"),
+                f"forecast.start_time ({f.start_time.isoformat()}) must be at or after the latest recorded "
+                f"dose end, level or SCr time ({latest_known.isoformat()})", "forecast_before_history_end")
+        p = f.proposed_regimen
+        if p.first_dose_time < f.start_time:
+            err(("forecast", "proposed_regimen", "first_dose_time"),
+                f"forecast.proposed_regimen.first_dose_time ({p.first_dose_time.isoformat()}) must be at or "
+                f"after forecast.start_time ({f.start_time.isoformat()})", "proposed_dose_before_forecast")
+        if p.infusion_duration_h > p.interval_h:
+            err(("forecast", "proposed_regimen", "infusion_duration_h"),
+                f"infusion_duration_h ({p.infusion_duration_h:g}) must not exceed interval_h "
+                f"({p.interval_h:g})", "proposed_infusion_overlap")
     return errs
 
 

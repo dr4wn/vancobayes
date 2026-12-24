@@ -5,7 +5,7 @@ import App from './App';
 import { api } from './api/client';
 import Site from './Site';
 import { THEME_KEY } from './hooks/useTheme';
-import { fx, mockApi, withOverrides } from './test/fixtures';
+import { forecastFixture, fx, mockApi, withOverrides } from './test/fixtures';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -145,6 +145,31 @@ describe('App', () => {
       finish(fx.estimate);
       await waitFor(() => expect(screen.queryByText(/comparison is unavailable/i)).toBeNull());
       expect(screen.getByRole('button', { name: 'Compare V1 assumptions' })).toBeEnabled();
+    } finally {
+      estimate.mockRestore();
+    }
+  });
+
+  it('[REQ-070] discards a pending forecast when base inputs change and resets it after re-estimation', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    render(<App />);
+    await loadSample(user, 'stable');
+    expect(await screen.findByTestId('forecast-panel')).toBeInTheDocument();
+    let finish!: (value: typeof fx.estimate) => void;
+    const estimate = vi.spyOn(api, 'estimate').mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    try {
+      await user.click(screen.getByRole('button', { name: 'Compare scenarios' }));
+      expect(screen.getByRole('button', { name: 'Comparing scenarios…' })).toBeDisabled();
+      const age = screen.getByLabelText(/^age/i);
+      await user.clear(age);
+      await user.type(age, '70');
+      expect(screen.queryByTestId('forecast-panel')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /^estimate$/i }));
+      expect(await screen.findByTestId('forecast-panel')).toBeInTheDocument();
+      finish(withOverrides(fx.estimate, { forecast: forecastFixture }));
+      await waitFor(() => expect(screen.queryByTestId('forecast-exposure')).not.toBeInTheDocument());
+      expect(screen.getByRole('button', { name: 'Compare scenarios' })).toBeEnabled();
     } finally {
       estimate.mockRestore();
     }

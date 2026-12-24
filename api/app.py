@@ -134,7 +134,7 @@ def estimate(req: EstimateRequest) -> dict[str, Any]:
     if errs := cross_field_errors(req):
         raise RequestValidationError(errs)
     try:
-        return run_estimate(req.model_dump())
+        return run_estimate(req.model_dump(exclude_none=True))
     except Exception:
         log.exception("estimate failed")
         raise HTTPException(500, "Internal error while computing the estimate") from None

@@ -87,8 +87,9 @@ reviewing how a SaMD-style project is documented." Plus: "Not for patients, and 
    levels with their draw times. Or load one of three synthetic patients.
 2. **The model updates.** The Goti 2018 two-compartment population model is the prior. A maximum a posteriori fit to the levels,
    refined by sampling-importance-resampling, gives individual clearance and volumes with their uncertainty.
-3. **Read the result.** Steady-state AUC24 with its 90% interval, the predicted curve against the observed levels, a loading-dose
-   suggestion and up to 12 maintenance regimens ranked by probability of target attainment (PTA).
+3. **Read and explore.** Steady-state AUC24 with its 90% interval, the predicted curve against the observed levels, a loading-dose
+   suggestion and up to 12 maintenance regimens ranked by probability of target attainment (PTA). An educational what-if panel
+   can then compare no additional doses with a user-entered intermittent regimen over the next 24 and 48 hours.
 
 ### 2.4 Features (grid of 6 cards, icon + title + 1-2 lines; every claim maps to shipped code)
 
@@ -101,6 +102,7 @@ reviewing how a SaMD-style project is documented." Plus: "Not for patients, and 
 | Three synthetic cases | Stable renal function, acute kidney injury and intermittent hemodialysis, one click each. | `api/samples.py` |
 | Documented like a device | A mock design history file: intended use, IEC 62304 class, ISO 14971 hazard analysis, requirements traced to passing tests. | `docs/dhf/` |
 | Traceable estimates | Every result shows the app version, build commit, canonical model-text and normalized-request hashes, and seed needed to identify the calculation. | `Results.tsx`, REQ-069 |
+| Explicit what-if forecast | From a user-visible start time, compare no additional doses with a user-entered regimen. Both concentration curves and 24/48-hour interval AUCs carry 90% intervals; neither scenario is a dosing directive. | `ForecastPanel.tsx`, `ConcChart.tsx`, REQ-070 |
 
 ### 2.5 Evidence (`id="evidence"`)
 
@@ -124,7 +126,8 @@ Three callouts under the table (short):
 Caveat box (info tone, not small print): "**Read this before trusting the numbers.** The main figures use the same model to
 generate and estimate the patients. A paired arm changed only population V1 from 58.4 L to 55.9 L and found a median AUC24
 change of +0.3% (5th-95th percentile -1.4% to +2.4%). It does not test structural model error or establish which V1 is
-correct. Real-world error will be larger. Some parameters remain UNVERIFIED, and no clinical validation has been done."
+correct. The study also does not validate the 24/48-hour forecasts or proposed-regimen projections. Real-world error will be
+larger. Some parameters remain UNVERIFIED, and no clinical validation has been done."
 
 Link: "Full report with subgroups and figures" → `validation/report.md` in the repo (later: the methods page).
 Optional figure: `validation/figures/auc_scatter.png` with descriptive alt text.
@@ -135,7 +138,8 @@ Heading: **"What it cannot do"**
 - Not a medical device; not cleared, approved or clinically validated. Do not use it to dose a real patient.
 - One population model (adults, Goti 2018). Not for children, CRRT, peritoneal dialysis, ECMO, pregnancy, burns, cystic fibrosis
   or unstable renal function.
-- Assumes renal function stays where the single creatinine says it is; steady-state AUC only.
+- Forecasts assume renal function and pharmacokinetics stay unchanged for 48 hours. They are model projections from the fitted
+  posterior, not observed-outcome validation or dosing recommendations.
 - Intermittent infusions only; no continuous infusion.
 - Wrong dose or draw times produce plausible-looking wrong answers, and the poor-fit warning does not catch all of them.
 - Levels below the assay limit are not modelled.

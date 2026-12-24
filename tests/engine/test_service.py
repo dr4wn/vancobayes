@@ -120,6 +120,94 @@ def test_curve_and_observations(base_request: dict) -> None:
     assert resp["target_band_mg_l"] == pytest.approx({"low": 400 / 24, "high": 600 / 24})
 
 
+def forecast_request(base_request: dict) -> dict:
+    base_request["forecast"] = {
+        "start_time": at(48),
+        "proposed_regimen": {
+            "dose_mg": 1000.0,
+            "first_dose_time": at(48),
+            "interval_h": 12.0,
+            "infusion_duration_h": 1.0,
+            "number_of_doses": 4,
+        },
+    }
+    return base_request
+
+
+@pytest.mark.req("REQ-070")
+def test_forecast_is_paired_deterministic_and_preserves_base_estimate(base_request: dict) -> None:
+    baseline = run_estimate(base_request)
+    forecasted = run_estimate(forecast_request(base_request))
+    assert_valid(forecasted)
+    forecast = forecasted.pop("forecast")
+    forecast_provenance = forecasted.pop("provenance")
+    baseline_provenance = baseline.pop("provenance")
+    assert forecast_provenance["request_sha256"] != baseline_provenance["request_sha256"]
+    assert {k: v for k, v in forecast_provenance.items() if k != "request_sha256"} == {
+        k: v for k, v in baseline_provenance.items() if k != "request_sha256"
+    }
+    assert forecasted == baseline
+    assert forecast["start_time"] == at(48).isoformat()
+    assert forecast["time_h"][0] == 0.0 and forecast["time_h"][-1] == 48.0
+    assert 24.0 in forecast["time_h"]
+    no_dose = forecast["no_additional_doses"]
+    proposed = forecast["proposed_regimen"]
+    n = len(forecast["time_h"])
+    for scenario in (no_dose, proposed):
+        assert all(len(scenario[k]) == n for k in
+                   ("concentration_median", "concentration_p05", "concentration_p95"))
+        assert all(lo <= med <= hi for lo, med, hi in zip(
+            scenario["concentration_p05"], scenario["concentration_median"],
+            scenario["concentration_p95"], strict=True))
+        for key in ("auc_0_24", "auc_0_48"):
+            assert scenario[key]["p05"] <= scenario[key]["median"] <= scenario[key]["p95"]
+        assert scenario["auc_0_48"]["median"] > scenario["auc_0_24"]["median"] > 0
+    assert no_dose["concentration_median"][0] == pytest.approx(proposed["concentration_median"][0])
+    i24 = forecast["time_h"].index(24.0)
+    assert no_dose["concentration_median"][0] > no_dose["concentration_median"][i24] \
+        > no_dose["concentration_median"][-1]
+    assert proposed["concentration_median"][-1] > no_dose["concentration_median"][-1]
+    assert proposed["auc_0_24"]["median"] > no_dose["auc_0_24"]["median"]
+    assert proposed["dose_start_times"] == [at(h).isoformat() for h in (48, 60, 72, 84)]
+    assert forecast["recorded_doses"] == [
+        {
+            "dose_mg": float(dose["dose_mg"]),
+            "start_time": dose["start_time"].isoformat(),
+            "infusion_duration_h": float(dose["infusion_duration_h"]),
+        }
+        for dose in base_request["doses"]
+    ]
+    assert run_estimate(base_request)["forecast"] == forecast
+
+
+@pytest.mark.req("REQ-070")
+def test_forecast_auc_integrates_each_posterior_sample_over_exact_windows() -> None:
+    grid = np.linspace(0.0, 48.0, 481)
+    doses = np.array([[0.0, 1000.0, 1.0]])
+    samples = np.array([[4.0, 40.0, 5.0, 30.0], [5.0, 42.0, 5.0, 32.0], [6.0, 44.0, 5.0, 34.0]])
+    ps = service.Params(*(samples[:, i : i + 1] for i in range(4)))
+    got = service._forecast_scenario(grid, doses, ps, 0.0)
+    curves = service.conc_2cmt_grid(grid, doses, *ps)
+    expected24 = service.trapezoid(curves[:, grid <= 24.0], grid[grid <= 24.0], axis=1)
+    expected48 = service.trapezoid(curves, grid, axis=1)
+    assert got["auc_0_24"] == pytest.approx(service._interval(expected24))
+    assert got["auc_0_48"] == pytest.approx(service._interval(expected48))
+
+
+@pytest.mark.req("REQ-070")
+def test_forecast_is_omitted_for_degenerate_fit(base_request: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    original = service.estimate
+
+    def degenerate(*args: Any, **kwargs: Any) -> Any:
+        post = original(*args, **kwargs)
+        return type(post)(**{**post.__dict__, "degenerate": True})
+
+    monkeypatch.setattr(service, "estimate", degenerate)
+    response = run_estimate(forecast_request(base_request))
+    assert "forecast" not in response
+    assert any(w["code"] == "numerical_issue" and w["severity"] == "critical" for w in response["warnings"])
+
+
 @pytest.mark.req("REQ-021")
 def test_options_and_naive_times(base_request: dict) -> None:
     naive = json.loads(json.dumps(base_request, default=lambda d: d.astimezone(UTC).replace(tzinfo=None).isoformat()))

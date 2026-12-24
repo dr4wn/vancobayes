@@ -15,6 +15,7 @@ import { InputsPanel } from './components/InputsPanel';
 import { ModelDrawer } from './components/ModelDrawer';
 import { Results } from './components/Results';
 import { V1Sensitivity } from './components/V1Sensitivity';
+import { ForecastPanel } from './components/ForecastPanel';
 import { SampleMenu } from './components/SampleMenu';
 import { fromRequest, initialForm, locKey, toRequest, type FormState } from './lib/form';
 import { takeQueryParam } from './lib/router';
@@ -27,6 +28,7 @@ export default function App() {
   const [result, setResult] = useState<{ res: EstimateResponse; req: EstimateRequest } | null>(null);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [forecast, setForecast] = useState<NonNullable<EstimateResponse['forecast']> | null>(null);
   const [samples, setSamples] = useState<SamplePatient[] | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
 
@@ -53,6 +55,7 @@ export default function App() {
       setErrors(built.errors);
       return;
     }
+    setForecast(null);
     setLoading(true);
     try {
       const res = await api.estimate(built.request);
@@ -141,10 +144,13 @@ export default function App() {
             </div>
           )}
           {result && !outdated && !loading && !failure && errors.length === 0 && (
-            <V1Sensitivity key={JSON.stringify(result.req)} request={result.req} />
+            <>
+              <ForecastPanel key={`forecast-${JSON.stringify(result.req)}`} request={result.req} onForecast={setForecast} />
+              <V1Sensitivity key={`v1-${JSON.stringify(result.req)}`} request={result.req} />
+            </>
           )}
           {result ? (
-            <Results res={result.res} loading={loading} outdated={outdated} />
+            <Results res={result.res} forecast={!outdated && !loading ? forecast : null} loading={loading} outdated={outdated} />
           ) : (
             <EmptyState samples={samples} onSample={loadSample} />
           )}
