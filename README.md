@@ -122,5 +122,9 @@ publications that reproduce the final model. Items that could not be confirmed (
 hemodialysis, SCr floor boundary, IIV conversion) are flagged UNVERIFIED in the model file, the spec and the UI's
 model-info drawer. See [docs/pk_model_spec.md](docs/pk_model_spec.md).
 
+Every estimate also carries an audit record with the application version, build commit, SHA-256 of the exact model
+file, SHA-256 of the normalized request and sampling seed (REQ-069). The results view shows the full values. Exact
+numeric reproduction also requires the same locked numerical environment; D-060 documents cross-platform drift.
+
 ## License
 MIT

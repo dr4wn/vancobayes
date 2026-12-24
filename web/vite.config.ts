@@ -8,6 +8,21 @@ import { fileURLToPath } from 'node:url';
 // other agents run the api on other ports
 const API = process.env.VITE_API_PROXY ?? 'http://localhost:8000';
 
+function checkoutGitSha() {
+  const configured = process.env.VANCOBAYES_GIT_SHA?.trim().toLowerCase();
+  if (configured && /^[0-9a-f]{40}$/.test(configured)) return configured;
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      encoding: 'utf8',
+    }).trim();
+  } catch {
+    return 'unknown';
+  }
+}
+
+const buildGitSha = checkoutGitSha();
+
 // The demo can show model and sample data before downloading the Python runtime.
 const demoData = process.env.VITE_TRANSPORT === 'pyodide'
   ? execFileSync(process.env.PYTHON ?? 'python3', [
@@ -18,7 +33,7 @@ const demoData = process.env.VITE_TRANSPORT === 'pyodide'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  define: { __DEMO_DATA__: demoData },
+  define: { __DEMO_DATA__: demoData, __GIT_SHA__: JSON.stringify(buildGitSha) },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: { chunkSizeWarningLimit: 1000 },
   server: { proxy: { '/api': { target: API, changeOrigin: false } } },

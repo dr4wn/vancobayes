@@ -2406,6 +2406,13 @@
       "unit": "h"
     }
   ],
+  "provenance": {
+    "app_version": "0.1.0",
+    "git_sha": "0000000000000000000000000000000000000000",
+    "model_sha256": "0bac73c462a7ab0268c75187b107c8f7201dd2ed3b33edc5225f164936843d54",
+    "request_sha256": "a292bf173bb752515e46367e9864862696f86880edf2c5bb6901a54eba59bc4f",
+    "seed": 20240101
+  },
   "recommendations": [
     {
       "auc24": {

@@ -15,8 +15,9 @@ from api.core import DISCLAIMER, MAX_BODY_BYTES, model_info
 from api.samples import SAMPLES
 from api.schemas import EstimateRequest, cross_field_errors
 from vancobayes.service import run_estimate
+from vancobayes.version import APP_VERSION
 
-VERSION = "0.1.0"
+VERSION = APP_VERSION
 OPENAPI_YAML = Path(__file__).with_name("openapi.yaml")
 
 log = logging.getLogger("vancobayes.api")

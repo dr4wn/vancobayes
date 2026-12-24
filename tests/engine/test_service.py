@@ -34,13 +34,17 @@ def assert_valid(resp: dict[str, Any]) -> None:
     json.dumps(resp, allow_nan=False)
 
 
-@pytest.mark.req("REQ-021", "REQ-026", "REQ-001")
+@pytest.mark.req("REQ-021", "REQ-026", "REQ-001", "REQ-069")
 def test_response_validates_against_openapi(base_request: dict) -> None:
     resp = run_estimate(base_request)
     assert_valid(resp)
     assert set(REQUIRED) <= set(resp)
     assert resp["disclaimer"] == DISCLAIMER == "Educational demo. Not for clinical use."
     assert resp["method"] == "map" and resp["model_id"] == "goti2018"
+    provenance = resp["provenance"]
+    assert provenance["app_version"] == "0.1.0"
+    assert provenance["seed"] == 20240101
+    assert len(provenance["model_sha256"]) == len(provenance["request_sha256"]) == 64
     assert [p["name"] for p in resp["parameters"]] == ["CL", "V1", "Q", "V2", "Vss", "half_life"]
     assert codes(resp) == []  # clean baseline
 
@@ -64,12 +68,18 @@ def test_current_regimen_and_parameters(base_request: dict) -> None:
     assert 200 < cr["auc24_last_24h"] < 1000
 
 
-@pytest.mark.req("REQ-067")
+@pytest.mark.req("REQ-067", "REQ-069")
 def test_v1_sensitivity_matches_independent_refit(base_request: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     base_request["options"] = {"seed": 17, "n_samples": 200, "mic_mg_l": 2, "crcl_weight_basis": "ideal"}
     baseline = run_estimate(base_request)
     compared = run_estimate({**base_request, "options": {**base_request["options"], "include_v1_sensitivity": True}})
     comparison = compared.pop("v1_sensitivity")
+    compared_provenance = compared.pop("provenance")
+    baseline_provenance = baseline.pop("provenance")
+    assert compared_provenance["request_sha256"] != baseline_provenance["request_sha256"]
+    assert {k: v for k, v in compared_provenance.items() if k != "request_sha256"} == {
+        k: v for k, v in baseline_provenance.items() if k != "request_sha256"
+    }
     assert compared == baseline
     model = deepcopy(service.load_model())
     assert model["theta"]["V1"]["value"] == comparison["baseline_v1_l"] == 58.4

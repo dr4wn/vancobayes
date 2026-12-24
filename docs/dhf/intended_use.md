@@ -1,6 +1,6 @@
 # Intended Use and Indications for Use: VancoBayes
 
-Document ID: DHF-IU-001 · Version 0.2 · Date 2026-12-12 · Status: draft
+Document ID: DHF-IU-001 · Version 0.3 · Date 2026-12-23 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -107,6 +107,9 @@ receiving intermittent intravenous vancomycin infusions.
 - A weight-based loading-dose suggestion with its guideline rationale (REQ-025).
 - Warnings: out-of-population inputs, levels during infusion, stale SCr, dialysis/SCr mismatch, poor
   fit, prior-only estimate (REQ-005 to REQ-010).
+- A per-estimate provenance record with application version, build commit, model and normalized-request
+  SHA-256 digests, and the sampling seed (REQ-069). The record identifies the calculation; reproducing
+  it also requires the same locked numerical environment (D-060, D-066).
 
 ## 8. Contraindications, warnings and limitations
 

@@ -103,4 +103,16 @@ describe('Results', () => {
     render(<Results res={withOverrides(res, { two_level_auc: undefined })} loading={false} outdated={false} />);
     expect(screen.queryByTestId('two-level-auc')).not.toBeInTheDocument();
   });
+
+  it('[REQ-069] shows the exact estimate provenance fields', () => {
+    const res = fx.estimate;
+    render(<Results res={res} loading={false} outdated={false} />);
+    const card = screen.getByTestId('provenance');
+    const value = (label: string) => within(card).getByText(label).nextElementSibling;
+    expect(value('Version')).toHaveTextContent(res.provenance.app_version);
+    expect(value('Build')).toHaveTextContent(res.provenance.git_sha);
+    expect(value('Model SHA-256')).toHaveTextContent(res.provenance.model_sha256);
+    expect(value('Request SHA-256')).toHaveTextContent(res.provenance.request_sha256);
+    expect(value('Seed')).toHaveTextContent(String(res.provenance.seed));
+  });
 });

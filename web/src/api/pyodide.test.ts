@@ -66,7 +66,7 @@ describe.skipIf(!RUN)('pyodide engine matches native python', () => {
     }
   });
 
-  it.each(['stable', 'aki', 'hemodialysis'])('[REQ-067] estimate with V1 sensitivity for sample %s', (id) => {
+  it.each(['stable', 'aki', 'hemodialysis'])('[REQ-067][REQ-069] estimate with V1 sensitivity for sample %s', (id) => {
     const sample = (JSON.parse(native('/api/samples').body) as { id: string; request: object }[]).find((s) => s.id === id)!;
     const body = JSON.stringify({ ...sample.request, options: { seed: 20240101, include_v1_sensitivity: true } });
     const t = performance.now();

@@ -16,6 +16,7 @@ from .estimation import estimate
 from .loglinear import two_level_auc
 from .model import load_model, omega2
 from .pk import FloatArray, Params, conc_2cmt, conc_2cmt_grid, macro_constants, ss_conc_2cmt
+from .provenance import estimate_provenance
 from .regimen import _interval, loading_dose, optimize
 
 DISCLAIMER = "Educational demo. Not for clinical use."
@@ -183,6 +184,7 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
             "dose times, infusion duration, units and steady state before relying on either.", "levels"))
     out = {
         "disclaimer": DISCLAIMER,
+        "provenance": estimate_provenance(req, seed),
         "method": post.method,
         "model_id": model["id"],
         "crcl": {k: crcl[k] for k in

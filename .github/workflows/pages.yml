@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      VANCOBAYES_GIT_SHA: ${{ github.sha }}
     defaults:
       run:
         working-directory: web

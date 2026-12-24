@@ -214,6 +214,29 @@ export function Results({
           </p>
         )}
       </Card>
+
+      <Card className="px-5 py-4" data-testid="provenance">
+        <h3 className="text-[13px] font-semibold">Estimate provenance</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          These identifiers record the calculation; exact reproduction also requires the same software environment.
+        </p>
+        <dl className="mt-3 grid gap-x-5 gap-y-2 text-xs sm:grid-cols-2">
+          {(
+            [
+              ['Version', res.provenance.app_version],
+              ['Build', res.provenance.git_sha],
+              ['Model SHA-256', res.provenance.model_sha256],
+              ['Request SHA-256', res.provenance.request_sha256],
+              ['Seed', String(res.provenance.seed)],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className={label.includes('SHA-256') ? 'sm:col-span-2' : undefined}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="mt-0.5 font-mono text-[11px] tabular-nums wrap-anywhere">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
     </div>
   );
 }

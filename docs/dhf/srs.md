@@ -1,6 +1,6 @@
 # Software Requirements Specification: VancoBayes
 
-Document ID: DHF-SRS-001 · Version 0.2 · Date 2026-12-23 · Status: mock design history file for a portfolio project.
+Document ID: DHF-SRS-001 · Version 0.3 · Date 2026-12-23 · Status: mock design history file for a portfolio project.
 Educational demo. Not for clinical use.
 
 Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` parses the table rows below
@@ -99,6 +99,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | REQ-066 | An `auc_method_disagreement` warning is raised when the two-level log-linear AUC24 differs from the Bayesian AUC24 median by more than 30% in either direction (D-063). | T |
 | REQ-067 | When `options.include_v1_sensitivity` is true, `/api/estimate` returns `v1_sensitivity` with the baseline and alternative population V1 values and median steady-state AUC24 for the current regimen, recomputed from the same request and seed; the baseline AUC matches `current_regimen.auc24_ss.median`, and the field is absent by default. HTTP and in-browser engines return the same output. After an estimate, the results view can request the comparison on demand, labels both V1 values UNVERIFIED, and discards a pending or displayed comparison when inputs change. | T |
 | REQ-068 | The simulation-estimation study includes at least 1000 paired virtual patients whose two-level concentrations are simulated with population V1 = 55.9 L and estimated with the deployed V1 = 58.4 L, holding covariates, doses, sampling times, individual random effects and residual draws fixed. `validation/report.md` reports AUC24 MPE, RMSE and 90% interval coverage for the correctly specified and misspecified arms and states that the comparison does not determine which V1 value is correct. | T |
+| REQ-069 | Every successful estimate includes `provenance` with the application version, full build git SHA (or explicit `unknown` when revision metadata was not supplied), SHA-256 of the exact model-file bytes, SHA-256 of compact key-sorted JSON for the validated request after defaults and UTC normalization, and the sampling seed. The HTTP and in-browser engines return the same record, and the results view displays every value in full. | T |
 | REQ-039 | A simulation-estimation study on >= 1000 virtual patients reports MPE and RMSE of estimated vs true AUC24 for prior-only, 1-level and 2-level scenarios in `validation/report.md`. | T |
 
 ## Retired requirements

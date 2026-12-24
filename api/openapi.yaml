@@ -340,11 +340,24 @@ components:
         baseline_auc24: { type: number }
         alternative_auc24: { type: number }
 
+    EstimateProvenance:
+      type: object
+      additionalProperties: false
+      description: Identifiers for auditing this estimate and reproducing it in the same numerical environment.
+      required: [app_version, git_sha, model_sha256, request_sha256, seed]
+      properties:
+        app_version: { type: string, description: "VancoBayes application version" }
+        git_sha: { type: string, pattern: "^([0-9a-f]{40}|unknown)$", description: "Full build commit; unknown only when revision metadata was not supplied" }
+        model_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: "SHA-256 of the exact population-model JSON bytes" }
+        request_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: "SHA-256 of compact key-sorted JSON for the validated request after defaults and UTC normalization" }
+        seed: { type: integer, minimum: 0, maximum: 4294967295, description: "Posterior sampling seed used for this estimate" }
+
     EstimateResponse:
       type: object
-      required: [disclaimer, method, model_id, on_hemodialysis, crcl, parameters, current_regimen, curve, observations, target, target_band_mg_l, recommendations, loading_dose, warnings]
+      required: [disclaimer, provenance, method, model_id, on_hemodialysis, crcl, parameters, current_regimen, curve, observations, target, target_band_mg_l, recommendations, loading_dose, warnings]
       properties:
         disclaimer: { type: string }
+        provenance: { $ref: "#/components/schemas/EstimateProvenance" }
         method: { type: string, enum: [prior, map], description: "prior when no levels supplied" }
         model_id: { type: string }
         on_hemodialysis: { type: boolean, description: "Dialysis status used by the model (DIAL covariate)" }

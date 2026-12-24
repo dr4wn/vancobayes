@@ -273,8 +273,22 @@ export interface components {
             baseline_auc24: number;
             alternative_auc24: number;
         };
+        /** @description Identifiers for auditing this estimate and reproducing it in the same numerical environment. */
+        EstimateProvenance: {
+            /** @description VancoBayes application version */
+            app_version: string;
+            /** @description Full build commit; unknown only when revision metadata was not supplied */
+            git_sha: string;
+            /** @description SHA-256 of the exact population-model JSON bytes */
+            model_sha256: string;
+            /** @description SHA-256 of compact key-sorted JSON for the validated request after defaults and UTC normalization */
+            request_sha256: string;
+            /** @description Posterior sampling seed used for this estimate */
+            seed: number;
+        };
         EstimateResponse: {
             disclaimer: string;
+            provenance: components["schemas"]["EstimateProvenance"];
             /**
              * @description prior when no levels supplied
              * @enum {string}

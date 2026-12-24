@@ -6,12 +6,15 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # run from anywhere without install
+# A real commit cannot be embedded in a fixture committed by that same commit.
+os.environ["VANCOBAYES_GIT_SHA"] = "0" * 40
 
 from fastapi.testclient import TestClient
 

@@ -1,9 +1,10 @@
 # build context: repo root (docker-compose.yml)
 FROM python:3.12-slim@sha256:83a3d520b9b3bb2e3e81f8fec33f263e4f51c64f08673e16aba0830a2d4a5a4b
 
+ARG VANCOBAYES_GIT_SHA=unknown
 # single-thread blas: engine matrices are tiny, extra threads only burn cpu (REQ-049)
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-    VANCOBAYES_DB=/data/vancobayes.db
+    VANCOBAYES_DB=/data/vancobayes.db VANCOBAYES_GIT_SHA=${VANCOBAYES_GIT_SHA}
 WORKDIR /app
 
 COPY pyproject.toml requirements.lock ./

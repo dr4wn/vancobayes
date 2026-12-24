@@ -112,6 +112,8 @@ jobs:
 
   docker-smoke:
     runs-on: ubuntu-latest
+    env:
+      VANCOBAYES_GIT_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose build

@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: api/Dockerfile
+      args:
+        VANCOBAYES_GIT_SHA: ${VANCOBAYES_GIT_SHA:-unknown}
     environment:
       VANCOBAYES_DB: /data/vancobayes.db
       # public origin accepted by the contact form's same-origin check, besides the Host header's
