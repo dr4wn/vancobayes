@@ -26,6 +26,7 @@ study of 100 devtool landing pages. No brand names, visuals or copy are reused.
 ```
 /                 Landing (public)
 /app              Calculator (existing App.tsx)
+/learn            Teaching mode (synthetic exercises, HTTP and Pages)
 /contact          Contact (container deployment)
 *                 Not found
 ```
@@ -41,7 +42,7 @@ The former account routes (`/login`, `/signup`, `/verify-email`, `/forgot-passwo
 
 **Header (desktop, >= 900 px)**, one row, sticky as today:
 - Left: logo mark + "VancoBayes" (links to `/`).
-- Center/right nav: `Calculator` (`/app`), `How it works` (`/#how`), `Validation` (`/#evidence`), `Contact`.
+- Center/right nav: `Calculator` (`/app`), `Teaching mode` (`/learn`), `How it works` (`/#how`), `Validation` (`/#evidence`), `Contact`.
 - Right: theme toggle (existing button).
 - On `/app` only, the existing toolbar (`Load sample patient`, `Model info`) stays, placed in a second row or right of the nav.
 - Current page: `aria-current="page"` and an underline in `--accent`.
@@ -286,7 +287,9 @@ Effort: S = hours, M = a day or two, L = several days. "ROADMAP" refers to item 
 |---|---|---|---|
 | Methods page `/methods` | Renders model spec, estimation method and the validation summary on-site, using the calculator-site skeleton: when to use, pitfalls, evidence, provenance | M | 2, 3, 4 |
 | Changelog / version page `/changelog` | Shows what changed and which engine/model version produced a result | S-M | 5, Tier 3 release workflow |
-| Teaching mode `/learn` | "Spot the error" synthetic cases built from undetected hazards | M | 11 |
+
+**Completed 2026-12-24:** Teaching mode (D-069, REQ-072) lets learners compare a source record with a calculator entry,
+choose the mismatched field and reveal its effect on steady-state AUC24. Each case starts with a fresh answer.
 
 **Completed 2026-12-24:** the printable dosing note from this list shipped under D-068 and REQ-071. The bundled stable case fits one A4 page; longer histories paginate rather than omit inputs or warnings.
 

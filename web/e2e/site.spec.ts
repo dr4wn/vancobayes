@@ -4,6 +4,7 @@ import { expectNoPageOverflow, expectNoSeriousAxe, mainNav, openNav } from './he
 const PUBLIC: [path: string, title: string][] = [
   ['/', 'VancoBayes: Bayesian vancomycin dosing, educational demo'],
   ['/app', 'Calculator · VancoBayes'],
+  ['/learn', 'Teaching mode · VancoBayes'],
   ['/contact', 'Contact · VancoBayes'],
   ['/no-such-page', 'Page not found · VancoBayes'],
 ];

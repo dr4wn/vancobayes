@@ -7,6 +7,7 @@ import { Link, useLocation } from './lib/router';
 import { REPO } from './lib/utils';
 import Contact from './pages/Contact';
 import Landing from './pages/Landing';
+import Learn from './pages/Learn';
 import NotFound from './pages/NotFound';
 
 type Route = { title: string; page: ComponentType };
@@ -14,6 +15,7 @@ type Route = { title: string; page: ComponentType };
 const ROUTES: Record<string, Route> = {
   '/': { title: 'VancoBayes: Bayesian vancomycin dosing, educational demo', page: Landing },
   '/app': { title: 'Calculator · VancoBayes', page: App },
+  '/learn': { title: 'Teaching mode · VancoBayes', page: Learn },
   // static demo has no server: no contact form
   ...(!STATIC_DEMO && { '/contact': { title: 'Contact · VancoBayes', page: Contact } }),
 };

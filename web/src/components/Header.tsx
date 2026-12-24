@@ -9,6 +9,7 @@ import { Button } from './ui/button';
 
 const NAV = [
   { href: '/app', label: 'Calculator' },
+  { href: '/learn', label: 'Teaching mode' },
   { href: '/#how', label: 'How it works' },
   { href: '/#evidence', label: 'Validation' },
   ...(STATIC_DEMO ? [] : [{ href: '/contact', label: 'Contact' }]),

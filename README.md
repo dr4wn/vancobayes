@@ -95,7 +95,7 @@ With the dev stack running, `make e2e` runs Playwright (screenshots to `docs/scr
 | `vancobayes/` | Engine: analytic 1- and 2-compartment infusion solutions, MAP estimation with Laplace + SIR posterior, regimen optimizer, Cockcroft-Gault, response assembly |
 | `vancobayes/model_goti2018.json` | Single source of truth for model parameters, with verification flags |
 | `api/` | FastAPI service: estimation and contact form (SQLite); `api/openapi.yaml` is the contract |
-| `web/` | React + Vite + TypeScript + Tailwind site: landing `/`, calculator `/app`, contact; Vitest and Playwright tests |
+| `web/` | React + Vite + TypeScript + Tailwind site: landing `/`, calculator `/app`, teaching mode `/learn`, contact, Vitest and Playwright tests |
 | `validation/` | Simulation-estimation study (`python -m validation.run_study`), report and figures |
 | `docs/pk_model_spec.md` | Cited model specification |
 | `docs/dhf/` | Intended use, device determination, IEC 62304 class, ISO 14971 hazard analysis, SRS, SOUP, SBOM, traceability, site design (`auth_design.md`, account parts retired by D-061), security assessment |
