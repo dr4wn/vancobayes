@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from api.schemas import EstimateRequest
+from vancobayes import provenance
 from vancobayes.model import MODEL_PATH
 from vancobayes.provenance import build_git_sha, model_sha256, request_sha256
 from vancobayes.version import APP_VERSION
@@ -19,7 +20,21 @@ def test_version_and_model_hash_identify_exact_inputs() -> None:
     root = Path(__file__).parents[2]
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     assert APP_VERSION == project["project"]["version"]
-    assert model_sha256() == hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
+    canonical = MODEL_PATH.read_bytes().replace(b"\r\n", b"\n")
+    assert model_sha256() == hashlib.sha256(canonical).hexdigest()
+
+
+@pytest.mark.req("REQ-069")
+def test_model_hash_is_stable_across_lf_and_crlf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    model_path = tmp_path / "model.json"
+    monkeypatch.setattr(provenance, "MODEL_PATH", model_path)
+    model_path.write_bytes(b'{\n  "value": 1\n}\n')
+    provenance.model_sha256.cache_clear()
+    lf_hash = provenance.model_sha256()
+    model_path.write_bytes(b'{\r\n  "value": 1\r\n}\r\n')
+    provenance.model_sha256.cache_clear()
+    assert provenance.model_sha256() == lf_hash
+    provenance.model_sha256.cache_clear()
 
 
 @pytest.mark.req("REQ-069")

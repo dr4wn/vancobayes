@@ -100,7 +100,7 @@ reviewing how a SaMD-style project is documented." Plus: "Not for patients, and 
 | Assumptions in the open | The model-info drawer lists every parameter with its source and marks unconfirmed values UNVERIFIED. Results can compare the documented 58.4 L and 55.9 L V1 assumptions on demand. | `ModelDrawer.tsx`, `V1Sensitivity.tsx`, REQ-027/033/067 |
 | Three synthetic cases | Stable renal function, acute kidney injury and intermittent hemodialysis, one click each. | `api/samples.py` |
 | Documented like a device | A mock design history file: intended use, IEC 62304 class, ISO 14971 hazard analysis, requirements traced to passing tests. | `docs/dhf/` |
-| Traceable estimates | Every result shows the app version, build commit, exact model and normalized-request hashes, and seed needed to identify the calculation. | `Results.tsx`, REQ-069 |
+| Traceable estimates | Every result shows the app version, build commit, canonical model-text and normalized-request hashes, and seed needed to identify the calculation. | `Results.tsx`, REQ-069 |
 
 ### 2.5 Evidence (`id="evidence"`)
 

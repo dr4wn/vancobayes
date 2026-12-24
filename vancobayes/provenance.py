@@ -64,7 +64,10 @@ def build_git_sha() -> str:
 
 @cache
 def model_sha256() -> str:
-    return hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
+    # Universal-newline reading makes a Git text checkout hash identically on LF and CRLF platforms.
+    with MODEL_PATH.open("r", encoding="utf-8", newline=None) as model_file:
+        canonical = model_file.read().encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
 
 
 def _json_default(value: Any) -> str:

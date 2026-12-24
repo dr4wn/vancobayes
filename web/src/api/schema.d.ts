@@ -279,7 +279,7 @@ export interface components {
             app_version: string;
             /** @description Full build commit; unknown only when revision metadata was not supplied */
             git_sha: string;
-            /** @description SHA-256 of the exact population-model JSON bytes */
+            /** @description SHA-256 of the population-model JSON as UTF-8 text with newlines normalized to LF */
             model_sha256: string;
             /** @description SHA-256 of compact key-sorted JSON for the validated request after defaults and UTC normalization */
             request_sha256: string;

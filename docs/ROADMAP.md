@@ -38,7 +38,7 @@ and linked to their decision record; unmarked items remain proposals.
    shown beside the Bayesian AUC for compatible steady-state peak/trough pairs, with a warning at 30%
    disagreement. Implemented in `loglinear.py`, `service.py` and the results UI.
 5. **Per-estimate provenance record.** **Done 2026-12-23 (D-066; REQ-069).** Every estimate includes
-   the app version, build commit, exact model-file SHA-256, normalized request SHA-256 and seed; the
+   the app version, build commit, canonical model-text SHA-256, normalized request SHA-256 and seed; the
    results view exposes the full record. These identifiers reproduce the calculation when used with
    the same locked numerical environment. D-060's cross-platform numerical caveat still applies.
    Implemented in `provenance.py`, `service.py`, `openapi.yaml` and `Results.tsx`.

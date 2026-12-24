@@ -348,7 +348,7 @@ components:
       properties:
         app_version: { type: string, description: "VancoBayes application version" }
         git_sha: { type: string, pattern: "^([0-9a-f]{40}|unknown)$", description: "Full build commit; unknown only when revision metadata was not supplied" }
-        model_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: "SHA-256 of the exact population-model JSON bytes" }
+        model_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: "SHA-256 of the population-model JSON as UTF-8 text with newlines normalized to LF" }
         request_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: "SHA-256 of compact key-sorted JSON for the validated request after defaults and UTC normalization" }
         seed: { type: integer, minimum: 0, maximum: 4294967295, description: "Posterior sampling seed used for this estimate" }
 
