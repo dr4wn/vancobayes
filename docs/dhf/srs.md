@@ -57,7 +57,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 |---|---|---|
 | REQ-026 | The service implements `api/openapi.yaml`: endpoints `/api/health`, `/api/model`, `/api/samples`, `/api/estimate`, with responses validating against the contract schemas. | T |
 | REQ-027 | `/api/model` returns the citation, parameter table, IIV, residual error, studied population and the list of UNVERIFIED parameter keys from the model file. | T |
-| REQ-028 | `/api/samples` returns three synthetic cases (stable renal function, AKI, intermittent hemodialysis) that each produce a valid estimate. | T |
+| REQ-028 | `/api/samples` returns ten synthetic cases (stable renal function, AKI, intermittent hemodialysis, obesity, low SCr in an older adult, augmented renal clearance, chronic kidney disease, no measured levels, delayed dose, paired peak and trough) that each produce a valid estimate. | T |
 
 ## 6. User interface
 
@@ -70,7 +70,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | REQ-033 | A model-info drawer shows the citation, parameter table and highlights any UNVERIFIED parameter. | T |
 | REQ-034 | Warnings returned by the API are displayed with severity styling; validation errors are shown next to the offending input. | T |
 | REQ-035 | Light and dark themes are available and the choice persists across reloads. | T |
-| REQ-036 | "Load sample patient" offers the three synthetic cases and populates all inputs. | T |
+| REQ-036 | "Load sample patient" groups the ten synthetic cases by scenario and populates all inputs. | T |
 | REQ-037 | All main views have zero serious or critical axe-core violations in light and dark mode, and all controls are keyboard operable. | T |
 
 ## 7. Validation

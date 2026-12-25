@@ -70,12 +70,15 @@ describe('App', () => {
     expect(screen.queryByLabelText('Level 1 concentration in mg/L')).not.toBeInTheDocument();
   });
 
-  it('[REQ-036][REQ-028] sample loader offers three cases, populates all inputs and runs the estimate', async () => {
+  it('[REQ-036][REQ-028] sample loader offers ten cases, populates all inputs and runs the estimate', async () => {
     const calls = mockApi();
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getAllByRole('button', { name: /load sample patient/i })[0]!);
-    expect(await screen.findAllByRole('menuitem')).toHaveLength(3);
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(10);
+    for (const name of ['Standard', 'Special populations', 'Dosing scenarios']) {
+      expect(screen.getByRole('group', { name })).toBeVisible();
+    }
     await user.keyboard('{Escape}');
 
     await loadSample(user, 'stable');

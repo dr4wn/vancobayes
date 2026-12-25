@@ -128,7 +128,7 @@ function Audience() {
 const STEPS = [
   {
     title: 'Enter the case',
-    text: 'Age, sex, weight, height, serum creatinine, dialysis status, the doses actually given and any measured levels with their draw times. Or load one of three synthetic patients.',
+    text: 'Age, sex, weight, height, serum creatinine, dialysis status, the doses actually given and any measured levels with their draw times. Or load one of ten synthetic patients.',
   },
   {
     title: 'The model updates',
@@ -184,8 +184,8 @@ const FEATURES = [
   },
   {
     icon: FlaskConical,
-    title: 'Three synthetic cases',
-    text: 'Stable renal function, acute kidney injury and intermittent hemodialysis, one click each.',
+    title: 'Ten synthetic cases',
+    text: 'Explore renal function, body weight, delayed doses and different sampling schedules.',
   },
   {
     icon: FileCheck2,
@@ -444,7 +444,7 @@ function ClosingCta() {
           <h2 id="cta-h" className="mt-3 text-2xl font-semibold tracking-tight">
             Try it on a synthetic patient
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">Start empty, or open one of the three built-in cases.</p>
+          <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">Open the calculator for all ten cases, or try a featured case below.</p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <Link href="/app" className={primary}>
               Open the calculator

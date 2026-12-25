@@ -247,19 +247,35 @@ def test_model_metadata_from_model_file() -> None:
 # samples
 
 @pytest.mark.req("REQ-028")
-def test_three_synthetic_samples() -> None:
+def test_synthetic_samples() -> None:
     s = client.get("/api/samples").json()
-    assert {x["id"] for x in s} == {"stable", "aki", "hemodialysis"}
+    assert len(s) == 10
+    assert {x["id"] for x in s} == {
+        "stable", "aki", "hemodialysis", "obesity", "low-scr", "augmented", "ckd", "prior", "delayed", "paired",
+    }
     assert all("synthetic" in x["label"].lower() for x in s)
 
 
 @pytest.mark.req("REQ-028")
 @pytest.mark.parametrize("sample", list(SAMPLE))
-def test_sample_produces_valid_map_estimate(sample: str) -> None:
+def test_sample_produces_valid_estimate(sample: str) -> None:
     r = estimate(sample)
-    assert r["method"] == "map"
+    assert r["method"] == ("prior" if sample == "prior" else "map")
     assert r["recommendations"]
     assert "poor_fit" not in codes(r)
+
+
+@pytest.mark.req("REQ-028")
+def test_sample_scenarios() -> None:
+    assert SAMPLE["prior"]["doses"] == SAMPLE["stable"]["doses"]
+    assert "prior_only" in codes(estimate("prior"))
+    assert estimate("paired")["two_level_auc"]["auc24"] > 0
+    assert estimate("low-scr")["crcl"]["crcl_model_ml_min"] == pytest.approx(42.5)
+    fast = estimate("augmented")
+    assert fast["crcl"]["crcl_model_ml_min"] == 150
+    assert fast["current_regimen"]["auc24_ss"]["median"] < 400
+    first, last = SAMPLE["ckd"]["levels"]
+    assert first["concentration_mg_l"] < last["concentration_mg_l"]
 
 
 @pytest.mark.req("REQ-028")
@@ -349,7 +365,11 @@ def test_two_level_auc_contract_and_round_trip() -> None:
     with pytest.raises(ValidationError):
         validate({k: v for k, v in t.items() if k != "reason"}, "TwoLevelAuc")
     for sample in SAMPLE:
-        assert estimate(sample)["two_level_auc"]["reason"]  # no sample has a same-interval pair at steady state
+        comparison = estimate(sample)["two_level_auc"]
+        if sample in {"low-scr", "augmented", "paired"}:
+            assert comparison["reason"] is None and comparison["auc24"] > 0
+        else:
+            assert comparison["reason"]
 
 
 # in-browser demo: api/core.handle runs under pyodide and must answer exactly like the server

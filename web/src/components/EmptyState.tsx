@@ -18,7 +18,7 @@ export function EmptyState({ samples, onSample }: { samples: SamplePatient[] | n
       <div className="mt-6">
         <SampleMenu samples={samples} onSelect={onSample} variant="primary" align="center" />
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Three synthetic cases: stable renal function, AKI, hemodialysis.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Explore ten synthetic cases, from a delayed dose to hemodialysis.</p>
     </div>
   );
 }

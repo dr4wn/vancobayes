@@ -32,7 +32,7 @@ paths:
   /api/samples:
     get:
       operationId: listSamples
-      summary: Synthetic sample patients (stable renal function, AKI, intermittent hemodialysis)
+      summary: Ten synthetic patients covering renal function, body weight, dose timing and sampling
       responses:
         "200":
           description: OK
@@ -542,7 +542,7 @@ components:
       type: object
       required: [id, label, description, request]
       properties:
-        id: { type: string, enum: [stable, aki, hemodialysis] }
+        id: { type: string, enum: [stable, aki, hemodialysis, obesity, low-scr, augmented, ckd, prior, delayed, paired] }
         label: { type: string }
         description: { type: string }
         request: { $ref: "#/components/schemas/EstimateRequest" }

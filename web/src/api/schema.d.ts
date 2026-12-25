@@ -44,7 +44,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Synthetic sample patients (stable renal function, AKI, intermittent hemodialysis) */
+        /** Ten synthetic patients covering renal function, body weight, dose timing and sampling */
         get: operations["listSamples"];
         put?: never;
         post?: never;
@@ -432,7 +432,7 @@ export interface components {
         };
         SamplePatient: {
             /** @enum {string} */
-            id: "stable" | "aki" | "hemodialysis";
+            id: "stable" | "aki" | "hemodialysis" | "obesity" | "low-scr" | "augmented" | "ckd" | "prior" | "delayed" | "paired";
             label: string;
             description: string;
             request: components["schemas"]["EstimateRequest"];

@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
-export const SAMPLES = ['stable', 'aki', 'hemodialysis'] as const;
+export const SAMPLES = [
+  'stable', 'aki', 'hemodialysis', 'obesity', 'low-scr', 'augmented', 'ckd', 'prior', 'delayed', 'paired',
+] as const;
 export type SampleId = (typeof SAMPLES)[number];
 
 export async function loadSample(page: Page, id: SampleId) {

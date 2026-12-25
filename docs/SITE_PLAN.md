@@ -85,7 +85,7 @@ reviewing how a SaMD-style project is documented." Plus: "Not for patients, and 
 ### 2.3 How it works (`id="how"`), three steps
 
 1. **Enter the case.** Age, sex, weight, height, serum creatinine, dialysis status, the doses actually given and any measured
-   levels with their draw times. Or load one of three synthetic patients.
+   levels with their draw times. Or load one of ten synthetic patients.
 2. **The model updates.** The Goti 2018 two-compartment population model is the prior. A maximum a posteriori fit to the levels,
    refined by sampling-importance-resampling, gives individual clearance and volumes with their uncertainty.
 3. **Read and explore.** Steady-state AUC24 with its 90% interval, the predicted curve against the observed levels, a loading-dose
@@ -100,7 +100,7 @@ reviewing how a SaMD-style project is documented." Plus: "Not for patients, and 
 | Regimens ranked by PTA | Up to 12 intermittent regimens (250-3000 mg, q8h to q48h) with predicted AUC24, peak, trough and the probability AUC24/MIC lands in 400-600. | `RegimenTable.tsx`, REQ-022/023 |
 | Warnings when inputs look wrong | Flags out-of-population weight or CrCl, levels drawn during an infusion, stale creatinine, dialysis/creatinine mismatch, poor fit and prior-only estimates. | REQ-005 to REQ-010 |
 | Assumptions in the open | The model-info drawer lists every parameter with its source and marks unconfirmed values UNVERIFIED. Results can compare the documented 58.4 L and 55.9 L V1 assumptions on demand. | `ModelDrawer.tsx`, `V1Sensitivity.tsx`, REQ-027/033/067 |
-| Three synthetic cases | Stable renal function, acute kidney injury and intermittent hemodialysis, one click each. | `api/samples.py` |
+| Ten synthetic cases | Explore renal function, body weight, delayed doses and different sampling schedules. | `api/samples.py` |
 | Documented like a device | A mock design history file: intended use, IEC 62304 class, ISO 14971 hazard analysis, requirements traced to passing tests. | `docs/dhf/` |
 | Traceable estimates | Every result shows the app version, build commit, canonical model-text and normalized-request hashes, and seed needed to identify the calculation. | `Results.tsx`, REQ-069 |
 | Explicit what-if forecast | From a user-visible start time, compare no additional doses with a user-entered regimen. Both concentration curves and 24/48-hour interval AUCs carry 90% intervals; neither scenario is a dosing directive. | `ForecastPanel.tsx`, `ConcChart.tsx`, REQ-070 |
@@ -209,7 +209,7 @@ Heading: "Welcome, {display_name || email}". Subline: "Your account is for this 
 
 **Layout:** two columns on desktop (actions left, account card right), single column on mobile.
 
-- **Quick actions** (3 large cards): Open the calculator · Load a sample patient (three buttons: stable, AKI, hemodialysis;
+- **Quick actions** (3 large cards): Open the calculator · Load a sample patient (three featured shortcuts: stable, AKI, hemodialysis;
   needs a small `/app?sample=<id>` deep link, see section 6) · Model assumptions (opens the model-info drawer on `/app`).
 - **Learn the method** (link list, each with one line): How Bayesian dosing works (`/#how`, later the methods page) · Validation
   report · Model specification · Hazard analysis ("what errors the tool cannot catch") · Later: teaching mode cases.
