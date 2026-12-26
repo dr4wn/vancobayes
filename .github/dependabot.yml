@@ -16,6 +16,8 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+        # Keep compiler upgrades separate while openapi-typescript requires TypeScript 5.
+        exclude-patterns: ["typescript"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
