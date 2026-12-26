@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer } from 'lucide-react';
 import { api, type EstimateRequest, type EstimateResponse, type ModelInfo } from '@/api/client';
-import { fmt, pct } from '@/lib/utils';
+import { fmt, probabilityText } from '@/lib/utils';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 
@@ -109,8 +109,10 @@ export function buildDosingNote(
         value: `${fmt(result.current_regimen.dose_mg, 0)} mg q${fmt(result.current_regimen.interval_h, 0)}h over ${fmt(result.current_regimen.infusion_duration_h, 2)} h`,
       },
       {
-        label: 'PTA',
-        value: unreliable ? 'Not reported because the estimate is unreliable' : pct(result.current_regimen.pta),
+        label: 'AUC24/MIC probabilities',
+        value: unreliable
+          ? 'Not reported because the estimate is unreliable'
+          : `Below ${probabilityText(result.current_regimen.p_below_target)} · Within (PTA) ${probabilityText(result.current_regimen.pta)} · Above ${probabilityText(result.current_regimen.p_above_target)}`,
       },
     ],
     warnings: result.warnings.map((warning) => ({

@@ -7,7 +7,7 @@ import { buildDosingNote, DosingNote } from './DosingNote';
 afterEach(() => vi.restoreAllMocks());
 
 describe('DosingNote', () => {
-  it('[REQ-071] builds a deterministic note with accepted inputs, assumptions, every warning, citation and provenance', () => {
+  it('[REQ-071][REQ-074] builds a deterministic note with accepted inputs, assumptions, every warning, citation and provenance', () => {
     const request = fx.samples.find((sample) => sample.id === 'stable')!.request;
     const result = withOverrides(fx.estimate, {
       warnings: [
@@ -22,6 +22,8 @@ describe('DosingNote', () => {
       expect.objectContaining({ label: 'Serum creatinine', value: expect.stringContaining('mg/dL at') }),
       { label: 'Hemodialysis', value: 'No' },
     ]));
+    expect(note.estimates.find(row => row.label === 'AUC24/MIC probabilities')?.value)
+      .toMatch(/Below [\d.]+% · Within \(PTA\) [\d.]+% · Above [\d.]+%/);
     expect(note.doses).toHaveLength(request.doses.length);
     expect(note.levels).toHaveLength(request.levels!.length);
     expect(note.assumptions.map((row) => row.value).join(' ')).toContain('90% posterior-parameter intervals');
@@ -39,6 +41,16 @@ describe('DosingNote', () => {
     expect(note.provenance.find((row) => row.label === 'Forecast request SHA-256')?.value).toBe('f'.repeat(64));
     expect(note.disclaimer).toBe(result.disclaimer);
     expect(note).not.toHaveProperty('generatedAt');
+  });
+
+  it('[REQ-074][REQ-044] withholds all target probabilities when the estimate is unreliable', () => {
+    const result = withOverrides(fx.estimate, {
+      warnings: [{ code: 'numerical_issue', severity: 'critical', message: 'Unreliable', field: null }],
+      recommendations: [],
+    });
+    const note = buildDosingNote(fx.samples[0]!.request, result, fx.model, null, null);
+    expect(note.estimates.find(row => row.label === 'AUC24/MIC probabilities')?.value)
+      .toBe('Not reported because the estimate is unreliable');
   });
 
   it('[REQ-071] prints only a current note and removes the print payload while inputs or a forecast are pending', async () => {

@@ -218,6 +218,27 @@ def test_estimate_matches_contract(sample: str) -> None:
     validate(estimate(sample), "EstimateResponse")
 
 
+@pytest.mark.req("REQ-074")
+@pytest.mark.parametrize("sample", ["stable", "prior"])
+def test_regimen_probability_contract(sample: str) -> None:
+    b = body(sample)
+    b["options"] = {"mic_mg_l": 2, "target_auc_low": 250, "target_auc_high": 375, "seed": 11}
+    result = post_ok(b)
+    validate(result, "EstimateResponse")
+    current = result["current_regimen"]
+    rows = result["recommendations"]
+    match = next(r for r in rows if r["dose_mg"] == current["dose_mg"] and r["interval_h"] == current["interval_h"])
+    keys = ("p_below_target", "pta", "p_above_target")
+    assert all(current[k] == match[k] for k in keys)
+    for row in [current, *rows]:
+        assert sum(row[k] for k in keys) == pytest.approx(1)
+    for row, schema in [(current, "CurrentRegimen"), (rows[0], "Recommendation")]:
+        with pytest.raises(ValidationError):
+            validate({**row, "p_above_target": 1.01}, schema)
+        with pytest.raises(ValidationError):
+            validate({k: v for k, v in row.items() if k != "p_below_target"}, schema)
+
+
 @pytest.mark.req("REQ-026")
 def test_engine_failure_is_generic_500(monkeypatch: pytest.MonkeyPatch) -> None:
     def boom(_: Any) -> Any:

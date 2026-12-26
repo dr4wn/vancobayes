@@ -1,5 +1,6 @@
 import type { EstimateResponse, Recommendation } from '@/api/client';
-import { fmt } from '@/lib/utils';
+import { ProbabilityBar } from './ProbabilityBar';
+import { fmt, probabilityText } from '@/lib/utils';
 
 type Current = EstimateResponse['current_regimen'];
 type Target = EstimateResponse['target'];
@@ -76,9 +77,11 @@ function column(title: string, r: Regimen): Column {
   };
 }
 
-const metrics: { label: string; read: (column: Column) => number | undefined; kind?: 'pta' | 'auc' | 'dose' }[] = [
+const metrics: { label: string; read: (column: Column) => number | undefined; kind?: 'probability' | 'auc' | 'dose' }[] = [
   { label: 'AUC24 (mg·h/L)', read: c => c.auc.median, kind: 'auc' },
-  { label: 'PTA', read: c => c.regimen.pta, kind: 'pta' },
+  { label: 'Below target', read: c => c.regimen.p_below_target, kind: 'probability' },
+  { label: 'Within (PTA)', read: c => c.regimen.pta, kind: 'probability' },
+  { label: 'Above target', read: c => c.regimen.p_above_target, kind: 'probability' },
   { label: 'Peak (mg/L)', read: c => c.regimen.peak_ss_mg_l },
   { label: 'Trough (mg/L)', read: c => c.regimen.trough_ss_mg_l },
   { label: 'Dose (mg)', read: c => c.regimen.dose_mg, kind: 'dose' },
@@ -106,7 +109,7 @@ export function RegimenComparison({ current, selected, target }: {
         <h4 id="comparison-title" className="text-sm font-semibold">Compare with current regimen</h4>
         <p className="mt-1 text-xs text-muted-foreground">
           Current assumes the last dose repeats at the inferred interval (24 h for one dose).
-          Changes are relative to current. PTA differences use percentage points (pp).
+          Changes are relative to current. Probability differences use percentage points (pp).
           Relative changes are omitted for zero baselines.
         </p>
       </div>
@@ -119,6 +122,7 @@ export function RegimenComparison({ current, selected, target }: {
               {columns.map((c) => (
                 <th key={c.title} scope="col" className="px-3 py-3 whitespace-nowrap">
                   {c.title}<span className="block font-normal">{c.schedule}</span>
+                  <ProbabilityBar regimen={c.regimen} />
                 </th>
               ))}
             </tr>
@@ -129,10 +133,10 @@ export function RegimenComparison({ current, selected, target }: {
                 <th scope="row" className="sticky left-0 bg-background px-3 py-2 text-left font-medium">{label}</th>
                 {columns.map((c) => {
                   const value = read(c);
-                  const probability = kind === 'pta';
+                  const probability = kind === 'probability';
                   return (
                     <td key={c.title} className="px-3 py-2 align-top whitespace-nowrap">
-                      {probability && value != null ? `${fmt(value * 100, 1)}%` : fmt(value, kind === 'dose' ? 0 : kind === 'auc' ? 1 : 2)}
+                      {probability && value != null ? probabilityText(value) : fmt(value, kind === 'dose' ? 0 : kind === 'auc' ? 1 : 2)}
                       {kind === 'auc' && <span className="block">[{fmt(c.auc.p05, 1)}–{fmt(c.auc.p95, 1)}]</span>}
                       {c !== baseline && <span className="block text-muted-foreground">{change(value, read(baseline), probability)}</span>}
                     </td>

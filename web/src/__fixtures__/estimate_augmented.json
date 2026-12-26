@@ -17,6 +17,8 @@
     "dose_mg": 750.0,
     "infusion_duration_h": 1.0,
     "interval_h": 12.0,
+    "p_above_target": 0.015,
+    "p_below_target": 0.893,
     "peak_ss_mg_l": 18.257625331415554,
     "pta": 0.092,
     "trough_ss_mg_l": 7.6413005743898905
@@ -2420,6 +2422,8 @@
       "flags": [],
       "infusion_duration_h": 3.0,
       "interval_h": 24,
+      "p_above_target": 0.273,
+      "p_below_target": 0.218,
       "peak_ss_mg_l": 41.834701139472415,
       "pta": 0.509,
       "trough_ss_mg_l": 10.546547337367636
@@ -2435,6 +2439,8 @@
       "flags": [],
       "infusion_duration_h": 3.0,
       "interval_h": 24,
+      "p_above_target": 0.363,
+      "p_below_target": 0.13,
       "peak_ss_mg_l": 45.63785578851535,
       "pta": 0.507,
       "trough_ss_mg_l": 11.505324368037423
@@ -2450,6 +2456,8 @@
       "flags": [],
       "infusion_duration_h": 1.5,
       "interval_h": 12,
+      "p_above_target": 0.363,
+      "p_below_target": 0.13,
       "peak_ss_mg_l": 35.42606273423863,
       "pta": 0.507,
       "trough_ss_mg_l": 15.426608827257947
@@ -2465,6 +2473,8 @@
       "flags": [],
       "infusion_duration_h": 1.0,
       "interval_h": 8,
+      "p_above_target": 0.363,
+      "p_below_target": 0.13,
       "peak_ss_mg_l": 31.32632552396879,
       "pta": 0.507,
       "trough_ss_mg_l": 17.086909257901993
@@ -2480,6 +2490,8 @@
       "flags": [],
       "infusion_duration_h": 2.5,
       "interval_h": 24,
+      "p_above_target": 0.188,
+      "p_below_target": 0.334,
       "peak_ss_mg_l": 39.1325698373258,
       "pta": 0.478,
       "trough_ss_mg_l": 9.47359217174236
@@ -2495,6 +2507,8 @@
       "flags": [],
       "infusion_duration_h": 1.5,
       "interval_h": 12,
+      "p_above_target": 0.188,
+      "p_below_target": 0.334,
       "peak_ss_mg_l": 29.521718945198856,
       "pta": 0.478,
       "trough_ss_mg_l": 12.85550735604829
@@ -2510,6 +2524,8 @@
       "flags": [],
       "infusion_duration_h": 2.5,
       "interval_h": 24,
+      "p_above_target": 0.107,
+      "p_below_target": 0.467,
       "peak_ss_mg_l": 35.21931285359323,
       "pta": 0.426,
       "trough_ss_mg_l": 8.526232954568124
@@ -2525,6 +2541,8 @@
       "flags": [],
       "infusion_duration_h": 1.0,
       "interval_h": 8,
+      "p_above_target": 0.107,
+      "p_below_target": 0.467,
       "peak_ss_mg_l": 23.494744142976593,
       "pta": 0.426,
       "trough_ss_mg_l": 12.815181943426499
@@ -2540,6 +2558,8 @@
       "flags": [],
       "infusion_duration_h": 2.0,
       "interval_h": 12,
+      "p_above_target": 0.589,
+      "p_below_target": 0.046,
       "peak_ss_mg_l": 40.221829199641654,
       "pta": 0.365,
       "trough_ss_mg_l": 18.223142581646552
@@ -2557,6 +2577,8 @@
       ],
       "infusion_duration_h": 1.5,
       "interval_h": 8,
+      "p_above_target": 0.666,
+      "p_below_target": 0.028,
       "peak_ss_mg_l": 37.912802933984466,
       "pta": 0.306,
       "trough_ss_mg_l": 21.68244430109346
@@ -2572,6 +2594,8 @@
       "flags": [],
       "infusion_duration_h": 2.0,
       "interval_h": 24,
+      "p_above_target": 0.062,
+      "p_below_target": 0.637,
       "peak_ss_mg_l": 31.95486892164149,
       "pta": 0.301,
       "trough_ss_mg_l": 7.475436340640868
@@ -2587,6 +2611,8 @@
       "flags": [],
       "infusion_duration_h": 1.0,
       "interval_h": 12,
+      "p_above_target": 0.062,
+      "p_below_target": 0.637,
       "peak_ss_mg_l": 24.343500441887404,
       "pta": 0.301,
       "trough_ss_mg_l": 10.188400765853187

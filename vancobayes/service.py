@@ -17,7 +17,7 @@ from .loglinear import two_level_auc
 from .model import load_model, omega2
 from .pk import FloatArray, Params, conc_2cmt, conc_2cmt_grid, macro_constants, ss_conc_2cmt
 from .provenance import estimate_provenance
-from .regimen import _interval, loading_dose, optimize
+from .regimen import _interval, loading_dose, optimize, target_probabilities
 
 DISCLAIMER = "Educational demo. Not for clinical use."
 DEFAULT_SEED = 20240101
@@ -280,7 +280,7 @@ def run_estimate(req: dict[str, Any]) -> dict[str, Any]:
             "auc24_last_24h": auc_last,
             "trough_ss_mg_l": float(trough),
             "peak_ss_mg_l": float(peak),
-            "pta": float(np.mean((ratio >= low) & (ratio <= high))),
+            **target_probabilities(ratio, low, high),
         },
         "curve": {
             "t0": (t0.replace(tzinfo=UTC) if first.tzinfo else t0).isoformat(),

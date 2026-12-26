@@ -5,7 +5,8 @@
 Bayesian (MAP) estimation of individual vancomycin pharmacokinetics from patient covariates and measured levels,
 using the Goti et al. 2018 two-compartment population model. Predicts steady-state AUC24, plots the
 concentration-time curve with uncertainty, and ranks candidate regimens by probability of reaching AUC24/MIC
-400-600. An optional educational what-if panel compares no additional doses with a user-entered intermittent
+400-600 by default. For the current schedule and each candidate, it shows the fraction of steady-state
+draws below, within and above the configured range. An optional educational what-if panel compares no additional doses with a user-entered intermittent
 regimen over the next 24 and 48 hours, with concentration and interval-AUC uncertainty. Built as a portfolio
 project, with a mock design history file written as if it were Software as a
 Medical Device.

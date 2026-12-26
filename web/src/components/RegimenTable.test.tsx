@@ -13,7 +13,7 @@ const ptas = () =>
   screen
     .getAllByRole('row')
     .slice(1)
-    .map((r) => Number(within(r).getAllByRole('cell')[7]!.textContent!.replace('%', '')));
+    .map((r) => Number(within(r).getAllByRole('cell')[8]!.textContent!.replace('%', '')));
 const isSorted = (a: number[], dir: 1 | -1) => a.every((v, i) => i === 0 || (v - a[i - 1]!) * dir >= 0);
 
 describe('RegimenTable', () => {
@@ -26,11 +26,11 @@ describe('RegimenTable', () => {
     expect(screen.getByText(`Median ${position} target`)).toBeVisible();
   });
 
-  it('[REQ-073] keeps three choices through sorting and compares intervals and changes on a shared scale', async () => {
+  it('[REQ-073][REQ-074] keeps three choices through sorting and compares intervals and changes on a shared scale', async () => {
     const user = userEvent.setup();
     const rows = fx.estimate.recommendations.slice(0, 4);
-    const current = { ...fx.estimate.current_regimen, dose_mg: 1000, pta: 0, auc24_ss: { median: 400, p05: 250, p95: 540 } };
-    rows[0] = { ...rows[0]!, pta: 0.75, auc24: { median: 500, p05: 310, p95: 680 }, flags: ['high_trough'] };
+    const current = { ...fx.estimate.current_regimen, dose_mg: 1000, p_below_target: 1, pta: 0, p_above_target: 0, auc24_ss: { median: 400, p05: 250, p95: 540 } };
+    rows[0] = { ...rows[0]!, p_below_target: 0.15, pta: 0.75, p_above_target: 0.1, auc24: { median: 500, p05: 310, p95: 680 }, flags: ['high_trough'] };
     render(<RegimenTable rows={rows} current={current} target={{ ...fx.estimate.target, mic_mg_l: 2 }} />);
     const boxes = screen.getAllByRole('checkbox');
     for (const box of boxes.slice(0, 3)) await user.click(box);
@@ -44,6 +44,8 @@ describe('RegimenTable', () => {
     expect(panel).toHaveTextContent('[310.0–680.0]');
     expect(panel).toHaveTextContent('+100.0 (+25.0%)');
     expect(panel).toHaveTextContent('+75.0 pp');
+    expect(panel).toHaveTextContent('-85.0 pp');
+    expect(panel).toHaveTextContent('+10.0 pp');
     expect(panel).toHaveTextContent('Trough > 20');
     expect(panel).not.toHaveTextContent(/NaN|Infinity/);
     expect(within(panel).getAllByRole('columnheader')).toHaveLength(5);

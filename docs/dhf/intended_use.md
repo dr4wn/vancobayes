@@ -1,6 +1,6 @@
 # Intended Use and Indications for Use: VancoBayes
 
-Document ID: DHF-IU-001 · Version 0.8 · Date 2026-12-26 · Status: draft
+Document ID: DHF-IU-001 · Version 0.9 · Date 2026-12-26 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -103,7 +103,9 @@ receiving intermittent intravenous vancomycin infusions.
 - Individual CL, V1, Q, V2, Vss and half-life (MAP estimate, population typical value, 90% interval)
   (REQ-021).
 - Current-regimen steady-state AUC24 with 90% interval, peak, trough, probability of target
-  attainment (PTA) (REQ-021).
+  attainment (PTA) (REQ-021). Current and candidate schedules show the fractions of steady-state
+  AUC24/MIC draws below, within and above target (REQ-074). With no measured levels these use the prior.
+  They do not predict the probability of toxicity or treatment success.
 - Concentration-time curve: posterior median, 90% band, prior prediction, observed levels, target
   band (REQ-030).
 - A list of up to 12 candidate maintenance regimens ranked by PTA, each with predicted AUC24, peak,

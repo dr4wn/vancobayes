@@ -4,7 +4,7 @@ import type { EstimateResponse, Recommendation } from '@/api/client';
 import { exposureBand, flagLabels, RegimenComparison } from './RegimenComparison';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { cn, fmt, pct } from '@/lib/utils';
+import { cn, fmt, probabilityText } from '@/lib/utils';
 
 type Key = 'auc' | 'pta';
 type Sort = { key: Key; dir: 'asc' | 'desc' };
@@ -84,7 +84,9 @@ export function RegimenTable({ rows, target, current, onPrefill }: {
               <th scope="col" className={cn(th, 'text-right')}>
                 Trough (mg/L)
               </th>
+              <th scope="col" className={cn(th, 'text-right')}>Below</th>
               {sortHeader('pta', 'PTA')}
+              <th scope="col" className={cn(th, 'text-right')}>Above</th>
               <th scope="col" className={cn(th, 'pr-5')}>
                 Flags
               </th>
@@ -126,17 +128,9 @@ export function RegimenTable({ rows, target, current, onPrefill }: {
                   </td>
                   <td className={cn(td, 'text-right')}>{fmt(r.peak_ss_mg_l)}</td>
                   <td className={cn(td, 'text-right')}>{fmt(r.trough_ss_mg_l)}</td>
-                  <td className={cn(td, 'text-right')}>
-                    <span className="inline-flex items-center justify-end gap-2">
-                      <span
-                        className="hidden h-1 w-10 overflow-hidden rounded-full bg-surface ring-1 ring-border 2xl:inline-block"
-                        aria-hidden
-                      >
-                        <span className="block h-full bg-accent" style={{ width: pct(r.pta) }} />
-                      </span>
-                      <span className="w-9 font-medium">{pct(r.pta)}</span>
-                    </span>
-                  </td>
+                  <td className={cn(td, 'text-right')}>{probabilityText(r.p_below_target)}</td>
+                  <td className={cn(td, 'text-right font-medium')}>{probabilityText(r.pta)}</td>
+                  <td className={cn(td, 'text-right')}>{probabilityText(r.p_above_target)}</td>
                   <td className={cn(td, 'pr-5')}>
                     <span className="flex flex-wrap gap-1">
                       {r.flags.map((f) => (

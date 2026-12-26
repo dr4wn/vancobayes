@@ -9,7 +9,7 @@ import numpy as np
 
 from .estimation import Posterior
 from .model import load_model
-from .pk import Params, ss_conc_2cmt
+from .pk import FloatArray, Params, ss_conc_2cmt
 
 # practicality limits (D-009..D-011)
 DOSES_MG = range(250, 3001, 250)
@@ -30,6 +30,15 @@ def infusion_h(dose_mg: float) -> float:
 def _interval(x: np.ndarray) -> dict[str, float]:
     med, p05, p95 = np.percentile(x, [50, 5, 95])
     return {"median": float(med), "p05": float(p05), "p95": float(p95)}
+
+
+def target_probabilities(ratio: FloatArray, low: float, high: float) -> dict[str, float]:
+    """Fractions of steady-state AUC24/MIC draws, with both limits inside target."""
+    return {
+        "p_below_target": float(np.mean(ratio < low)),
+        "pta": float(np.mean((ratio >= low) & (ratio <= high))),
+        "p_above_target": float(np.mean(ratio > high)),
+    }
 
 
 def optimize(
@@ -55,7 +64,7 @@ def optimize(
                 continue
             tinf = infusion_h(dose)
             ratio = daily / cl / mic
-            pta = float(np.mean((ratio >= target_low) & (ratio <= target_high)))
+            probabilities = target_probabilities(ratio, target_low, target_high)
             peak, trough = np.median(ss_conc_2cmt(np.array([tinf, tau]), dose, tau, tinf, p), axis=0)
             flags = []
             if daily > FLAG_DAILY_MG:
@@ -70,10 +79,11 @@ def optimize(
                 "auc24": _interval(daily / cl),
                 "peak_ss_mg_l": float(peak),
                 "trough_ss_mg_l": float(trough),
-                "pta": pta,
+                **probabilities,
                 "flags": flags,
             }
-            ranked.append(((-round(pta, 2), bool(flags), abs(float(np.median(ratio)) - mid), -tau), rec))
+            rank = (-round(probabilities["pta"], 2), bool(flags), abs(float(np.median(ratio)) - mid), -tau)
+            ranked.append((rank, rec))
     ranked.sort(key=lambda kr: kr[0])
     return [rec for _, rec in ranked[:MAX_RESULTS]]
 

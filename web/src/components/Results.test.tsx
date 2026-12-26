@@ -1,11 +1,11 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { fx, withOverrides } from '@/test/fixtures';
-import { fmt, pct } from '@/lib/utils';
+import { fmt, probabilityText } from '@/lib/utils';
 import { Results } from './Results';
 
 describe('Results', () => {
-  it('[REQ-031][REQ-021] metric cards show AUC24, CL, Vd (V1), half-life and CrCl with units and tabular numerals', () => {
+  it('[REQ-031][REQ-021][REQ-074] metric cards show AUC24, CL, Vd (V1), half-life and CrCl with units and tabular numerals', () => {
     const res = fx.estimate;
     render(<Results res={res} loading={false} outdated={false} />);
     const p = (n: string) => res.parameters.find((x) => x.name === n)!;
@@ -25,7 +25,11 @@ describe('Results', () => {
     }
     const aucCard = screen.getByTestId('metric-auc');
     expect(aucCard).toHaveTextContent(`90% CI ${fmt(auc.p05, 0)}–${fmt(auc.p95, 0)}`);
-    expect(aucCard).toHaveTextContent(`PTA ${pct(res.current_regimen.pta)}`);
+    const breakdown = screen.getByTestId('current-probabilities');
+    expect(breakdown).toHaveTextContent(`Below${probabilityText(res.current_regimen.p_below_target)}`);
+    expect(breakdown).toHaveTextContent(`Within (PTA)${probabilityText(res.current_regimen.pta)}`);
+    expect(breakdown).toHaveTextContent(`Above${probabilityText(res.current_regimen.p_above_target)}`);
+    expect(aucCard).toHaveTextContent(`PTA ${probabilityText(res.current_regimen.pta)}`);
     expect(screen.getByTestId('metric-crcl')).toHaveTextContent(/actual weight/);
     expect(screen.getByTestId('loading-dose')).toHaveTextContent(`${res.loading_dose.dose_mg.toLocaleString('en-US')} mg`);
   });
@@ -49,7 +53,7 @@ describe('Results', () => {
     expect(within(screen.getByTestId('metric-auc')).getByText(fmt(res.current_regimen.auc24_ss.median, 0))).toBeInTheDocument();
   });
 
-  it('[REQ-044] critical numerical_issue marks the estimate unreliable and withholds recommendations', () => {
+  it('[REQ-044][REQ-074] critical numerical_issue marks the estimate unreliable and withholds recommendations', () => {
     // injected: engine emits critical numerical_issue with empty recommendations; no sample triggers it
     const res = withOverrides(fx.estimate, {
       warnings: [{ code: 'numerical_issue', severity: 'critical', message: 'Optimizer did not converge.', field: null }],
@@ -57,6 +61,7 @@ describe('Results', () => {
     });
     render(<Results res={res} loading={false} outdated={false} />);
     expect(screen.getByTestId('metric-auc')).toHaveTextContent('Unreliable estimate');
+    expect(screen.queryByTestId('current-probabilities')).toBeNull();
     expect(screen.getByTestId('metric-auc')).not.toHaveTextContent(/PTA/);
     expect(within(screen.getByTestId('current-regimen')).getByText('n/a')).toBeInTheDocument();
     expect(screen.getByText(/Recommendations withheld/)).toBeInTheDocument();
@@ -72,7 +77,7 @@ describe('Results', () => {
     render(<Results res={res} loading={false} outdated={false} />);
     expect(screen.getByText('No practical regimen reaches the target.')).toBeInTheDocument();
     expect(screen.getByText(/No candidate regimen reaches the target/)).toBeInTheDocument();
-    expect(screen.getByTestId('metric-auc')).toHaveTextContent(`PTA ${pct(fx.estimate.current_regimen.pta)}`);
+    expect(screen.getByTestId('metric-auc')).toHaveTextContent(`PTA ${probabilityText(fx.estimate.current_regimen.pta)}`);
   });
   it('[REQ-065][REQ-066] two-level log-linear AUC sits beside the Bayesian AUC; disagreement uses the warning list', () => {
     // injected: no sample has a same-interval peak and trough at steady state

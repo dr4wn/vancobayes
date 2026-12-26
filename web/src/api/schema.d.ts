@@ -223,7 +223,12 @@ export interface components {
             auc24_last_24h?: number | null;
             trough_ss_mg_l?: number;
             peak_ss_mg_l?: number;
+            /** @description Fraction of steady-state AUC24/MIC draws strictly below the lower target. */
+            p_below_target: number;
+            /** @description Fraction of steady-state AUC24/MIC draws within target including both limits. */
             pta: number;
+            /** @description Fraction of steady-state AUC24/MIC draws strictly above the upper target. */
+            p_above_target: number;
         };
         /** @description Time grid in hours from first dose start; t0 gives clock time of hour 0. */
         Curve: {
@@ -255,8 +260,12 @@ export interface components {
             peak_ss_mg_l: number;
             /** @description End of interval, steady state, posterior median */
             trough_ss_mg_l: number;
-            /** @description Fraction of posterior samples with AUC24/MIC in target */
+            /** @description Fraction of steady-state AUC24/MIC draws strictly below the lower target. */
+            p_below_target: number;
+            /** @description Fraction of steady-state AUC24/MIC draws within target including both limits. */
             pta: number;
+            /** @description Fraction of steady-state AUC24/MIC draws strictly above the upper target. */
+            p_above_target: number;
             flags: ("high_daily_dose" | "high_trough")[];
         };
         LoadingDose: {

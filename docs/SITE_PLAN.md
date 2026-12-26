@@ -84,6 +84,10 @@ reviewing how a SaMD-style project is documented." Plus: "Not for patients, and 
 3. **Read and explore.** Steady-state AUC24 with its 90% interval, the predicted curve against the observed levels, a loading-dose
    suggestion and up to 12 maintenance regimens ranked by probability of target attainment (PTA). Select up to
    three rows and use **View comparison** to see steady-state values and changes from the current regimen.
+   For the current schedule and each option, show the percentages of steady-state draws below, within
+   and above the AUC24/MIC target. The current card and comparison pair each segmented bar with labeled
+   numbers. Keep PTA sortable and include the current percentages in the note. Hide the breakdown for
+   an unreliable estimate.
    The AUC24 chart places medians and 90% intervals on a shared scale with the MIC-adjusted target band.
    **Forecast** copies one row into the editable proposal. Review the start, first dose time and dose count,
    then select **Compare scenarios** for the 24- and 48-hour projections against no additional doses.

@@ -256,7 +256,7 @@ components:
 
     CurrentRegimen:
       type: object
-      required: [dose_mg, interval_h, infusion_duration_h, auc24_ss, pta]
+      required: [dose_mg, interval_h, infusion_duration_h, auc24_ss, p_below_target, pta, p_above_target]
       properties:
         dose_mg: { type: number }
         interval_h: { type: number, description: "Inferred from the last two dose start times (24 if single dose)" }
@@ -265,7 +265,9 @@ components:
         auc24_last_24h: { type: ["number", "null"], description: "AUC over the 24 h ending at the last event, from posterior median curve" }
         trough_ss_mg_l: { type: number }
         peak_ss_mg_l: { type: number }
-        pta: { type: number, minimum: 0, maximum: 1 }
+        p_below_target: { type: number, minimum: 0, maximum: 1, description: "Fraction of steady-state AUC24/MIC draws strictly below the lower target." }
+        pta: { type: number, minimum: 0, maximum: 1, description: "Fraction of steady-state AUC24/MIC draws within target including both limits." }
+        p_above_target: { type: number, minimum: 0, maximum: 1, description: "Fraction of steady-state AUC24/MIC draws strictly above the upper target." }
 
     Curve:
       type: object
@@ -292,7 +294,7 @@ components:
 
     Recommendation:
       type: object
-      required: [dose_mg, interval_h, infusion_duration_h, daily_dose_mg, auc24, peak_ss_mg_l, trough_ss_mg_l, pta, flags]
+      required: [dose_mg, interval_h, infusion_duration_h, daily_dose_mg, auc24, peak_ss_mg_l, trough_ss_mg_l, p_below_target, pta, p_above_target, flags]
       properties:
         dose_mg: { type: number }
         interval_h: { type: number, enum: [8, 12, 24, 48] }
@@ -301,7 +303,9 @@ components:
         auc24: { $ref: "#/components/schemas/Interval" }
         peak_ss_mg_l: { type: number, description: "End of infusion, steady state, posterior median" }
         trough_ss_mg_l: { type: number, description: "End of interval, steady state, posterior median" }
-        pta: { type: number, minimum: 0, maximum: 1, description: "Fraction of posterior samples with AUC24/MIC in target" }
+        p_below_target: { type: number, minimum: 0, maximum: 1, description: "Fraction of steady-state AUC24/MIC draws strictly below the lower target." }
+        pta: { type: number, minimum: 0, maximum: 1, description: "Fraction of steady-state AUC24/MIC draws within target including both limits." }
+        p_above_target: { type: number, minimum: 0, maximum: 1, description: "Fraction of steady-state AUC24/MIC draws strictly above the upper target." }
         flags:
           type: array
           items: { type: string, enum: [high_daily_dose, high_trough] }

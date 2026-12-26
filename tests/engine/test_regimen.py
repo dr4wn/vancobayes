@@ -10,6 +10,25 @@ MODEL = load_model()
 DOSES = np.array([[0.0, 1000.0, 1.0], [12.0, 1000.0, 1.0]])
 
 
+@pytest.mark.req("REQ-074")
+def test_target_boundaries_inclusive() -> None:
+    ratios = np.array([399.99, 400.0, 600.0, 600.01, 800.0])
+    assert regimen.target_probabilities(ratios, 400, 600) == {
+        "p_below_target": 0.2, "pta": 0.4, "p_above_target": 0.4,
+    }
+
+
+@pytest.mark.req("REQ-074")
+@pytest.mark.parametrize("mic", [0.25, 1.0, 2.0, 4.0])
+def test_probability_breakdown_uses_same_draws(mic: float) -> None:
+    post = posterior()
+    for row in optimize(post, 80, False, 350, 550, mic):
+        auc = row["daily_dose_mg"] / post.samples[:, 0]
+        assert row["p_below_target"] == np.mean(auc < 350 * mic)
+        assert row["p_above_target"] == np.mean(auc > 550 * mic)
+        assert row["pta"] == np.mean((auc >= 350 * mic) & (auc <= 550 * mic))
+
+
 def posterior(crcl: float = 80.0, dialysis: bool = False):
     return estimate(MODEL, {"crcl_model": crcl, "weight_kg": 75.0, "dialysis": dialysis}, DOSES, [],
                     n_samples=1000, seed=11)

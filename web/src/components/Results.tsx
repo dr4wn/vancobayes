@@ -2,10 +2,11 @@ import { CircleAlert, Info, OctagonAlert, RefreshCw, TriangleAlert } from 'lucid
 import type { ReactNode } from 'react';
 import type { EstimateResponse, Recommendation, Warning } from '@/api/client';
 import { ChartLegend, ConcChart } from './ConcChart';
+import { ProbabilityBar } from './ProbabilityBar';
 import { RegimenTable } from './RegimenTable';
 import { Badge } from './ui/badge';
 import { Card } from './ui/card';
-import { cn, fmt, pct } from '@/lib/utils';
+import { cn, fmt, pct, probabilityText } from '@/lib/utils';
 
 const SEVERITY = {
   critical: { icon: OctagonAlert, label: 'Critical', box: 'border-danger-border bg-danger-soft', text: 'text-danger' },
@@ -120,7 +121,7 @@ export function Results({
               <div>
                 90% CI {fmt(cr.auc24_ss.p05, 0)}–{fmt(cr.auc24_ss.p95, 0)}
               </div>
-              <div>{unreliable ? 'Unreliable estimate' : `PTA ${pct(cr.pta)}`}</div>
+              <div>{unreliable ? 'Unreliable estimate' : `PTA ${probabilityText(cr.pta)}`}</div>
             </>
           }
         />
@@ -174,13 +175,12 @@ export function Results({
           <p className="mt-1.5 text-sm font-medium tabular-nums">
             {cr.dose_mg.toLocaleString('en-US')} mg q{cr.interval_h}h over {cr.infusion_duration_h} h
           </p>
-          <dl className="mt-2 grid grid-cols-4 gap-2 text-xs tabular-nums">
+          <dl className="mt-2 grid grid-cols-3 gap-2 text-xs tabular-nums">
             {(
               [
                 ['AUC24,ss', fmt(cr.auc24_ss.median, 0)],
                 ['Peak', `${fmt(cr.peak_ss_mg_l)} mg/L`],
                 ['Trough', `${fmt(cr.trough_ss_mg_l)} mg/L`],
-                ['PTA', unreliable ? 'n/a' : pct(cr.pta)],
               ] as const
             ).map(([k, v]) => (
               <div key={k}>
@@ -189,6 +189,19 @@ export function Results({
               </div>
             ))}
           </dl>
+          {unreliable ? (
+            <p className="mt-3 text-xs">Target probabilities: <span>n/a</span></p>
+          ) : (
+            <div className="mt-3 border-t pt-3 text-xs" data-testid="current-probabilities">
+              <p className="font-medium">AUC24/MIC target {res.target.auc_low}–{res.target.auc_high}</p>
+              <ProbabilityBar regimen={cr} />
+              <dl className="mt-2 grid grid-cols-3 gap-1 tabular-nums">
+                <div><dt>Below</dt><dd>{probabilityText(cr.p_below_target)}</dd></div>
+                <div className="text-center font-medium"><dt>Within (PTA)</dt><dd>{probabilityText(cr.pta)}</dd></div>
+                <div className="text-right"><dt>Above</dt><dd>{probabilityText(cr.p_above_target)}</dd></div>
+              </dl>
+            </div>
+          )}
         </Card>
         <Card className="px-5 py-4" data-testid="loading-dose">
           <h3 className="text-xs font-medium text-muted-foreground">Loading dose suggestion</h3>
@@ -204,7 +217,9 @@ export function Results({
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-3">
           <h3 className="text-[13px] font-semibold">Regimen options</h3>
           <p className="text-xs text-muted-foreground">
-            PTA = posterior probability AUC24/MIC within {res.target.auc_low}–{res.target.auc_high}
+            Below, within (PTA) and above are fractions of {res.method === 'prior' ? 'prior' : 'posterior'} draws
+            for steady-state AUC24/MIC. PTA includes both limits ({res.target.auc_low}–{res.target.auc_high}).
+            Percentages may differ from 100% in total due to rounding.
           </p>
         </div>
         {res.recommendations.length && !unreliable ? (

@@ -1,6 +1,6 @@
 # Software Requirements Specification: VancoBayes
 
-Document ID: DHF-SRS-001 · Version 0.8 · Date 2026-12-26 · Status: mock design history file for a portfolio project.
+Document ID: DHF-SRS-001 · Version 0.9 · Date 2026-12-26 · Status: mock design history file for a portfolio project.
 Educational demo. Not for clinical use.
 
 Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` parses the table rows below
@@ -104,6 +104,7 @@ Each requirement has an ID of the form `REQ-NNN`. `scripts/traceability.py` pars
 | REQ-071 | After a successful estimate, the results view offers a printable dosing note built only from the accepted request and response. It includes all patient covariates, recorded doses, measured levels, method and target assumptions, key estimates, every returned warning, the model citation, full estimate provenance and the disclaimer in both the body and a visible watermark; a completed what-if forecast is included when present and is labelled non-directive. The note has no system-clock timestamp. The print payload is absent and printing is disabled while base inputs are stale, an estimate has failed or is pending, or a forecast comparison is pending. Print media hides the application chrome, uses a monochrome A4 layout, and the bundled stable sample fits on one page. | T |
 | REQ-039 | A simulation-estimation study on >= 1000 virtual patients reports MPE and RMSE of estimated vs true AUC24 for prior-only, 1-level and 2-level scenarios in `validation/report.md`. | T |
 | REQ-073 | Compare the inferred current regimen with up to three selected options from one accepted estimate. Keep selections through sorting. Show schedules, daily dose, steady-state AUC24 median and 90% interval, peak, trough, PTA, option flags and absolute and relative changes from current (omit relative changes for zero baselines). Classify medians by the inclusive AUC24/MIC target. Plot intervals on a shared raw AUC24 scale with MIC-adjusted limits. Forecast copies only dose, interval and infusion duration for review, clears old and pending projections, and requires explicit submission. Clear comparisons on stale or replaced estimates. | T |
+| REQ-074 | The API reports fractions of the same steady-state AUC24/MIC draws strictly below, within (PTA, inclusive) and strictly above the configured limits for the current regimen and every candidate. Fractions sum to one within floating-point precision. Show labeled percentages on the current card, options table and comparison, and include the current breakdown in the printable note. Withhold the breakdown for a critical numerical issue. | T |
 
 ## Retired requirements
 

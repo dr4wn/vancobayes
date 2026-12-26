@@ -1,6 +1,6 @@
 # Hazard Analysis and Risk Evaluation: VancoBayes
 
-Document ID: DHF-HA-001 · Version 1.3 · Date 2026-12-26 · Status: draft
+Document ID: DHF-HA-001 · Version 1.4 · Date 2026-12-26 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -141,6 +141,18 @@ present, the bundled stable case fits one A4 page, and stale or pending content 
 Verification covers non-unit MICs, boundaries, changes, selection limits and sorting in
 `RegimenTable.test.tsx`, late responses in `App.test.tsx`, and the end-to-end flow in `web/e2e/forecast.spec.ts`.
 No new clinical or usability validation is claimed. Risk ratings are unchanged.
+
+### 3.4 Target probabilities (D-072, REQ-074)
+
+HZ-19 and HZ-14. Compute all three fractions from the same draws and configured MIC. Both bounds count
+toward PTA. Use strict inequalities for the tails. Rounding is for display only. No tail is inferred
+from a median or an interval. Tests in `test_regimen.py` and `test_api.py` cover boundary values,
+non-unit MIC, current and candidate agreement, and sums.
+
+HZ-15 and HZ-18. Label the percentages as steady-state exposure fractions. The bars supplement text
+and do not rank clinical safety. Critical numerical warnings suppress the breakdown in results and print.
+`Results.test.tsx`, `DosingNote.test.tsx` and `probabilities.spec.ts` check the display and suppression.
+Forecast exposure remains separate. Risk ratings and validation limitations are unchanged.
 
 ## 4. Residual risk evaluation
 

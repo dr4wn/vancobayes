@@ -76,8 +76,11 @@ and linked to their decision record; unmarked items remain proposals.
 
 14. **Regimen comparison. Done 2026-12-26 (D-071, REQ-073).** Compare up to three maintenance options
     with the inferred current schedule. The table and interval chart use the configured MIC. Forecast copies
-    a row into the what-if form for review. Custom comparison rows, probability breakdowns and printing
-    the selected comparison remain outside this feature.
+    a row into the what-if form for review. Custom comparison rows and printing the
+    selected comparison remain outside this feature.
+15. **Regimen probability breakdown. Done 2026-12-26 (D-072, REQ-074).** Show the fractions below,
+    within and above the configured AUC24/MIC range for the current schedule and every candidate.
+    The comparison shows changes from current. The printable note includes the current breakdown.
 
 ## Tier 3: later or only with a clear reason
 
@@ -93,7 +96,7 @@ and linked to their decision record; unmarked items remain proposals.
 
 ## Suggested sequence
 
-Tier 0 and items 1, 2, 4, 5, 6, 7, 8 and 14 are complete; item 3's V1 arm is complete. Item 3's
+Tier 0 and items 1, 2, 4, 5, 6, 7, 8, 14 and 15 are complete; item 3's V1 arm is complete. Item 3's
 external-model arm remains blocked on a sourced parameter table. Item 9 is the next validation-heavy feature.
 Items 10 and 12 remain independent work. Raw investigation
 notes are not committed; this file is the record.
