@@ -17,8 +17,8 @@ const LABELS: Record<string, string> = {
   infusion_duration_h: 'infusion duration',
   time: 'draw time',
   concentration_mg_l: 'concentration',
-  target_auc_low: 'AUC low',
-  target_auc_high: 'AUC high',
+  target_auc_low: 'AUC24/MIC low',
+  target_auc_high: 'AUC24/MIC high',
   mic_mg_l: 'MIC',
   crcl_weight_basis: 'CrCl weight basis',
 };

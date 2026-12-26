@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Loader2 } from 'lucide-react';
-import { api, ApiValidationError, type EstimateRequest, type EstimateResponse } from '@/api/client';
+import { api, ApiValidationError, type EstimateRequest, type EstimateResponse, type Recommendation } from '@/api/client';
 import { isoToLocal, localToIso } from '@/lib/time';
 import { fmt } from '@/lib/utils';
 import { Button } from './ui/button';
@@ -51,11 +51,15 @@ const exposure = (label: string, x: { median: number; p05: number; p95: number }
   </div>
 );
 
+export type ForecastHandle = { prefill: (row: Recommendation) => void };
+
 export function ForecastPanel({
+  ref,
   request,
   onForecast,
   onPendingChange,
 }: {
+  ref?: Ref<ForecastHandle>;
   request: EstimateRequest;
   onForecast: (forecast: Forecast | null, provenance?: EstimateResponse['provenance']) => void;
   onPendingChange?: (pending: boolean) => void;
@@ -70,15 +74,26 @@ export function ForecastPanel({
     generation.current += 1;
   }, []);
 
-  function edit(key: keyof Values, value: string) {
+  function edit(changes: Partial<Values>) {
     generation.current += 1;
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) => ({ ...current, ...changes }));
     setForecast(null);
     onForecast(null);
     setFailure(null);
     setLoading(false);
     onPendingChange?.(false);
   }
+
+  useImperativeHandle(ref, () => ({
+    prefill(row) {
+      edit({
+        dose: String(row.dose_mg),
+        interval: String(row.interval_h),
+        infusion: String(row.infusion_duration_h),
+      });
+      document.getElementById('forecast-firstDose')?.focus();
+    },
+  }));
 
   async function run() {
     if (Object.values(values).some((value) => value.trim() === '')) {
@@ -143,7 +158,7 @@ export function ForecastPanel({
           min={limits[key]?.min}
           max={limits[key]?.max}
           value={values[key]}
-          onChange={(event) => edit(key, event.target.value)}
+          onChange={(event) => edit({ [key]: event.target.value })}
           className={type === 'datetime-local' ? 'px-2 text-[13px]' : undefined}
         />
       </Field>
@@ -180,7 +195,7 @@ export function ForecastPanel({
             {loading && <Loader2 className="animate-spin" aria-hidden />}
             {loading ? 'Comparing scenarios…' : 'Compare scenarios'}
           </Button>
-          <p className="text-xs text-muted-foreground">Forecast start is explicit and never taken from the device clock.</p>
+          <p className="text-xs text-muted-foreground">Review both times and the dose count before comparing. Selecting a regimen keeps these fields unchanged.</p>
         </div>
         {failure && <p role="alert" className="mt-3 text-[13px] text-danger">{failure}</p>}
       </form>

@@ -17,6 +17,25 @@ test('[REQ-050] no page overflow on load and banner visible', async ({ page }) =
   await expectNoSeriousAxe(page);
 });
 
+test('[REQ-073][REQ-050] comparison chart fits a phone and all three option columns are reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/app');
+  await loadSample(page, 'stable');
+  const choices = page.getByRole('checkbox', { name: /^Compare / });
+  for (let i = 0; i < 3; i++) await choices.nth(i).check();
+  await expect(choices.nth(3)).toBeDisabled();
+  await page.getByRole('button', { name: 'View comparison' }).click();
+  const panel = page.getByRole('region', { name: 'Compare with current regimen' });
+  await expect(panel).toBeFocused();
+  await expect(panel.getByRole('figure')).toBeVisible();
+  for (const header of await panel.getByRole('columnheader', { name: /Option/ }).all()) {
+    await header.scrollIntoViewIfNeeded();
+    await expect(header).toBeInViewport({ ratio: 0.9 });
+  }
+  await expectNoPageOverflow(page, 'with all three regimen options selected');
+  await expectNoSeriousAxe(page);
+});
+
 for (const id of SAMPLES) {
   test(`[REQ-050] sample "${id}": no overflow, regimen columns reachable, dose fields fit`, async ({ page }) => {
     await page.goto('/app');

@@ -23,6 +23,34 @@ async function loadSample(user: ReturnType<typeof userEvent.setup>, id: string) 
 }
 
 describe('App', () => {
+  it('[REQ-073][REQ-070] prefilling cancels a pending forecast and base edits discard selections', async () => {
+    mockApi();
+    const user = userEvent.setup();
+    render(<App />);
+    await loadSample(user, 'stable');
+    await user.click((await screen.findAllByRole('checkbox', { name: /^Compare / }))[0]!);
+    let finish!: (value: typeof fx.estimate) => void;
+    const estimate = vi.spyOn(api, 'estimate').mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    try {
+      await user.click(screen.getByRole('button', { name: 'Compare scenarios' }));
+      await user.click(screen.getAllByRole('button', { name: /^Forecast this regimen/ })[0]!);
+      expect(screen.getByLabelText('First proposed dose (local)')).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Compare scenarios' })).toBeEnabled();
+      expect(estimate).toHaveBeenCalledTimes(1);
+      finish(withOverrides(fx.estimate, { forecast: forecastFixture }));
+      await user.click(screen.getByRole('button', { name: 'View comparison' }));
+      expect(screen.queryByTestId('forecast-exposure')).toBeNull();
+      const age = screen.getByLabelText(/^age/i);
+      await user.clear(age);
+      expect(screen.queryByRole('button', { name: 'View comparison' })).toBeNull();
+      await user.type(age, '58');
+      expect(screen.queryByRole('button', { name: 'View comparison' })).toBeNull();
+      expect(screen.queryByTestId('forecast-exposure')).toBeNull();
+    } finally {
+      estimate.mockRestore();
+    }
+  });
+
   it('[REQ-001] shows the disclaimer banner on the main view and in the model drawer', async () => {
     mockApi();
     const user = userEvent.setup();

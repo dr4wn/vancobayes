@@ -82,8 +82,11 @@ reviewing how a SaMD-style project is documented." Plus: "Not for patients, and 
 2. **The model updates.** The Goti 2018 two-compartment population model is the prior. A maximum a posteriori fit to the levels,
    refined by sampling-importance-resampling, gives individual clearance and volumes with their uncertainty.
 3. **Read and explore.** Steady-state AUC24 with its 90% interval, the predicted curve against the observed levels, a loading-dose
-   suggestion and up to 12 maintenance regimens ranked by probability of target attainment (PTA). An educational what-if panel
-   can then compare no additional doses with a user-entered intermittent regimen over the next 24 and 48 hours.
+   suggestion and up to 12 maintenance regimens ranked by probability of target attainment (PTA). Select up to
+   three rows and use **View comparison** to see steady-state values and changes from the current regimen.
+   The AUC24 chart places medians and 90% intervals on a shared scale with the MIC-adjusted target band.
+   **Forecast** copies one row into the editable proposal. Review the start, first dose time and dose count,
+   then select **Compare scenarios** for the 24- and 48-hour projections against no additional doses.
 
 ### 2.4 Features (grid of 6 cards, icon + title + 1-2 lines; every claim maps to shipped code)
 

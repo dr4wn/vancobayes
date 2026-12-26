@@ -1,6 +1,6 @@
 # Intended Use and Indications for Use: VancoBayes
 
-Document ID: DHF-IU-001 · Version 0.7 · Date 2026-12-26 · Status: draft
+Document ID: DHF-IU-001 · Version 0.8 · Date 2026-12-26 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -25,9 +25,9 @@ professionals experienced in vancomycin therapeutic drug monitoring to estimate 
 patient's vancomycin pharmacokinetic parameters and steady-state 24-hour area under the
 concentration-time curve (AUC24), using a published population pharmacokinetic model, the patient's
 covariates, dosing history and measured vancomycin serum concentrations, and to display candidate
-intravenous maintenance regimens with their predicted probability of attaining a user-selected AUC24
+intravenous maintenance regimens with their predicted probability of attaining a user-selected AUC24/MIC
 target. The output is intended to inform, not replace, the clinician's dosing decision.
-After an estimate, the application can also compare a user-entered future intermittent regimen with
+After an estimate, the application can also compare a user-proposed future intermittent regimen with
 no additional doses over an explicit 24- and 48-hour horizon. This educational what-if projection
 is not a recommendation to administer or withhold a dose.
 
@@ -107,7 +107,9 @@ receiving intermittent intravenous vancomycin infusions.
 - Concentration-time curve: posterior median, 90% band, prior prediction, observed levels, target
   band (REQ-030).
 - A list of up to 12 candidate maintenance regimens ranked by PTA, each with predicted AUC24, peak,
-  trough and flags (REQ-022, REQ-023).
+  trough and flags (REQ-022, REQ-023). Up to three options can be compared with the inferred current
+  schedule at steady state (REQ-073). Changes describe differences in displayed estimates, not observed
+  responses. These intervals describe each regimen separately and do not quantify the uncertainty of a difference.
 - A weight-based loading-dose suggestion with its guideline rationale (REQ-025).
 - Warnings: out-of-population inputs, levels during infusion, stale SCr, dialysis/SCr mismatch, poor
   fit, prior-only estimate (REQ-005 to REQ-010).
@@ -141,7 +143,7 @@ receiving intermittent intravenous vancomycin infusions.
    limits (D-011, REQ-023); an appropriate regimen may lie outside this set.
 7. Monitor serum creatinine and repeat levels per institutional protocol regardless of the
    predicted AUC24.
-8. The what-if regimen is entered by the user. The application does not direct the user to give or
+8. Users enter or copy a what-if regimen and review timing before submission. The application does not direct the user to give or
    withhold a dose, and the forecast has not been validated against independent observed outcomes.
 9. Printing does not turn an educational estimate into an authorized order or patient record. Verify the
    source data and use validated institutional systems. Printing is unavailable while inputs are stale or

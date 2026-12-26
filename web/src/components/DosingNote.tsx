@@ -70,7 +70,7 @@ export function buildDosingNote(
       { label: 'Model / method', value: `${result.model_id} / ${result.method === 'map' ? 'MAP Bayesian' : 'population prior only'}` },
       {
         label: 'Target',
-        value: `AUC24 ${fmt(result.target.auc_low, 0)}–${fmt(result.target.auc_high, 0)} mg·h/L; MIC ${fmt(result.target.mic_mg_l, 2)} mg/L`,
+        value: `AUC24/MIC ${result.target.auc_low}–${result.target.auc_high} h · MIC ${result.target.mic_mg_l} mg/L`,
       },
       {
         label: 'CrCl basis',

@@ -15,7 +15,7 @@ import { InputsPanel } from './components/InputsPanel';
 import { ModelDrawer } from './components/ModelDrawer';
 import { Results } from './components/Results';
 import { V1Sensitivity } from './components/V1Sensitivity';
-import { ForecastPanel } from './components/ForecastPanel';
+import { ForecastPanel, type ForecastHandle } from './components/ForecastPanel';
 import { DosingNote } from './components/DosingNote';
 import { SampleMenu } from './components/SampleMenu';
 import { fromRequest, initialForm, locKey, toRequest, type FormState } from './lib/form';
@@ -34,6 +34,7 @@ export default function App() {
   const [forecastPending, setForecastPending] = useState(false);
   const [samples, setSamples] = useState<SamplePatient[] | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const forecastPanel = useRef<ForecastHandle>(null);
 
   useEffect(() => {
     if (errors.length) summaryRef.current?.focus();
@@ -50,6 +51,14 @@ export default function App() {
 
   // results must not silently describe different inputs
   const outdated = useMemo(() => result != null && JSON.stringify(toRequest(form).request) !== JSON.stringify(result.req), [form, result]);
+  const ready = !outdated && !loading && failure == null && errors.length === 0;
+
+  // A reverted edit must not revive a projection from an unmounted forecast form.
+  if (outdated && (forecast || forecastPending)) {
+    setForecast(null);
+    setForecastProvenance(null);
+    setForecastPending(false);
+  }
 
   async function run(f: FormState) {
     const built = toRequest(f);
@@ -156,9 +165,10 @@ export default function App() {
               </p>
             </div>
           )}
-          {result && !outdated && !loading && !failure && errors.length === 0 && (
+          {result && ready && (
             <>
               <ForecastPanel
+                ref={forecastPanel}
                 key={`forecast-${JSON.stringify(result.req)}`}
                 request={result.req}
                 onForecast={acceptForecast}
@@ -169,13 +179,19 @@ export default function App() {
           )}
           {result ? (
             <>
-              <Results res={result.res} forecast={!outdated && !loading ? forecast : null} loading={loading} outdated={outdated} />
+              <Results
+                res={result.res}
+                forecast={ready ? forecast : null}
+                loading={loading}
+                outdated={outdated}
+                onPrefill={ready ? (row) => forecastPanel.current?.prefill(row) : undefined}
+              />
               <DosingNote
                 request={result.req}
                 result={result.res}
-                forecast={!outdated && !loading ? forecast : null}
-                forecastProvenance={!outdated && !loading ? forecastProvenance : null}
-                disabled={outdated || loading || failure != null || errors.length > 0}
+                forecast={ready ? forecast : null}
+                forecastProvenance={ready ? forecastProvenance : null}
+                disabled={!ready}
                 forecastPending={forecastPending}
               />
             </>

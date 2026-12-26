@@ -89,7 +89,7 @@ export function ConcChart({ res, forecast = null }: Props) {
     `Concentration-time chart over ${fmt(tMax, 0)} hours from first dose. ` +
     `Posterior median peaks at ${fmt(peak)} mg/L; 90% interval shaded. ` +
     `${obs.length} observed level${obs.length === 1 ? '' : 's'}. Dashed line is the population prior prediction. ` +
-    `Target band ${fmt(band.low)} to ${fmt(band.high)} mg/L (average concentration equivalent of AUC ${target.auc_low} to ${target.auc_high}).` +
+    `Target band ${fmt(band.low)} to ${fmt(band.high)} mg/L (average concentration equivalent of AUC24/MIC ${target.auc_low} to ${target.auc_high} at MIC ${target.mic_mg_l} mg/L).` +
     (lastObs != null ? ` Beyond ${fmt(lastObs)} h the curve is extrapolated.` : ' No levels: whole curve is a prior prediction.') +
     (forecast
       ? ` Recorded dose infusions and proposed dose infusions are marked. From ${new Date(forecast.start_time).toLocaleString('en-US')}, dashed gray shows no additional doses and solid accent shows the user-proposed regimen, each with a 90% interval.`
@@ -134,7 +134,7 @@ export function ConcChart({ res, forecast = null }: Props) {
               fillOpacity={1}
               stroke="none"
               ifOverflow="extendDomain"
-              label={{ value: `Css,avg equivalent of AUC ${target.auc_low}–${target.auc_high}`, position: 'insideBottomLeft', ...halo }}
+              label={{ value: `Css,avg equivalent of AUC24/MIC ${target.auc_low}–${target.auc_high}`, position: 'insideBottomLeft', ...halo }}
               data-series="target"
             />
             {lastObs != null && lastObs < tMax && (

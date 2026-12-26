@@ -358,14 +358,14 @@ export function InputsPanel({ form, setForm, err, loading, onSubmit, summary }: 
           <summary className="flex cursor-pointer list-none items-center justify-between rounded text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
             Target options
             <span className="text-xs font-normal tabular-nums text-muted-foreground">
-              AUC {form.options.target_auc_low}–{form.options.target_auc_high} · MIC {form.options.mic_mg_l}
+              AUC24/MIC {form.options.target_auc_low}–{form.options.target_auc_high} · MIC {form.options.mic_mg_l}
             </span>
           </summary>
           <div className="mt-3.5 grid grid-cols-3 gap-3">
             {(
               [
-                ['target_auc_low', 'AUC low', 'mg·h/L'],
-                ['target_auc_high', 'AUC high', 'mg·h/L'],
+                ['target_auc_low', 'AUC24/MIC low', 'h'],
+                ['target_auc_high', 'AUC24/MIC high', 'h'],
                 ['mic_mg_l', 'MIC', 'mg/L'],
               ] as const
             ).map(([k, label, unit]) => {

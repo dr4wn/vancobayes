@@ -1,6 +1,34 @@
 import { expect, test } from '@playwright/test';
 import { loadSample } from './helpers';
 
+test('[REQ-073][REQ-070] compare selected regimens and review the copied proposal before forecasting', async ({ page }) => {
+  await page.goto('/app');
+  await loadSample(page, 'stable');
+  const panel = page.getByTestId('forecast-panel');
+  const first = panel.getByLabel('First proposed dose (local)');
+  const time = await first.inputValue();
+  await panel.getByLabel('Number of doses').fill('2');
+  const options = page.getByRole('region', { name: 'Regimen options table' });
+  await options.getByRole('checkbox').first().check();
+  await options.getByRole('checkbox').nth(1).check();
+  await page.getByRole('button', { name: 'View comparison' }).click();
+  await expect(page.getByRole('region', { name: 'Steady-state comparison' })).toContainText('Option 2');
+  const action = options.getByRole('button', { name: /^Forecast this regimen/ }).first();
+  const schedule = (await action.getAttribute('aria-label'))!.match(/([\d.]+) mg every ([\d.]+) h over ([\d.]+) h/)!;
+  await action.click();
+  await expect(first).toBeFocused();
+  await expect(first).toHaveValue(time);
+  await expect(panel.getByLabel('Proposed dose (mg)')).toHaveValue(schedule[1]!);
+  await expect(panel.getByLabel('Interval (hours)')).toHaveValue(schedule[2]!);
+  await expect(panel.getByLabel('Infusion duration (hours)')).toHaveValue(schedule[3]!);
+  await expect(panel.getByLabel('Number of doses')).toHaveValue('2');
+  await expect(page.getByTestId('forecast-exposure')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Compare scenarios' }).click();
+  await expect(page.getByTestId('forecast-exposure')).toBeVisible();
+  await options.getByRole('button', { name: /^Forecast this regimen/ }).nth(1).click();
+  await expect(page.getByTestId('forecast-exposure')).toHaveCount(0);
+});
+
 test('[REQ-070] compares an explicit no-dose forecast with a user-proposed regimen', async ({ page }) => {
   await page.goto('/app');
   await loadSample(page, 'stable');

@@ -1,6 +1,6 @@
 import { CircleAlert, Info, OctagonAlert, RefreshCw, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { EstimateResponse, Warning } from '@/api/client';
+import type { EstimateResponse, Recommendation, Warning } from '@/api/client';
 import { ChartLegend, ConcChart } from './ConcChart';
 import { RegimenTable } from './RegimenTable';
 import { Badge } from './ui/badge';
@@ -63,11 +63,13 @@ export function Results({
   forecast = null,
   loading,
   outdated,
+  onPrefill,
 }: {
   res: EstimateResponse;
   forecast?: NonNullable<EstimateResponse['forecast']> | null;
   loading: boolean;
   outdated: boolean;
+  onPrefill?: (row: Recommendation) => void;
 }) {
   const param = (n: string) => res.parameters.find((p) => p.name === n);
   const cl = param('CL');
@@ -170,7 +172,7 @@ export function Results({
         <Card className="px-5 py-4" data-testid="current-regimen">
           <h3 className="text-xs font-medium text-muted-foreground">Current regimen</h3>
           <p className="mt-1.5 text-sm font-medium tabular-nums">
-            {cr.dose_mg.toLocaleString('en-US')} mg q{fmt(cr.interval_h, 0)}h over {fmt(cr.infusion_duration_h)} h
+            {cr.dose_mg.toLocaleString('en-US')} mg q{cr.interval_h}h over {cr.infusion_duration_h} h
           </p>
           <dl className="mt-2 grid grid-cols-4 gap-2 text-xs tabular-nums">
             {(
@@ -205,8 +207,14 @@ export function Results({
             PTA = posterior probability AUC24/MIC within {res.target.auc_low}–{res.target.auc_high}
           </p>
         </div>
-        {res.recommendations.length ? (
-          <RegimenTable rows={res.recommendations} target={res.target} />
+        {res.recommendations.length && !unreliable ? (
+          <RegimenTable
+            key={`${res.provenance.request_sha256}-${!!onPrefill && !loading && !outdated}`}
+            rows={res.recommendations}
+            target={res.target}
+            current={onPrefill && !loading && !outdated ? cr : undefined}
+            onPrefill={onPrefill}
+          />
         ) : (
           <p className="flex items-center gap-2 px-5 py-4 text-[13px] text-muted-foreground">
             <CircleAlert className="size-4" aria-hidden />

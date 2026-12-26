@@ -74,6 +74,11 @@ and linked to their decision record; unmarked items remain proposals.
     in `iec62304_classification.md`). IEC 62366-1 usability file (FDA human factors content guidance final
     May 29, 2026, verified). Problem-resolution log. Effort M each, documents only.
 
+14. **Regimen comparison. Done 2026-12-26 (D-071, REQ-073).** Compare up to three maintenance options
+    with the inferred current schedule. The table and interval chart use the configured MIC. Forecast copies
+    a row into the what-if form for review. Custom comparison rows, probability breakdowns and printing
+    the selected comparison remain outside this feature.
+
 ## Tier 3: later or only with a clear reason
 
 - Continuous-infusion regimens and exposure-above-target metrics (S each; guideline wording unverified).
@@ -88,7 +93,7 @@ and linked to their decision record; unmarked items remain proposals.
 
 ## Suggested sequence
 
-Tier 0 and items 1, 2, 4, 5, 6, 7 and 8 are complete; item 3's V1 arm is complete. Item 3's
+Tier 0 and items 1, 2, 4, 5, 6, 7, 8 and 14 are complete; item 3's V1 arm is complete. Item 3's
 external-model arm remains blocked on a sourced parameter table. Item 9 is the next validation-heavy feature.
 Items 10 and 12 remain independent work. Raw investigation
 notes are not committed; this file is the record.

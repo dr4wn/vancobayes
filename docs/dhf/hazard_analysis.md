@@ -1,6 +1,6 @@
 # Hazard Analysis and Risk Evaluation: VancoBayes
 
-Document ID: DHF-HA-001 · Version 1.2 · Date 2026-12-26 · Status: draft
+Document ID: DHF-HA-001 · Version 1.3 · Date 2026-12-26 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -127,6 +127,20 @@ Verification is split between the pure TypeScript note-model and component tests
 `web/src/components/DosingNote.test.tsx` and a Chromium print-media/PDF workflow in
 `web/e2e/print.spec.ts`. The latter verifies that application chrome is hidden, the watermark is
 present, the bundled stable case fits one A4 page, and stale or pending content is absent.
+
+### 3.3 Regimen comparison (REQ-073, D-071)
+
+- HZ-19. The table checks the median AUC24 divided by MIC against the configured ratio bounds.
+  The chart multiplies both bounds by MIC. A median inside the band does not imply high PTA.
+- HZ-10 and HZ-15. Display option flags and label the inferred current schedule. The comparison assumes
+  steady state. Its intervals describe marginal exposure, not individual treatment effects. Forecast copies
+  only regimen fields and requires review and separate submission. The retained times and count may need editing.
+- HZ-17. Sorting preserves row identity. Stale inputs and new estimates discard selections. Copying an option
+  invalidates completed and pending forecasts, including their chart and print data.
+
+Verification covers non-unit MICs, boundaries, changes, selection limits and sorting in
+`RegimenTable.test.tsx`, late responses in `App.test.tsx`, and the end-to-end flow in `web/e2e/forecast.spec.ts`.
+No new clinical or usability validation is claimed. Risk ratings are unchanged.
 
 ## 4. Residual risk evaluation
 
