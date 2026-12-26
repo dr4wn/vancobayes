@@ -1,5 +1,5 @@
 # build context: repo root (docker-compose.yml)
-FROM python:3.12-slim@sha256:83a3d520b9b3bb2e3e81f8fec33f263e4f51c64f08673e16aba0830a2d4a5a4b
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 ARG VANCOBAYES_GIT_SHA=unknown
 # single-thread blas: engine matrices are tiny, extra threads only burn cpu (REQ-049)
