@@ -1,6 +1,6 @@
 # Hazard Analysis and Risk Evaluation: VancoBayes
 
-Document ID: DHF-HA-001 · Version 1.1 · Date 2026-12-24 · Status: draft
+Document ID: DHF-HA-001 · Version 1.2 · Date 2026-12-26 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -127,19 +127,6 @@ Verification is split between the pure TypeScript note-model and component tests
 `web/src/components/DosingNote.test.tsx` and a Chromium print-media/PDF workflow in
 `web/e2e/print.spec.ts`. The latter verifies that application chrome is hidden, the watermark is
 present, the bundled stable case fits one A4 page, and stale or pending content is absent.
-
-### 3.3 Teaching mode practice protocol (REQ-072, D-069)
-
-1. Open `/learn`. Ask the learner to compare each synthetic source with its transcription before revealing feedback.
-2. Observe which field they select and ask what evidence they used. Case 1 shifts draw time (HZ-06),
-   case 2 reverses dialysis status at SCr 3 mg/dL (HZ-08), and case 3 doubles a concentration (HZ-07).
-3. Reveal the answer. Ask the learner to compare the two AUC24 intervals, describe any warnings and explain
-   why a plausible estimate without a warning can still reflect a transcription error (HZ-15, HZ-18).
-
-`web/src/lib/teaching.ts` isolates the altered entries. The keyed challenge in `web/src/pages/Learn.tsx`
-discards late comparisons on case changes (HZ-17). Verification uses `Learn.test.tsx` and `web/e2e/learn.spec.ts`.
-The app records no learner responses. No human-factors evaluation has been performed. NI-02, NI-09 and NI-12
-remain open and risk ratings are unchanged.
 
 ## 4. Residual risk evaluation
 

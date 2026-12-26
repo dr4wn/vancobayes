@@ -1,6 +1,6 @@
 # Intended Use and Indications for Use: VancoBayes
 
-Document ID: DHF-IU-001 · Version 0.6 · Date 2026-12-24 · Status: draft
+Document ID: DHF-IU-001 · Version 0.7 · Date 2026-12-26 · Status: draft
 
 Mock design history file for an educational portfolio project. Educational demo. Not for clinical use.
 
@@ -12,10 +12,6 @@ clinically validated, and must not be used to make decisions about any real pati
 parameter values may be marked UNVERIFIED in `vancobayes/model_goti2018.json` (surfaced by
 `/api/model` and the model-info drawer, REQ-027, REQ-033). Every screen and API response carries the
 statement "Educational demo. Not for clinical use." (REQ-001).
-
-Teaching mode (REQ-072) is for synthetic transcription practice only. It compares model estimates
-for two entries. Neither estimate establishes true exposure. Exercises do not assess clinical competence,
-accept real case data or generate medication orders.
 
 Sections 1 to 8 are written as the labeling of a hypothetical Software as a Medical Device (SaMD)
 version of the product, so that the remaining DHF documents (device determination DHF-DD-001,

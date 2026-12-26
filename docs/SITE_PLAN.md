@@ -2,11 +2,8 @@
 
 Educational demo. Not for clinical use.
 
-> Status: the landing page, calculator, printable dosing note, contact page and 404 are current. The signed-in home, auth and account pages were built, then removed by D-061 because no feature used accounts. Sections 4 and 5 are retained only as design history.
-
-Current plan for the pages around the calculator: landing, contact and what to build after them. Current requirements are in
-`docs/dhf/srs.md`; `docs/dhf/auth_design.md` and its retired requirements describe the removed account system. This file covers
-content, layout and wording only. All numbers quoted come from `validation/report.md` (2026-12-23 run, N = 2000 per scenario).
+The landing page, calculator and printable note are available in both deployments. The container deployment also provides a contact form.
+See [requirements](dhf/srs.md) and the [validation report](../validation/report.md) for the simulation results quoted here.
 
 ## 0. What the research suggested (patterns, not looks)
 
@@ -15,10 +12,8 @@ content, layout and wording only. All numbers quoted come from `validation/repor
 | Commercial precision-dosing vendors | Hero + "request demo" CTA, four benefit tiles, testimonials, customer counts, awards, regulatory status in the footer, publications on a separate science page | Benefit tiles grounded in real features; a separate methods/evidence page; regulatory status stated plainly | Testimonials, logos, usage counters, outcome claims (we have none, and inventing them is off-limits) |
 | Clinical calculator sites | Every tool has fixed tabs: when to use, how to use, pearls/pitfalls, evidence, who made it | Same skeleton for the landing FAQ and a later methods page: when to use, pitfalls, evidence, provenance | Ads, email capture |
 | Developer/product landing pages | Specific hero ("what it does" in a few plain words), two CTAs (try it now + learn more), a real screenshot or working example, visible source link | Real screenshot of `/app`, "Open the calculator" + "See the validation", source link in header/footer | Star counts, "revolutionary" copy |
-| Security guidance (historical account plan; NIST SP 800-63B rev. 4, OWASP cheat sheets) | Length over composition rules (15+ for password-only accounts), allow paste and password managers, generic responses for login/signup/reset | Password and error wording retained in section 5 as history | Composition rules, forced rotation, security questions |
 
-Sources: OWASP Authentication and Forgot Password cheat sheets (cheatsheetseries.owasp.org), NIST SP 800-63B
-(pages.nist.gov/800-63-4), RFC 9116 (security.txt), public homepages of two MIPD vendors, a calculator site's FAQ, Evil Martians'
+Sources include RFC 9116 (security.txt), public homepages of two MIPD vendors, a calculator site's FAQ and Evil Martians'
 study of 100 devtool landing pages. No brand names, visuals or copy are reused.
 
 ## 1. Site map and navigation
@@ -26,14 +21,12 @@ study of 100 devtool landing pages. No brand names, visuals or copy are reused.
 ```
 /                 Landing (public)
 /app              Calculator (existing App.tsx)
-/learn            Teaching mode (synthetic exercises, HTTP and Pages)
 /contact          Contact (container deployment)
 *                 Not found
 ```
 
 The Pyodide Pages build hides contact because it has no server-side message handler (D-060).
-The former account routes (`/login`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password`, `/home` and
-`/account`) now resolve to the not-found page (D-061).
+Former account URLs show the not-found page (D-061).
 
 **Visual language to keep.** Inter, zinc neutrals, a single teal accent (`--accent`), 13-15 px UI text, bordered cards with
 `rounded-lg`, small uppercase-free section titles, lucide icons, light/dark via `useTheme`. The amber disclaimer banner
@@ -42,7 +35,7 @@ The former account routes (`/login`, `/signup`, `/verify-email`, `/forgot-passwo
 
 **Header (desktop, >= 900 px)**, one row, sticky as today:
 - Left: logo mark + "VancoBayes" (links to `/`).
-- Center/right nav: `Calculator` (`/app`), `Teaching mode` (`/learn`), `How it works` (`/#how`), `Validation` (`/#evidence`), `Contact`.
+- Center/right nav: `Calculator` (`/app`), `How it works` (`/#how`), `Validation` (`/#evidence`), `Contact`.
 - Right: theme toggle (existing button).
 - On `/app` only, the existing toolbar (`Load sample patient`, `Model info`) stays, placed in a second row or right of the nav.
 - Current page: `aria-current="page"` and an underline in `--accent`.
@@ -56,7 +49,7 @@ On `/app` the sample/model buttons remain visible outside the menu, since they a
 - Documentation (link to files in the source repository): Validation report, Model specification, Design history file, Roadmap.
 - Project: Source code, version + short git SHA (from build env; ties to ROADMAP item 5), "Educational demo. Not for clinical use.
   Not a medical device; not cleared or approved by any regulator."
-- Later: Privacy, Terms, Accessibility, security.txt (section 6).
+- Later: Privacy, Terms, Accessibility, security.txt (section 4).
 - Note: the repository has no LICENSE file. Do not label the project "open source" until one is added.
 
 ## 2. Landing page (`/`)
@@ -166,8 +159,7 @@ Link: "Read the source".
    conversion could not be confirmed; the model-info drawer marks them UNVERIFIED.
 4. **How accurate is it?** In simulation with the model assumed correct, typical AUC24 error is about 31-33% (RMSE) with one or
    two levels and about 46% with none. Real-world accuracy is unknown and will be worse. See the evidence section.
-5. **Do I need an account?** No. VancoBayes has no accounts. The calculator never saves what you enter.
-6. **Where does my data go?** The container deployment sends calculator inputs to the API; the public demo computes in the
+5. **Where does my data go?** The container deployment sends calculator inputs to the API; the public demo computes in the
    browser. Neither stores calculator inputs or results. Do not enter real patient information anywhere on this site.
 
 ### 2.9 Closing CTA
@@ -201,73 +193,7 @@ Submitted text is never rendered as HTML (REQ-053).
 
 Contact messages are retained for 180 days and capped at 5000 rows (D-058). No SLA is promised.
 
-## 4. Signed-in home (`/home`) (historical; removed by D-061)
-
-This page no longer exists. The content below records the retired design.
-
-Heading: "Welcome, {display_name || email}". Subline: "Your account is for this educational demo only."
-
-**Layout:** two columns on desktop (actions left, account card right), single column on mobile.
-
-- **Quick actions** (3 large cards): Open the calculator · Load a sample patient (three featured shortcuts: stable, AKI, hemodialysis;
-  needs a small `/app?sample=<id>` deep link, see section 6) · Model assumptions (opens the model-info drawer on `/app`).
-- **Learn the method** (link list, each with one line): How Bayesian dosing works (`/#how`, later the methods page) · Validation
-  report · Model specification · Hazard analysis ("what errors the tool cannot catch") · Later: teaching mode cases.
-- **Account card:**
-  - Email + "Verified" badge (always true here, since unverified accounts cannot sign in).
-  - Member since `created_at` (local date).
-  - Signed in: `last_login_at` (local date and time). If the API updates this at the current login, label it "This session
-    started"; a "previous sign-in" value needs a backend field (`previous_login_at`), listed in section 6.
-  - Active sessions: n, with "Sign out other sessions" → `/account#sessions` when n > 1.
-  - "You will be signed out after 60 minutes of inactivity, and after 12 hours at most."
-  - Link: Account settings.
-
-**Must NOT be stored or shown:** no patient data of any kind, no calculator inputs or results tied to the account, no free-text
-notes, no uploaded files, no IP addresses or user agents shown to the user (audit log stays server-side). If saved scenarios are
-added later, they are synthetic only (section 6).
-
-## 5. Auth pages UX (historical; removed by D-061)
-
-These pages and account settings no longer exist. The content below records the retired design.
-
-**Shared rules**
-- Single centered card (max-w ~400 px) under the shared header; page title in `document.title`, e.g. "Sign in · VancoBayes".
-- Visible labels, `autocomplete` (`email`/`username`, `current-password`, `new-password`), paste allowed, show/hide password
-  toggle (button with `aria-pressed`), no CAPTCHAs, no composition rules.
-- Errors: server message in a `role="alert"` summary at the top of the card, focused; field errors linked by `aria-describedby`.
-- Buttons show progress text and stay disabled while a request is in flight (stops double submits).
-- Every message about whether an account exists is generic (REQ-055). The only exception the contract allows is the
-  unverified-email message, which requires the correct password.
-- `429` everywhere: "Too many attempts. Try again in {minutes} minutes." (from `Retry-After`; omit the number if absent.)
-
-**Password guidance** (sign up, reset, change), shown before the user types, not as an error:
-> Use at least 15 characters. A passphrase of four or five unrelated words is easy to remember and hard to guess, for example
-> "copper lantern tidal orbit". Spaces and any characters are fine. A password manager works too.
-
-Live counter "12 / 15 characters minimum" that turns to a check at 15. Server-side 422 messages to map:
-"This password is too common. Choose a different one." · "Your password cannot contain your email name." · "Password must be
-15 to 256 characters." No strength meter with colors that implies symbols are needed.
-
-| Page | Content | Success | Failure wording |
-|---|---|---|---|
-| Sign in `/login` | Email, password, `Sign in`; links "Forgot password?" and "Create an account" | Go to `next` if it is a same-origin path, else `/home` | 401: "Incorrect email or password." · 403 `email_unverified`: "Verify your email before signing in." + `Resend verification email` button · 429 as above |
-| Sign up `/signup` | Email, display name (optional, "Shown only to you"), password + guidance, `Create account`; one line: "Educational demo. Your account holds only your email and sign-in records." | "**Check your email.** If this address can be used for an account, we sent a link to verify it. The link expires in 24 hours." + `Resend email` (disabled 60 s after each send) | 422 field messages only. Never "email already registered". (Backend option: email the existing owner "someone tried to sign up with your address".) |
-| Verify `/verify-email?token=` | "Verifying…" then result; token stripped from URL | "**Email verified.** You can now sign in." + `Sign in` | 400: "This link is invalid or has expired." + email field + `Send a new link` |
-| Forgot `/forgot-password` | Email, `Send reset link` | "If an account exists for that address, we sent a link to reset the password. It expires in 30 minutes. Check spam if it does not arrive." | 422 malformed email only |
-| Reset `/reset-password?token=` | New password + guidance, `Set new password`; token stripped from URL | "**Password changed.** You have been signed out everywhere. Sign in with your new password." | 400: "This reset link is invalid or has expired." + link to request a new one · 422 password messages |
-| Account `/account` | Sections below | | |
-
-**Account settings (`/account`)**, stacked cards:
-1. **Profile:** email (read-only), display name (read-only until an update endpoint exists).
-2. **Change password:** current password, new password + guidance, `Change password`. Note: "Other devices will be signed out."
-   Success: "Password changed. Other sessions were signed out." 401: "Current password is incorrect."
-3. **Sessions (`id="sessions"`):** "You are signed in on {n} device(s)." `Sign out other sessions` → "Signed out of {revoked}
-   other session(s)." Plus `Sign out` of this device.
-4. **Delete account** (danger border, at the bottom): explains what is deleted (email, display name, sessions; audit records
-   kept as described in the privacy notice), password field, checkbox "I understand this cannot be undone", `Delete account`
-   (danger). Success: signed out, redirected to `/` with a one-time notice "Your account was deleted." 401: "Password is incorrect."
-
-## 6. What to build next
+## 4. What to build next
 
 Effort: S = hours, M = a day or two, L = several days. "ROADMAP" refers to item numbers in `docs/ROADMAP.md`.
 
@@ -287,9 +213,6 @@ Effort: S = hours, M = a day or two, L = several days. "ROADMAP" refers to item 
 |---|---|---|---|
 | Methods page `/methods` | Renders model spec, estimation method and the validation summary on-site, using the calculator-site skeleton: when to use, pitfalls, evidence, provenance | M | 2, 3, 4 |
 | Changelog / version page `/changelog` | Shows what changed and which engine/model version produced a result | S-M | 5, Tier 3 release workflow |
-
-**Completed 2026-12-24:** Teaching mode (D-069, REQ-072) lets learners compare a source record with a calculator entry,
-choose the mismatched field and reveal its effect on steady-state AUC24. Each case starts with a fresh answer.
 
 **Completed 2026-12-24:** the printable dosing note from this list shipped under D-068 and REQ-071. The bundled stable case fits one A4 page; longer histories paginate rather than omit inputs or warnings.
 

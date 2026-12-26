@@ -48,7 +48,7 @@ describe('Site', () => {
     mockFetch();
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/app', '/learn', '/#how', '/#evidence', '/contact']);
+    expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/app', '/#how', '/#evidence', '/contact']);
     expect(screen.queryByRole('link', { name: /sign in|create account/i })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Account' })).toBeNull();
   });

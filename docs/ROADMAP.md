@@ -65,9 +65,7 @@ and linked to their decision record; unmarked items remain proposals.
 10. **SCr series and AKI warning.** Accept several dated SCr values and warn on a KDIGO-style rise (S). Full
     time-varying CrCl in the engine is L: superposition breaks when CL changes, so `pk.py` and `estimation.py`
     need piecewise integration.
-11. **Teaching mode. Done 2026-12-24 (D-069, REQ-072).** At `/learn`, identify a draw entered three hours
-    early, a doubled level or an incorrect dialysis flag at SCr 3 mg/dL. Reveal the explanation and compare
-    the two steady-state AUC24 estimates, intervals and warnings. See DHF-HA-001 §3.3 for the practice protocol.
+11. **Retired 2026-12-26 (D-070).** Teaching Mode was removed. The calculator retains all ten synthetic patients.
 12. **BLQ handling (Beal M3).** Levels below the assay limit enter as censored instead of being warned about.
     Effort S. `estimation.py` objective (`norm.logcdf`), `Level` schema flag.
 13. **DHF completion.** Cybersecurity file (FDA premarket cybersecurity guidance, final February 3, 2026,
@@ -91,6 +89,6 @@ and linked to their decision record; unmarked items remain proposals.
 ## Suggested sequence
 
 Tier 0 and items 1, 2, 4, 5, 6, 7 and 8 are complete; item 3's V1 arm is complete. Item 3's
-external-model arm remains blocked on a sourced parameter table; item 9 is the next validation-heavy feature,
-while item 11 is complete and items 10 and 12 remain independent work. Raw investigation
+external-model arm remains blocked on a sourced parameter table. Item 9 is the next validation-heavy feature.
+Items 10 and 12 remain independent work. Raw investigation
 notes are not committed; this file is the record.

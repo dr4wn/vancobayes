@@ -4,7 +4,6 @@ import { expectNoPageOverflow, expectNoSeriousAxe, mainNav, openNav } from './he
 const PUBLIC: [path: string, title: string][] = [
   ['/', 'VancoBayes: Bayesian vancomycin dosing, educational demo'],
   ['/app', 'Calculator · VancoBayes'],
-  ['/learn', 'Teaching mode · VancoBayes'],
   ['/contact', 'Contact · VancoBayes'],
   ['/no-such-page', 'Page not found · VancoBayes'],
 ];
@@ -25,6 +24,10 @@ async function expectPage(page: Page, path: string, title: string) {
 
 test.describe('[REQ-052] every route renders with layout, title and no axe or overflow issues', () => {
   for (const [path, title] of PUBLIC) test(`${path}`, ({ page }) => expectPage(page, path, title));
+});
+
+test('[REQ-052] retired /learn links show the not-found page', async ({ page }) => {
+  await expectPage(page, '/learn', 'Page not found · VancoBayes');
 });
 
 test('[REQ-052] removed account routes show the not-found page', async ({ page }) => {
