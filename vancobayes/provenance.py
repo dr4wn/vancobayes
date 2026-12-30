@@ -40,6 +40,10 @@ def _checkout_git_sha() -> str | None:
         if not head.startswith("ref: "):
             return None
         ref = head.removeprefix("ref: ")
+        # Linked worktrees keep HEAD private but share branch refs and packed-refs.
+        commondir = git_dir / "commondir"
+        if commondir.is_file():
+            git_dir = git_dir / commondir.read_text(encoding="utf-8").rstrip("\r\n")
         loose = git_dir / ref
         if loose.is_file():
             return _valid_git_sha(loose.read_text(encoding="utf-8"))

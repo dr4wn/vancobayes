@@ -47,6 +47,27 @@ def test_build_sha_prefers_valid_environment(monkeypatch: pytest.MonkeyPatch) ->
 
 
 @pytest.mark.req("REQ-069")
+@pytest.mark.parametrize("loose", [False, True])
+def test_linked_worktree_uses_shared_refs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, loose: bool
+) -> None:
+    common = tmp_path / "repo.git"
+    private = common / "worktrees" / "feature"
+    private.mkdir(parents=True)
+    monkeypatch.setattr(provenance, "MODEL_PATH", tmp_path / "pkg" / "model.json")
+    (tmp_path / ".git").write_text("gitdir: repo.git/worktrees/feature\n")
+    (private / "commondir").write_text("../..\n")
+    (private / "HEAD").write_text("ref: refs/heads/feature\n")
+    (common / "HEAD").write_text("ref: refs/heads/main\n")
+    (common / "packed-refs").write_text(f"{'a' * 40} refs/heads/main\n{'b' * 40} refs/heads/feature\n")
+    if loose:
+        (common / "refs/heads").mkdir(parents=True)
+        (common / "refs/heads/feature").write_text("c" * 40)
+
+    assert provenance._checkout_git_sha() == ("c" if loose else "b") * 40
+
+
+@pytest.mark.req("REQ-069")
 def test_request_hash_uses_normalized_defaults_and_utc(base_request: dict) -> None:
     implicit = EstimateRequest.model_validate(base_request).model_dump()
     explicit = deepcopy(base_request)
