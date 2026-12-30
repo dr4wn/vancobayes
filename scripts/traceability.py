@@ -26,10 +26,17 @@ class TestCase:
 
 def parse_srs(path: Path) -> dict[str, str]:
     reqs: dict[str, str] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    first_line: dict[str, int] = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         if line.startswith("| REQ-"):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            reqs[cells[0]] = cells[1] if len(cells) > 1 else ""
+            req_id = cells[0]
+            if req_id in first_line:
+                raise ValueError(
+                    f"{path}:{number}: duplicate {req_id} (first defined on line {first_line[req_id]})"
+                )
+            first_line[req_id] = number
+            reqs[req_id] = cells[1] if len(cells) > 1 else ""
     return reqs
 
 
@@ -138,7 +145,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = ap.parse_args(argv)
 
-    reqs = parse_srs(args.srs)
+    try:
+        reqs = parse_srs(args.srs)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     if not reqs:
         print(f"error: no '| REQ-' rows in {args.srs}", file=sys.stderr)
         return 1

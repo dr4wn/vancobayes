@@ -4,6 +4,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("traceability", ROOT / "scripts" / "traceability.py")
 assert _spec and _spec.loader
@@ -52,6 +54,21 @@ def test_property_and_title_tagging_all_pass(tmp_path: Path) -> None:
     assert "vitest: src/App.test.tsx::validates inputs [REQ-002] (passed)" in md
     assert "Coverage: 100.0%" in md
     assert "Educational demo. Not for clinical use." in md
+
+
+def test_duplicate_requirement_stops_before_writing_matrix(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    srs = tmp_path / "srs.md"
+    srs.write_text(SRS + "| REQ-001 | Another requirement. | T |\n")
+    (tmp_path / "pytest-junit.xml").write_text(PYTEST_OK)
+    (tmp_path / "vitest-junit.xml").write_text(VITEST_OK)
+    (tmp_path / "playwright-junit.xml").write_text(EMPTY)
+    out = tmp_path / "matrix.md"
+    code = trace.main(["--srs", str(srs), "--reports-dir", str(tmp_path), "--out", str(out)])
+    assert code == 1
+    assert f"{srs}:6: duplicate REQ-001 (first defined on line 4)" in capsys.readouterr().err
+    assert not out.exists()
 
 
 def test_failed_test_makes_fail(tmp_path: Path) -> None:
