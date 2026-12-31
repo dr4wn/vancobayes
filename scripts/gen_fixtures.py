@@ -83,6 +83,10 @@ def main() -> int:
             print(f"{name}: {len(d)} difference(s)", *(f"  {x}" for x in d[:10]), sep="\n")
     if bad:
         print("fixtures stale; run: python scripts/gen_fixtures.py", file=sys.stderr)
+    for fixture in sorted(OUT.glob("estimate_*.json")):
+        if fixture.is_file() and fixture.name not in live:
+            print(f"{fixture.name}: no matching live sample; review before removing")
+            bad += 1
     return 1 if bad else 0
 
 
